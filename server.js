@@ -74,6 +74,7 @@ let store;
         kind: 'firebase',
         get: async (col, id) => (await ref(col, id).once('value')).val(),
         set: async (col, id, v) => ref(col, id).set(v),
+        del: async (col, id) => ref(col, id).remove(),
         all: async (col) => (await ref(col).once('value')).val() || {},
       };
       console.log('Armazenamento: Firebase');
@@ -92,6 +93,7 @@ let store;
     kind: 'arquivo',
     get: async (col, id) => (mem[col] || {})[id] || null,
     set: async (col, id, v) => { (mem[col] = mem[col] || {})[id] = v; flush(); },
+    del: async (col, id) => { if (mem[col]) delete mem[col][id]; flush(); },
     all: async (col) => mem[col] || {},
   };
   console.log('Armazenamento: arquivo local (data/cryptotex.json)');
@@ -125,6 +127,7 @@ async function auth(req, res, next) {
   const id = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   const user = id && await store.get('users', id);
   if (!user) return res.status(401).json({ erro: 'Faça login de novo' });
+  if (user.blocked && !isAdmin(user)) return res.status(403).json({ erro: 'Conta bloqueada', bloqueada: true });
   const prev = presence.get(id);
   presence.set(id, { t: Date.now(), open: prev ? prev.open : 0 });
   req.user = user; next();
@@ -185,6 +188,7 @@ app.post('/api/login', limit(10), async (req, res) => {
     const id = await store.get('emails', sha(email));
     const user = id && await store.get('users', id);
     if (!user || hashPass(pass, user.salt) !== user.h) return res.status(401).json({ erro: 'E-mail ou senha incorretos' });
+    if (user.blocked && !isAdmin(user)) return res.status(403).json({ erro: 'Esta conta está bloqueada. Fale com o suporte.' });
     res.json({ token: sign(user.id), user: userOut(user), state: user.state || null });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra entrar agora' }); }
 });
@@ -336,17 +340,50 @@ app.get('/api/admin/overview', adminAuth, async (req, res) => {
 app.get('/api/admin/users', adminAuth, async (req, res) => {
   try {
     const users = await store.all('users'), now = Date.now();
-    const list = Object.values(users).map((u) => {
+    const list = Object.values(users).filter(Boolean).map((u) => {
       const p = presence.get(u.id), on = p && (now - p.t < ONLINE_MS), st = u.state || {};
       return {
         name: u.name, email: u.email, nick: publicName(u), created: u.created || 0,
-        verified: !!u.verified, admin: isAdmin(u), owner: isOwner(u),
+        verified: !!u.verified, admin: isAdmin(u), owner: isOwner(u), blocked: !!u.blocked,
         online: !!on, operando: !!(on && p.open > 0), abertas: on && p.open > 0 ? p.open : 0,
         saldo: Math.round(Number(st.bal) || 0), n: int(st.n), w: int(st.w),
       };
     }).sort((a, b) => (b.online - a.online) || (b.created - a.created));
     res.set('Cache-Control', 'no-store').json({ users: list.slice(0, 1000) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro ao listar' }); }
+});
+
+async function findByEmail(email) {
+  const id = await store.get('emails', sha(email));
+  const user = id && await store.get('users', id);
+  return user ? { id, user } : null;
+}
+
+app.post('/api/admin/block', adminAuth, async (req, res) => {
+  try {
+    const email = clean(req.body.email, 120).toLowerCase(), blocked = !!req.body.blocked;
+    const f = await findByEmail(email);
+    if (!f) return res.status(404).json({ erro: 'Conta não encontrada' });
+    if (isOwner(f.user)) return res.status(400).json({ erro: 'Não dá para bloquear um dono' });
+    f.user.blocked = blocked;
+    await store.set('users', f.id, f.user);
+    res.json({ ok: true, blocked });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
+});
+
+app.post('/api/admin/delete', adminAuth, async (req, res) => {
+  try {
+    const email = clean(req.body.email, 120).toLowerCase();
+    const f = await findByEmail(email);
+    if (!f) return res.status(404).json({ erro: 'Conta não encontrada' });
+    if (isOwner(f.user)) return res.status(400).json({ erro: 'Não dá para excluir um dono' });
+    if (f.id === req.user.id) return res.status(400).json({ erro: 'Você não pode excluir a sua própria conta' });
+    await store.del('users', f.id);
+    await store.del('emails', sha(email));
+    await store.del('ranking', f.id);
+    presence.delete(f.id);
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra excluir' }); }
 });
 
 app.post('/api/admin/promote', adminAuth, async (req, res) => {

@@ -394,16 +394,18 @@ img.ic.sv{background:#fff}
 
 <style>
 .astats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.astat{padding:14px 8px;text-align:center}
+.astat{padding:16px 8px 14px;text-align:center;border:1px solid var(--line);background:radial-gradient(130% 100% at 50% 0,rgba(246,195,67,.16),transparent 72%),var(--card);position:relative;overflow:hidden}
+.astat::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:var(--goldg)}
 .astat small{display:block;color:var(--mut);font-size:13px;margin-bottom:3px}
-.astat b{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;display:block}
-.astat.on b{color:var(--up)}.astat.op b{color:var(--gold2)}
+.astat b{font-size:32px;font-weight:900;font-variant-numeric:tabular-nums;display:block;color:var(--gold2);text-shadow:0 0 14px rgba(246,195,67,.3)}
+.astat.on b{color:var(--up);text-shadow:0 0 14px rgba(31,209,90,.35)}.astat.op b{color:var(--gold2)}
+#v-admin h2{color:var(--gold2)}
 .alive{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--up);padding:2px}
 .alive i{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up);animation:apulse 1.4s infinite}
 @keyframes apulse{50%{opacity:.3}}
 .au{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:11px 4px;border-top:1px solid #231c10}
 .au:first-child{border-top:0}
-.aav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#1d190f;position:relative}
+.aav{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:var(--gold2);background:#1d190f;border:1.5px solid rgba(246,195,67,.5);position:relative}
 .aav .d{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0b0905;background:#555}
 .aav .d.on{background:var(--up);box-shadow:0 0 6px var(--up)}
 .au .nm{font-weight:600;font-size:16px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -415,8 +417,13 @@ img.ic.sv{background:#fff}
 .apill{font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px}
 .apill.adm{background:var(--goldg);color:#1a1100}.apill.ope{background:var(--gold2);color:#1a1100}
 .apill.ok{background:rgba(31,209,90,.2);color:var(--up)}.apill.no{background:rgba(255,59,59,.18);color:#ff8a8a}
+.apill.blk{background:rgba(255,59,59,.22);color:#ff8a8a}
 .arow{display:flex;gap:8px}.arow .sin{margin:0}
-.atog{margin-top:4px;font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--gold);background:#090806;color:var(--gold2);font-weight:700}
+.aacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.atog{font-size:12px;padding:5px 11px;border-radius:8px;border:1px solid var(--gold);background:#0b0906;color:var(--gold2);font-weight:700}
+.atog.warn{border-color:#ff9a1f;color:#ffb45a}
+.atog.red{border-color:#ff5b5b;color:#ff8a8a}
+.au.blocked{opacity:.55}
 </style>
 <section class="view" id="v-admin" hidden>
   <div class="alive"><i></i> Ao vivo · atualiza sozinho a cada 8s</div>
@@ -869,14 +876,27 @@ function renderAdminUsers(){
   if(!L.length){$('#aList').innerHTML='<p class="empty">Ninguém encontrado.</p>';return}
   $('#aList').innerHTML=L.map(u=>{
     const ini=esc((u.name||'?').trim()[0].toUpperCase());
-    const pills=[u.owner?'<span class="apill adm">DONO</span>':u.admin?'<span class="apill adm">ADMIN</span>':'',u.operando?'<span class="apill ope">OPERANDO '+u.abertas+'</span>':'',u.verified?'<span class="apill ok">e-mail ✓</span>':'<span class="apill no">sem confirmar</span>'].filter(Boolean).join(' ');
-    const btn=adminOwner&&!u.owner?`<button class="atog" data-${u.admin?'demote':'promote'}="${esc(u.email)}">${u.admin?'Remover admin':'Tornar admin'}</button>`:'';
-    return `<div class="au"><div class="aav">${ini}<span class="d ${u.online?'on':''}"></span></div>
-      <div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro ${dt(u.created)} · ${u.n} operações</div>${btn}</div>
+    const pills=[u.owner?'<span class="apill adm">DONO</span>':u.admin?'<span class="apill adm">ADMIN</span>':'',u.blocked?'<span class="apill blk">BLOQUEADO</span>':'',u.operando?'<span class="apill ope">OPERANDO '+u.abertas+'</span>':'',u.verified?'<span class="apill ok">e-mail ✓</span>':'<span class="apill no">sem confirmar</span>'].filter(Boolean).join(' ');
+    let acts='';
+    if(!u.owner){
+      if(adminOwner)acts+=`<button class="atog" data-${u.admin?'demote':'promote'}="${esc(u.email)}">${u.admin?'Remover admin':'Tornar admin'}</button>`;
+      acts+=`<button class="atog ${u.blocked?'':'warn'}" data-${u.blocked?'unblock':'block'}="${esc(u.email)}">${u.blocked?'Desbloquear':'Bloquear'}</button>`;
+      acts+=`<button class="atog red" data-del="${esc(u.email)}">Excluir</button>`;
+    }
+    return `<div class="au${u.blocked?' blocked':''}"><div class="aav">${ini}<span class="d ${u.online?'on':''}"></span></div>
+      <div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro ${dt(u.created)} · ${u.n} operações</div>${acts?'<div class="aacts">'+acts+'</div>':''}</div>
       <div class="r"><b>${brl(u.saldo)}</b><small>${u.online?'<span class="u">online</span>':'offline'}</small></div></div>`;
   }).join('');
   $$('[data-promote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.promote,true,b)));
   $$('[data-demote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.demote,false,b)));
+  $$('[data-block]').forEach(b=>b.addEventListener('click',()=>adminBlock(b.dataset.block,true,b)));
+  $$('[data-unblock]').forEach(b=>b.addEventListener('click',()=>adminBlock(b.dataset.unblock,false,b)));
+  $$('[data-del]').forEach(b=>b.addEventListener('click',()=>adminDeleteConfirm(b.dataset.del)));
+}
+async function adminBlock(email,blk,btn){if(btn)btn.disabled=true;try{await api('/api/admin/block',{email,blocked:blk});toast(blk?'Conta bloqueada':'Conta desbloqueada','w');await loadAdmin()}catch(e){toast(e.message)}if(btn)btn.disabled=false}
+function adminDeleteConfirm(email){
+  sheet('Excluir conta?',`<p>Você vai apagar <b>${esc(email)}</b> para sempre, com saldo e histórico. Isso não dá para desfazer.</p><button class="obtn sfull" id="delYes" style="border-color:#ff5b5b;color:#ff8a8a">Sim, excluir conta</button>`);
+  $('#delYes').addEventListener('click',async e=>{e.currentTarget.disabled=true;try{await api('/api/admin/delete',{email});closeAll();toast('Conta excluída');await loadAdmin()}catch(err){toast(err.message)}});
 }
 
 /* ======== gráfico (TradingView Lightweight Charts) ======== */
