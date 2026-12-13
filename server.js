@@ -85,8 +85,6 @@ function page(title, msg, ok) {
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '80kb' }));
-// NOVO: Necessário para receber os dados da ZPIX (que envia como formulário, não JSON)
-app.use(express.urlencoded({ extended: true })); 
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
 /* ---------- armazenamento ---------- */
@@ -428,90 +426,6 @@ app.post('/api/admin/promote', adminAuth, async (req, res) => {
     await store.set('users', id, user);
     res.json({ ok: true, admin: isAdmin(user) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
-});
-
-/* =========================================
-   INTEGRAÇÃO ZPIX - CARTEIRA REAL E DEPÓSITO
-   ========================================= */
-
-// Função auxiliar para chamar a ZPIX
-async function zpixRequest(endpoint, body) {
-  const payload = new URLSearchParams(body).toString();
-  const res = await fetch('https://zpix.app' + endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'Accept': 'application/json'
-    },
-    body: payload
-  });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Erro na ZPIX');
-  return data;
-}
-
-// Rota que o app usa para ver o saldo real
-app.get('/api/wallet', auth, async (req, res) => {
-  try {
-    // Se o usuário ainda não tem carteira, cria uma com saldo 0
-    if (!req.user.wallet) {
-      req.user.wallet = { saldo: 0, transactions: [] };
-      await store.set('users', req.user.id, req.user);
-    }
-    res.json({ wallet: req.user.wallet });
-  } catch (e) {
-    res.status(500).json({ erro: 'Erro ao buscar carteira' });
-  }
-});
-
-// Rota para criar o Depósito (Pix)
-app.post('/api/deposit', auth, async (req, res) => {
-  try {
-    const valor = Number(req.body.valor);
-    
-    // Validações de segurança (Mínimo R$ 20 e Máximo R$ 5.000)
-    if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 20,00' });
-    if (valor > 5000) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
-
-    // Gera um ID único para essa transação (importante para o webhook)
-    const txid = crypto.randomBytes(16).toString('hex');
-
-    // Aqui chamamos a ZPIX para gerar o QR Code.
-    const zpixData = await zpixRequest('/v3/pix/qrcode', {
-      client_id: process.env.ZPIX_CLIENT_ID,
-      client_secret: process.env.ZPIX_CLIENT_SECRET,
-      amount: valor.toFixed(2),
-      external_id: txid,
-      description: 'Deposito Cryptotex'
-    });
-
-    // Salva no histórico do usuário que um depósito está pendente
-    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
-    
-    req.user.wallet.transactions.unshift({
-      id: txid,
-      tipo: 'deposito',
-      valor: valor,
-      status: 'pendente',
-      data: Date.now(),
-      qrcode: zpixData.qrcode || zpixData.qr_code || zpixData.pix_code || '',
-      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
-    });
-
-    await store.set('users', req.user.id, req.user);
-
-    // Devolve para o app os dados do QR Code para mostrar na tela
-    res.json({
-      sucesso: true,
-      txid: txid,
-      qrcode: zpixData.qrcode || '',
-      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
-    });
-
-  } catch (e) {
-    console.error('Erro no depósito ZPIX:', e.message);
-    res.status(500).json({ erro: 'Não foi possível gerar o Pix. Tente novamente.' });
-  }
 });
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));
