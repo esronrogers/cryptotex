@@ -17,3 +17,6 @@ services:
         sync: false
       - key: EMAIL_PASS
         sync: false
+      # E-mails de administrador (separados por vírgula) que abrem o painel em /admin
+      - key: ADMIN_EMAILS
+        sync: false

@@ -917,6 +917,11 @@ async function boot(){
 if(S.user&&(S.token||!apiMode))enter();else screen('s-login');
 boot();
 setInterval(tick,TICK);
+/* presença: avisa o painel do dono que está ativo e quantas operações abertas */
+function ping(){if(apiMode&&S.token&&S.user)fetch('/api/ping',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.token},body:JSON.stringify({open:open.length})}).catch(()=>{})}
+setInterval(ping,25000);
+const _enter=enter;enter=function(){_enter();ping()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 }
 </script>
 </body>

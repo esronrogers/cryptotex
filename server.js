@@ -105,7 +105,7 @@ const sign = (id) => id + '.' + crypto.createHmac('sha256', SECRET).update(id).d
 const clean = (s, max) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 const int = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1e7) : 0; };
 const publicName = (u) => u.nick || (() => { const p = u.name.split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); })();
-const userOut = (u) => ({ name: u.name, email: u.email, nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON });
+const userOut = (u) => ({ name: u.name, email: u.email, nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u) });
 
 function verify(token) {
   const [id, mac] = String(token || '').split('.');
@@ -114,11 +114,23 @@ function verify(token) {
   if (mac.length !== good.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(good))) return null;
   return id;
 }
+/* ---------- admin + presença (quem está online/operando) ---------- */
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
+const isAdmin = (u) => !!u && (ADMIN_EMAILS.includes((u.email || '').toLowerCase()) || !!u.admin);
+const isOwner = (u) => !!u && ADMIN_EMAILS.includes((u.email || '').toLowerCase());
+const presence = new Map(); // uid -> { t: últimoSinal, open: operações abertas }
+const ONLINE_MS = 90000;
+
 async function auth(req, res, next) {
   const id = verify((req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
   const user = id && await store.get('users', id);
   if (!user) return res.status(401).json({ erro: 'Faça login de novo' });
+  const prev = presence.get(id);
+  presence.set(id, { t: Date.now(), open: prev ? prev.open : 0 });
   req.user = user; next();
+}
+function adminAuth(req, res, next) {
+  auth(req, res, () => { if (!isAdmin(req.user)) return res.status(403).json({ erro: 'Acesso só para administradores' }); next(); });
 }
 const hits = new Map();
 function limit(max) {
@@ -296,6 +308,59 @@ app.post('/reset', express.urlencoded({ extended: false }), async (req, res) => 
     await store.set('resets', tok, null);
     res.send(page('Senha alterada!', '<p>Sua nova senha está valendo. Volte ao app e entre com ela.</p><a href="/">Abrir o Cryptotex</a>', true));
   } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra trocar a senha agora.</p><a href="/">Voltar</a>', false)); }
+});
+
+/* ---------- presença: o app avisa que está ativo (e quantas operações abertas) ---------- */
+app.post('/api/ping', auth, (req, res) => {
+  presence.set(req.user.id, { t: Date.now(), open: int(req.body && req.body.open) });
+  res.json({ ok: true });
+});
+
+/* ---------- painel do administrador ---------- */
+function countLive() {
+  const now = Date.now(); let online = 0, operando = 0;
+  presence.forEach((p) => { if (now - p.t < ONLINE_MS) { online++; if (p.open > 0) operando++; } });
+  return { online, operando };
+}
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
+
+app.get('/api/admin/overview', adminAuth, async (req, res) => {
+  try {
+    const users = await store.all('users');
+    const total = Object.keys(users).length;
+    const live = countLive();
+    res.set('Cache-Control', 'no-store').json({ total, online: live.online, operando: live.operando, you: { name: req.user.name, owner: isOwner(req.user) } });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro ao carregar' }); }
+});
+
+app.get('/api/admin/users', adminAuth, async (req, res) => {
+  try {
+    const users = await store.all('users'), now = Date.now();
+    const list = Object.values(users).map((u) => {
+      const p = presence.get(u.id), on = p && (now - p.t < ONLINE_MS), st = u.state || {};
+      return {
+        name: u.name, email: u.email, nick: publicName(u), created: u.created || 0,
+        verified: !!u.verified, admin: isAdmin(u), owner: isOwner(u),
+        online: !!on, operando: !!(on && p.open > 0), abertas: on && p.open > 0 ? p.open : 0,
+        saldo: Math.round(Number(st.bal) || 0), n: int(st.n), w: int(st.w),
+      };
+    }).sort((a, b) => (b.online - a.online) || (b.created - a.created));
+    res.set('Cache-Control', 'no-store').json({ users: list.slice(0, 1000) });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Erro ao listar' }); }
+});
+
+app.post('/api/admin/promote', adminAuth, async (req, res) => {
+  try {
+    const email = clean(req.body.email, 120).toLowerCase(), makeAdmin = !!req.body.admin;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ erro: 'E-mail inválido' });
+    const id = await store.get('emails', sha(email));
+    const user = id && await store.get('users', id);
+    if (!user) return res.status(404).json({ erro: 'Não existe conta com esse e-mail' });
+    if (!makeAdmin && ADMIN_EMAILS.includes(email)) return res.status(400).json({ erro: 'Esse admin é fixo (definido no servidor) e não pode ser removido aqui' });
+    user.admin = makeAdmin;
+    await store.set('users', id, user);
+    res.json({ ok: true, admin: isAdmin(user) });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
 });
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));

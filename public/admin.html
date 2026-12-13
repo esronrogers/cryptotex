@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Painel do Administrador · Cryptotex</title>
+<meta name="robots" content="noindex">
+<style>
+:root{color-scheme:dark;--bg:#060503;--ink:#f6f2ea;--mut:#a59d8c;--gold:#f6c343;--gold2:#ffdf7a;--goldg:linear-gradient(180deg,#ffe68a,#f7c53f 50%,#d99a13);--line:rgba(246,195,67,.3);--up:#1fd15a;--dn:#ff3b3b;--card:linear-gradient(180deg,#151209,#0b0905)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Roboto Condensed",Arial Narrow,Arial,sans-serif;padding:0 0 40px}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(6,5,3,.95);backdrop-filter:blur(8px);z-index:5}
+.lg{font-weight:900;font-style:italic;font-size:26px}.lg .g{color:var(--gold)}.lg .s{color:#fff}
+.tag{margin-left:auto;font-size:13px;color:var(--mut)}
+.gbtn{background:var(--goldg);color:#1a1100;font-weight:800;border-radius:10px;padding:12px 16px;box-shadow:0 0 14px rgba(246,195,67,.25)}
+.obtn{border:1.5px solid var(--gold);background:rgba(0,0,0,.3);color:var(--gold2);font-weight:700;border-radius:10px;padding:10px 14px}
+input{width:100%;background:#0b0905;border:1px solid var(--line);border-radius:10px;padding:13px;color:var(--ink);font:500 16px inherit;margin-bottom:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+/* login */
+#login{max-width:380px;margin:60px auto;padding:24px;text-align:center}
+#login h1{font-size:22px;margin:6px 0 16px}
+.err{color:#ff8a8a;min-height:20px;font-size:14px;margin:4px 0}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.stat{padding:16px 12px;text-align:center;border-radius:14px}
+.stat small{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
+.stat b{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;display:block}
+.stat.on b{color:var(--up)}.stat.op b{color:var(--gold2)}
+.bar{display:flex;align-items:center;gap:10px;margin:8px 0 14px;flex-wrap:wrap}
+.bar .tag{margin-left:0}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--up)}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up);animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.3}}
+/* tabela */
+.users{padding:6px 10px}
+.u{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;padding:11px 4px;border-top:1px solid #231c10}
+.u:first-child{border-top:0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#1d190f;position:relative}
+.av .dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0b0905;background:#555}
+.av .dot.on{background:var(--up);box-shadow:0 0 6px var(--up)}
+.u .nm{font-weight:600;font-size:17px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.u .em{color:var(--mut);font-size:14px;word-break:break-all}
+.u .meta{color:var(--mut);font-size:13px;margin-top:2px}
+.u .r{text-align:right;font-size:13px;color:var(--mut);white-space:nowrap}
+.u .r b{display:block;color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px}
+.pill.adm{background:var(--goldg);color:#1a1100}
+.pill.ope{background:var(--gold2);color:#1a1100}
+.pill.ok{background:rgba(31,209,90,.2);color:var(--up)}
+.pill.no{background:rgba(255,59,59,.18);color:#ff8a8a}
+h2{font-size:19px;margin:18px 0 8px}
+.adminbox{padding:14px}
+.adminbox .row{display:flex;gap:8px}.adminbox input{margin:0}
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-120px);background:#121008;border:1px solid var(--gold);border-radius:12px;padding:10px 18px;font-weight:700;transition:transform .25s;z-index:20}
+.toast.show{transform:translate(-50%,0)}
+.muted{color:var(--mut);font-size:14px}
+.hidden{display:none}
+.rowbtns{display:flex;gap:6px;margin-top:4px}
+.rowbtns button{font-size:12px;padding:4px 9px;border-radius:7px}
+</style>
+</head>
+<body>
+<header><div class="lg"><span class="g">CRYPTO</span><span class="s">TEX</span></div><span class="tag">Painel do Administrador</span></header>
+
+<section id="login" class="card hidden">
+  <div class="lg" style="font-size:22px"><span class="g">CRYPTO</span><span class="s">TEX</span></div>
+  <h1>Entrar como administrador</h1>
+  <input id="lgEmail" type="email" placeholder="E-mail" autocomplete="username">
+  <input id="lgPass" type="password" placeholder="Senha" autocomplete="current-password">
+  <div class="err" id="lgErr"></div>
+  <button class="gbtn" id="lgGo" style="width:100%">Entrar</button>
+  <p class="muted" style="margin-top:14px">Use a mesma conta do jogo. Só e-mails de administrador conseguem abrir o painel.</p>
+</section>
+
+<main id="dash" class="wrap hidden">
+  <div class="bar">
+    <span class="live"><i></i> ao vivo · atualiza sozinho</span>
+    <span class="tag" id="who"></span>
+    <button class="obtn" id="refresh" style="margin-left:auto;padding:7px 12px">Atualizar</button>
+    <button class="obtn" id="logout" style="padding:7px 12px">Sair</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat card"><small>Cadastrados</small><b id="sTotal">–</b></div>
+    <div class="stat card on"><small>Online agora</small><b id="sOnline">–</b></div>
+    <div class="stat card op"><small>Operando agora</small><b id="sOper">–</b></div>
+  </div>
+
+  <div class="card adminbox" id="ownerBox">
+    <h2 style="margin-top:0">Gerenciar administradores</h2>
+    <p class="muted" style="margin:0 0 10px">Digite o e-mail de uma pessoa já cadastrada para torná-la administradora.</p>
+    <div class="row"><input id="admEmail" type="email" placeholder="e-mail da pessoa"><button class="gbtn" id="admAdd">Tornar admin</button></div>
+  </div>
+
+  <h2>Pessoas <span class="muted" id="uCount"></span></h2>
+  <input id="search" placeholder="Buscar por nome ou e-mail">
+  <div class="card users" id="userList"><p class="muted" style="padding:14px">Carregando…</p></div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const KEY='cryptotex.admin.token';
+let token=localStorage.getItem(KEY)||'';
+let allUsers=[],owner=false,timer=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const brl=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dt=t=>t?new Date(t).toLocaleDateString('pt-BR')+' '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'—';
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.className='toast show';clearTimeout(tt);tt=setTimeout(()=>t.className='toast',2500)}
+
+async function api(path,body){
+  const r=await fetch(path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},token?{Authorization:'Bearer '+token}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.erro||'Erro');
+  return j;
+}
+
+function showLogin(msg){clearInterval(timer);$('#login').classList.remove('hidden');$('#dash').classList.add('hidden');if(msg)$('#lgErr').textContent=msg}
+function showDash(){$('#login').classList.add('hidden');$('#dash').classList.remove('hidden')}
+
+$('#lgGo').addEventListener('click',async()=>{
+  const email=$('#lgEmail').value.trim(),pass=$('#lgPass').value;$('#lgErr').textContent='';
+  const b=$('#lgGo');b.disabled=true;b.textContent='Entrando…';
+  try{
+    const j=await api('/api/login',{login:email,pass});
+    token=j.token;localStorage.setItem(KEY,token);
+    await start();
+  }catch(e){$('#lgErr').textContent=e.message.includes('admin')?e.message:'E-mail ou senha incorretos';}
+  b.disabled=false;b.textContent='Entrar';
+});
+$('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgGo').click()});
+$('#logout').addEventListener('click',()=>{token='';localStorage.removeItem(KEY);showLogin('')});
+$('#refresh').addEventListener('click',load);
+$('#search').addEventListener('input',renderUsers);
+
+$('#admAdd').addEventListener('click',()=>promote($('#admEmail').value.trim(),true,$('#admAdd')));
+async function promote(email,makeAdmin,btn){
+  if(!email)return toast('Digite um e-mail');
+  if(btn){btn.disabled=true}
+  try{await api('/api/admin/promote',{email,admin:makeAdmin});toast(makeAdmin?'Agora é administrador ✓':'Removido dos admins');$('#admEmail').value='';await load()}
+  catch(e){toast(e.message)}
+  if(btn){btn.disabled=false}
+}
+
+async function start(){
+  try{
+    const ov=await api('/api/admin/overview');
+    owner=!!ov.you.owner;
+    $('#who').textContent='Olá, '+ov.you.name+(owner?' (dono)':'');
+    $('#ownerBox').classList.toggle('hidden',!owner);
+    showDash();applyOverview(ov);
+    await load();
+    clearInterval(timer);timer=setInterval(load,8000);
+  }catch(e){
+    if(String(e.message).includes('administr')){showLogin('Essa conta não é administradora.')}
+    else{showLogin('')}
+  }
+}
+function applyOverview(ov){$('#sTotal').textContent=ov.total;$('#sOnline').textContent=ov.online;$('#sOper').textContent=ov.operando}
+
+async function load(){
+  try{
+    const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);
+    applyOverview(ov);allUsers=us.users||[];renderUsers();
+  }catch(e){if(String(e.message).includes('login')||String(e.message).includes('administr'))showLogin('')}
+}
+
+function renderUsers(){
+  const q=$('#search').value.trim().toLowerCase();
+  const list=allUsers.filter(u=>!q||((u.name+' '+u.email).toLowerCase().includes(q)));
+  $('#uCount').textContent='('+list.length+')';
+  if(!list.length){$('#userList').innerHTML='<p class="muted" style="padding:14px">Ninguém por aqui ainda.</p>';return}
+  $('#userList').innerHTML=list.map(u=>{
+    const ini=(u.name||'?').trim()[0].toUpperCase();
+    const pills=[u.owner?'<span class="pill adm">DONO</span>':u.admin?'<span class="pill adm">ADMIN</span>':'',
+      u.operando?'<span class="pill ope">OPERANDO '+u.abertas+'</span>':'',
+      u.verified?'<span class="pill ok">e-mail ✓</span>':'<span class="pill no">sem confirmar</span>'].filter(Boolean).join(' ');
+    const btn=owner&&!u.owner?`<div class="rowbtns">${u.admin?`<button class="obtn" data-demote="${esc(u.email)}">Remover admin</button>`:`<button class="obtn" data-promote="${esc(u.email)}">Tornar admin</button>`}</div>`:'';
+    return `<div class="u"><div class="av">${esc(ini)}<span class="dot ${u.online?'on':''}"></span></div>
+      <div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro: ${dt(u.created)} · ${u.n} operações</div>${btn}</div>
+      <div class="r"><b>${brl(u.saldo)}</b>${u.online?'<span style="color:var(--up)">online</span>':'offline'}</div></div>`;
+  }).join('');
+  $$('[data-promote]').forEach(b=>b.addEventListener('click',()=>promote(b.dataset.promote,true,b)));
+  $$('[data-demote]').forEach(b=>b.addEventListener('click',()=>promote(b.dataset.demote,false,b)));
+}
+
+if(token)start();else showLogin('');
+}
+</script>
+</body>
+</html>
