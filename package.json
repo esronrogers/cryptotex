@@ -1,0 +1,16 @@
+{
+  "name": "cryptotex",
+  "version": "1.0.0",
+  "description": "Cryptotex - simulador de opções binárias de brincadeira (dinheiro de mentira) com ranking da galera",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "firebase-admin": "^12.7.0"
+  }
+}

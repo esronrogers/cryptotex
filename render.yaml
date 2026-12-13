@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: cryptotex
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: FIREBASE_DATABASE_URL
+        value: https://cryptotex-1cd6b-default-rtdb.firebaseio.com/
