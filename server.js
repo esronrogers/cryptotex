@@ -7,10 +7,52 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const nodemailer = require('nodemailer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.SESSION_SECRET || 'cryptotex-troque-este-segredo';
+
+/* ---------- e-mail (Gmail, grátis) ----------
+   Liga quando EMAIL_USER e EMAIL_PASS estão definidos no Render.
+   EMAIL_USER = seu Gmail; EMAIL_PASS = a "Senha de app" de 16 letras do Google. */
+const EMAIL_USER = (process.env.EMAIL_USER || '').trim();
+const EMAIL_PASS = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+const mailer = (EMAIL_USER && EMAIL_PASS)
+  ? nodemailer.createTransport({ service: 'gmail', auth: { user: EMAIL_USER, pass: EMAIL_PASS } })
+  : null;
+const EMAIL_ON = !!mailer;
+const baseOf = (req) => (process.env.BASE_URL ? process.env.BASE_URL.replace(/\/$/, '') : req.protocol + '://' + req.get('host'));
+function mailShell(title, body) {
+  return `<div style="background:#060503;padding:28px 0;font-family:Arial,sans-serif">
+    <div style="max-width:460px;margin:0 auto;background:#111;border:1px solid #6a5212;border-radius:14px;overflow:hidden">
+      <div style="background:linear-gradient(135deg,#3a2a08,#120d04);padding:22px;text-align:center">
+        <div style="font-size:30px;font-weight:900;font-style:italic;color:#f6c343">CRYPTO<span style="color:#fff">TEX</span></div>
+        <div style="font-size:12px;letter-spacing:3px;color:#b8ff2e;margin-top:4px">TRADE • INVEST • WIN</div>
+      </div>
+      <div style="padding:24px;color:#f1ead9;font-size:16px;line-height:1.5">
+        <h2 style="color:#ffdf7a;margin:0 0 12px">${title}</h2>${body}
+        <p style="color:#8a8478;font-size:13px;margin-top:22px">Simulador de trader com saldo fictício. Se você não pediu isto, pode ignorar este e-mail.</p>
+      </div>
+    </div></div>`;
+}
+const goldBtn = (href, label) => `<a href="${href}" style="display:inline-block;background:linear-gradient(180deg,#ffe68a,#e9a51a);color:#1a1100;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:10px;font-size:17px">${label}</a>`;
+async function sendMail(to, subject, html) {
+  if (!mailer) { console.log('[e-mail desativado] ' + subject + ' -> ' + to); return false; }
+  try { await mailer.sendMail({ from: '"Cryptotex" <' + EMAIL_USER + '>', to, subject, html }); return true; }
+  catch (e) { console.error('Erro ao enviar e-mail:', e.message); return false; }
+}
+function page(title, msg, ok) {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Cryptotex</title>
+  <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#060503;color:#f1ead9;font-family:Arial,sans-serif;padding:24px}
+  .c{max-width:420px;text-align:center;background:#111;border:1px solid #6a5212;border-radius:16px;padding:28px}
+  .lg{font-size:30px;font-weight:900;font-style:italic;color:#f6c343;margin-bottom:6px}.lg span{color:#fff}
+  .ic{font-size:50px;margin:8px 0}h1{color:${ok ? '#1fd15a' : '#ff6b6b'};font-size:24px;margin:6px 0}
+  p{color:#ddd;font-size:16px;line-height:1.5}a{display:inline-block;margin-top:18px;background:linear-gradient(180deg,#ffe68a,#e9a51a);color:#1a1100;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:10px}
+  input{width:100%;box-sizing:border-box;background:#060503;border:1px solid #6a5212;border-radius:10px;padding:13px;color:#f1ead9;font-size:16px;margin:8px 0}
+  button{width:100%;background:linear-gradient(180deg,#ffe68a,#e9a51a);color:#1a1100;font-weight:800;border:0;border-radius:10px;padding:14px;font-size:17px;cursor:pointer;margin-top:6px}</style></head>
+  <body><div class="c"><div class="lg">CRYPTO<span>TEX</span></div><div class="ic">${ok ? '✅' : '⚠️'}</div><h1>${title}</h1>${msg}</div></body></html>`;
+}
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
@@ -63,7 +105,7 @@ const sign = (id) => id + '.' + crypto.createHmac('sha256', SECRET).update(id).d
 const clean = (s, max) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 const int = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1e7) : 0; };
 const publicName = (u) => u.nick || (() => { const p = u.name.split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); })();
-const userOut = (u) => ({ name: u.name, email: u.email, nick: publicName(u) });
+const userOut = (u) => ({ name: u.name, email: u.email, nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON });
 
 function verify(token) {
   const [id, mac] = String(token || '').split('.');
@@ -108,9 +150,18 @@ app.post('/api/register', limit(8), async (req, res) => {
     const eh = sha(email);
     if (await store.get('emails', eh)) return res.status(409).json({ erro: 'Este e-mail já tem conta. Toque em Entrar.' });
     const id = rand(12), salt = rand(8);
-    const user = { id, name, email, salt, h: hashPass(pass, salt), created: Date.now(), promo: clean(req.body.promo, 30), state: null };
+    const user = { id, name, email, salt, h: hashPass(pass, salt), created: Date.now(), promo: clean(req.body.promo, 30), state: null, verified: !EMAIL_ON };
     await store.set('users', id, user);
     await store.set('emails', eh, id);
+    if (EMAIL_ON) {
+      const tok = rand(24);
+      await store.set('verify', tok, id);
+      const link = baseOf(req) + '/verify?token=' + tok;
+      sendMail(email, 'Confirme seu e-mail na Cryptotex', mailShell('Confirme seu e-mail',
+        `<p>Olá, ${clean(name, 60)}! Falta só um passo para ativar sua conta. Toque no botão abaixo:</p>
+         <p style="text-align:center;margin:20px 0">${goldBtn(link, 'Confirmar meu e-mail')}</p>
+         <p style="color:#9a9284;font-size:14px">Ou copie este endereço: ${link}</p>`));
+    }
     res.json({ token: sign(id), user: userOut(user) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra criar a conta agora' }); }
 });
@@ -172,5 +223,79 @@ app.get('/api/ranking', async (req, res) => {
 });
 
 app.get('/api/me', auth, (req, res) => res.json({ user: userOut(req.user), me: sha(req.user.id).slice(0, 12) }));
+
+/* ---------- confirmar e-mail ---------- */
+app.get('/verify', async (req, res) => {
+  try {
+    const tok = String(req.query.token || '');
+    const id = tok && await store.get('verify', tok);
+    const user = id && await store.get('users', id);
+    if (!user) return res.status(400).send(page('Link inválido ou expirado', '<p>Esse link de confirmação não vale mais. Entre no app e peça para reenviar.</p><a href="/">Abrir o Cryptotex</a>', false));
+    user.verified = true;
+    await store.set('users', id, user);
+    await store.set('verify', tok, null);
+    res.send(page('E-mail confirmado!', '<p>Sua conta está confirmada. Pode voltar ao jogo e aproveitar!</p><a href="/">Abrir o Cryptotex</a>', true));
+  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra confirmar agora. Tente de novo em instantes.</p><a href="/">Voltar</a>', false)); }
+});
+
+app.post('/api/resend', auth, limit(4), async (req, res) => {
+  try {
+    if (!EMAIL_ON) return res.json({ ok: false, erro: 'Envio de e-mail não está ligado.' });
+    if (req.user.verified) return res.json({ ok: true, ja: true });
+    const tok = rand(24);
+    await store.set('verify', tok, req.user.id);
+    const link = baseOf(req) + '/verify?token=' + tok;
+    await sendMail(req.user.email, 'Confirme seu e-mail na Cryptotex', mailShell('Confirme seu e-mail',
+      `<p>Toque no botão para confirmar sua conta:</p><p style="text-align:center;margin:20px 0">${goldBtn(link, 'Confirmar meu e-mail')}</p><p style="color:#9a9284;font-size:14px">Ou copie: ${link}</p>`));
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra reenviar' }); }
+});
+
+/* ---------- esqueci a senha ---------- */
+app.post('/api/forgot', limit(5), async (req, res) => {
+  try {
+    const email = clean(req.body.email, 120).toLowerCase();
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      const id = await store.get('emails', sha(email));
+      const user = id && await store.get('users', id);
+      if (user && EMAIL_ON) {
+        const tok = rand(24);
+        await store.set('resets', tok, { uid: id, exp: Date.now() + 3600000 });
+        const link = baseOf(req) + '/reset?token=' + tok;
+        await sendMail(email, 'Redefinir sua senha na Cryptotex', mailShell('Redefinir senha',
+          `<p>Recebemos um pedido para redefinir sua senha. Toque no botão abaixo (o link vale por 1 hora):</p>
+           <p style="text-align:center;margin:20px 0">${goldBtn(link, 'Criar nova senha')}</p>
+           <p style="color:#9a9284;font-size:14px">Se não foi você, ignore este e-mail.</p>`));
+      }
+    }
+    res.json({ ok: true }); // nunca revela se o e-mail existe
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra enviar agora' }); }
+});
+
+app.get('/reset', async (req, res) => {
+  const tok = clean(req.query.token || '', 48);
+  const r = tok && await store.get('resets', tok);
+  if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link de redefinição não vale mais (passou de 1 hora). Peça um novo no app.</p><a href="/">Abrir o Cryptotex</a>', false));
+  res.send(page('Criar nova senha', `<p>Digite sua nova senha abaixo.</p>
+    <form method="POST" action="/reset">
+      <input type="hidden" name="token" value="${tok.replace(/[^a-f0-9]/g, '')}">
+      <input type="password" name="pass" placeholder="Nova senha (mín. 6)" minlength="6" required>
+      <button type="submit">Salvar nova senha</button>
+    </form>`, true));
+});
+app.post('/reset', express.urlencoded({ extended: false }), async (req, res) => {
+  try {
+    const tok = clean(req.body.token || '', 48), pass = String(req.body.pass || '');
+    const r = tok && await store.get('resets', tok);
+    if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link não vale mais. Peça um novo no app.</p><a href="/">Abrir o Cryptotex</a>', false));
+    if (pass.length < 6) return res.status(400).send(page('Senha curta', '<p>A senha precisa ter pelo menos 6 caracteres. Volte e tente de novo.</p><a href="javascript:history.back()">Voltar</a>', false));
+    const user = await store.get('users', r.uid);
+    if (!user) return res.status(400).send(page('Conta não encontrada', '<p>Não achamos essa conta.</p><a href="/">Voltar</a>', false));
+    user.salt = rand(8); user.h = hashPass(pass, user.salt);
+    await store.set('users', user.id, user);
+    await store.set('resets', tok, null);
+    res.send(page('Senha alterada!', '<p>Sua nova senha está valendo. Volte ao app e entre com ela.</p><a href="/">Abrir o Cryptotex</a>', true));
+  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra trocar a senha agora.</p><a href="/">Voltar</a>', false)); }
+});
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));

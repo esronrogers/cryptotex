@@ -11,3 +11,9 @@ services:
         generateValue: true
       - key: FIREBASE_DATABASE_URL
         value: https://cryptotex-1cd6b-default-rtdb.firebaseio.com/
+      # Para enviar e-mail (confirmação + redefinir senha) pelo Gmail.
+      # Preencha no painel do Render: EMAIL_USER = seu Gmail; EMAIL_PASS = a Senha de app de 16 letras.
+      - key: EMAIL_USER
+        sync: false
+      - key: EMAIL_PASS
+        sync: false

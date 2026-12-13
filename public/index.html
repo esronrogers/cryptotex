@@ -154,6 +154,10 @@ header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;paddi
 .hl span{font-family:"Exo 2","Roboto Condensed",sans-serif;font-size:25px;background:linear-gradient(180deg,#fff6c4,#ffd75a 40%,#e9a51a 55%,#f9c84a);-webkit-background-clip:text;background-clip:text;color:transparent}
 .hl.t span{background:none;color:var(--ink);font-style:normal;font-weight:800;font-size:24px}
 .dot{position:absolute;top:9px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--dn);box-shadow:0 0 8px var(--dn)}
+#vbanner{display:flex;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(90deg,rgba(246,195,67,.22),rgba(246,195,67,.08));border-bottom:1px solid var(--line);font-size:14px;color:#ffe9a3}
+#vbanner span{flex:1;min-width:0}
+#vbanner #vResend{flex:none;background:var(--goldg);color:#1a1100;font-weight:800;border-radius:8px;padding:5px 12px;font-size:13px;min-height:34px}
+#vbanner #vClose{flex:none;color:#cbbf9a;font-size:16px;width:30px;height:30px}
 .view{padding:6px 12px 14px;display:grid;gap:10px}
 .balc{display:flex;align-items:center;gap:8px;padding:7px 10px}
 .bl{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
@@ -231,6 +235,7 @@ img.ic.sv{background:#fff}
   <div class="hl" id="hT"></div>
   <button class="ib" id="hR" aria-label="Notificações"></button>
 </header>
+<div id="vbanner" hidden><span>📧 Confirme seu e-mail para proteger sua conta.</span><button id="vResend">Reenviar</button><button id="vClose" aria-label="Fechar">✕</button></div>
 
 <section class="view" id="v-home">
   <div class="card balc">
@@ -573,7 +578,12 @@ $('#lgGo').addEventListener('click',async()=>{
   busy($('#lgGo'),false,'Entrar');
 });
 $('#lgPass').addEventListener('keydown',e=>{if(e.key==='Enter')$('#lgGo').click()});
-$('#lgForgot').addEventListener('click',()=>sheet('Esqueceu sua senha?','<p>Fale com o suporte pelo botão abaixo para redefinir sua senha.</p>'+contactHtml()));
+$('#lgForgot').addEventListener('click',()=>{
+  if(!apiMode)return sheet('Esqueceu sua senha?','<p>A redefinição por e-mail funciona com o app no ar.</p>');
+  sheet('Esqueceu sua senha?','<p>Digite seu e-mail que enviamos um link para criar uma nova senha.</p><input class="sin" id="fgEmail" type="email" placeholder="Seu e-mail" value="'+esc($('#lgUser').value.trim())+'"><button class="gbtn sfull" id="fgGo">Enviar link</button>');
+  $('#fgGo').addEventListener('click',async()=>{const e=$('#fgEmail').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))return toast('Digite um e-mail válido');const b=$('#fgGo');b.disabled=true;b.innerHTML='<span class="spin"></span>Enviando…';
+    try{await api('/api/forgot',{email:e});closeAll();result('g','Link enviado!','📧','Se o e-mail tiver conta, o link chega em instantes. Olhe o spam também.')}catch(err){b.disabled=false;b.textContent='Enviar link';toast(err.message)}});
+});
 $('#rgTermsLink').addEventListener('click',termsSheet);
 $('#rgGo').addEventListener('click',async()=>{
   const name=$('#rgName').value.trim(),email=$('#rgEmail').value.trim(),pass=$('#rgPass').value,promo=$('#rgPromo').value.trim();$('#rgErr').textContent='';
@@ -588,7 +598,9 @@ $('#rgGo').addEventListener('click',async()=>{
   catch(e){$('#rgErr').textContent=e.message}
   busy($('#rgGo'),false,'Cadastrar');
 });
-function enter(){screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater()}
+async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{const j=await api('/api/me');if(j.user){S.user=Object.assign({},S.user,j.user);save();updateVerify()}}catch(e){}}
+function enter(){screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
 function logout(){S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib});open=[];try{localStorage.removeItem(KEY)}catch(e){};closeAll();screen('s-login')}
 
 /* ======== navegação ======== */
@@ -697,11 +709,26 @@ function settle(){
 }
 
 /* ======== telas ======== */
+let vDismiss=false;
+function needsVerify(){return !!(S.user&&S.user.emailOn&&S.user.verified===false)}
+function updateVerify(){
+  $('#vbanner').hidden=!(needsVerify()&&!vDismiss);
+  const ok=$('#v-prof .ok');if(ok){if(needsVerify()){ok.textContent='✉ E-mail não confirmado';ok.style.color='#ffc93c'}else if(S.user&&S.user.verified){ok.textContent='✓ E-mail confirmado';ok.style.color='var(--up)'}else{ok.textContent='✔ Conta ativa';ok.style.color='var(--up)'}}
+}
+async function doResend(btn){
+  if(btn){btn.disabled=true;btn.textContent='Enviando…'}
+  try{const j=await api('/api/resend',{});if(j.ja){S.user.verified=true;save();updateVerify();toast('Seu e-mail já está confirmado','w')}else toast('E-mail reenviado! Olhe sua caixa (e o spam).','w')}
+  catch(e){toast(e.message)}
+  if(btn){btn.disabled=false;btn.textContent='Reenviar'}
+}
+$('#vResend').addEventListener('click',e=>doResend(e.currentTarget));
+$('#vClose').addEventListener('click',()=>{vDismiss=true;$('#vbanner').hidden=true});
 function ui(){
   $$('.bal').forEach(e=>e.textContent=S.hide?'R$ ••••••':brl(S.bal));
   showPay();
   $('#pName').textContent=S.user?S.user.name.split(/\s+/)[0]:'Trader';
   $$('.ocount').forEach(e=>e.textContent=open.length?'('+open.length+')':'');$('#badge').textContent=open.length||'';
+  updateVerify();
   if(view==='ops'&&ok==='open')renderOps();
 }
 const opItem=h=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div class="it"><span class="ci ${c}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${h.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Operação ${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'}</b><small class="num">${dt(h.t)} · ${fp(a,+h.en)} → ${fp(a,+h.ex)}</small></div><span class="v num ${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(h.pnl):h.r==='l'?'-'+brl(h.amt):'R$ 0,00'}</span></div>`};
