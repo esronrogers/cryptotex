@@ -6,6 +6,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const https = require('https');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
 
@@ -13,15 +14,20 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.SESSION_SECRET || 'cryptotex-troque-este-segredo';
 
-/* ---------- e-mail (Gmail, grátis) ----------
-   Liga quando EMAIL_USER e EMAIL_PASS estão definidos no Render.
-   EMAIL_USER = seu Gmail; EMAIL_PASS = a "Senha de app" de 16 letras do Google. */
+/* ---------- e-mail ----------
+   O plano GRÁTIS do Render bloqueia SMTP (Gmail) — por isso o envio dá "Connection timeout".
+   Solução grátis: Brevo, que envia por HTTPS. Defina BREVO_API_KEY e EMAIL_FROM (ou EMAIL_USER)
+   com o e-mail remetente verificado no Brevo. O Gmail (EMAIL_USER + EMAIL_PASS) continua
+   funcionando como reserva, em plano pago do Render ou rodando localmente. */
 const EMAIL_USER = (process.env.EMAIL_USER || '').trim();
 const EMAIL_PASS = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+const BREVO_KEY  = (process.env.BREVO_API_KEY || '').trim();
+const FROM_EMAIL = ((process.env.EMAIL_FROM || '').trim() || EMAIL_USER);
+const FROM_NAME  = 'Cryptotex';
 const mailer = (EMAIL_USER && EMAIL_PASS)
   ? nodemailer.createTransport({ service: 'gmail', auth: { user: EMAIL_USER, pass: EMAIL_PASS } })
   : null;
-const EMAIL_ON = !!mailer;
+const EMAIL_ON = !!(BREVO_KEY && FROM_EMAIL) || !!mailer;
 const baseOf = (req) => (process.env.BASE_URL ? process.env.BASE_URL.replace(/\/$/, '') : req.protocol + '://' + req.get('host'));
 function mailShell(title, body) {
   return `<div style="background:#060503;padding:28px 0;font-family:Arial,sans-serif">
@@ -37,10 +43,32 @@ function mailShell(title, body) {
     </div></div>`;
 }
 const goldBtn = (href, label) => `<a href="${href}" style="display:inline-block;background:linear-gradient(180deg,#ffe68a,#e9a51a);color:#1a1100;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:10px;font-size:17px">${label}</a>`;
+function sendViaBrevo(to, subject, html) {
+  return new Promise((resolve) => {
+    const payload = JSON.stringify({ sender: { name: FROM_NAME, email: FROM_EMAIL }, to: [{ email: to }], subject, htmlContent: html });
+    const req = https.request({
+      method: 'POST', hostname: 'api.brevo.com', path: '/v3/smtp/email',
+      headers: { 'api-key': BREVO_KEY, 'content-type': 'application/json', 'accept': 'application/json', 'content-length': Buffer.byteLength(payload) }
+    }, (res) => {
+      let b = ''; res.on('data', d => b += d);
+      res.on('end', () => {
+        if (res.statusCode >= 200 && res.statusCode < 300) return resolve(true);
+        console.error('Erro ao enviar e-mail (Brevo ' + res.statusCode + '):', b.slice(0, 300));
+        resolve(false);
+      });
+    });
+    req.on('error', e => { console.error('Erro ao enviar e-mail (Brevo):', e.message); resolve(false); });
+    req.setTimeout(15000, () => { req.destroy(new Error('timeout')); });
+    req.write(payload); req.end();
+  });
+}
 async function sendMail(to, subject, html) {
-  if (!mailer) { console.log('[e-mail desativado] ' + subject + ' -> ' + to); return false; }
-  try { await mailer.sendMail({ from: '"Cryptotex" <' + EMAIL_USER + '>', to, subject, html }); return true; }
-  catch (e) { console.error('Erro ao enviar e-mail:', e.message); return false; }
+  if (BREVO_KEY && FROM_EMAIL) return sendViaBrevo(to, subject, html);
+  if (mailer) {
+    try { await mailer.sendMail({ from: '"Cryptotex" <' + EMAIL_USER + '>', to, subject, html }); return true; }
+    catch (e) { console.error('Erro ao enviar e-mail:', e.message); return false; }
+  }
+  console.log('[e-mail desativado] ' + subject + ' -> ' + to); return false;
 }
 function page(title, msg, ok) {
   return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Cryptotex</title>

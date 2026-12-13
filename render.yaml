@@ -11,8 +11,15 @@ services:
         generateValue: true
       - key: FIREBASE_DATABASE_URL
         value: https://cryptotex-1cd6b-default-rtdb.firebaseio.com/
-      # Para enviar e-mail (confirmação + redefinir senha) pelo Gmail.
-      # Preencha no painel do Render: EMAIL_USER = seu Gmail; EMAIL_PASS = a Senha de app de 16 letras.
+      # E-mail (confirmação + redefinir senha).
+      # No plano GRÁTIS do Render o Gmail/SMTP é bloqueado -> use o Brevo (envio por HTTPS):
+      #   BREVO_API_KEY = a chave de API do Brevo
+      #   EMAIL_FROM    = o e-mail remetente verificado no Brevo (pode ser seu Gmail)
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      # Gmail (reserva) — só funciona em plano pago do Render ou rodando localmente.
       - key: EMAIL_USER
         sync: false
       - key: EMAIL_PASS
