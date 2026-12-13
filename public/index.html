@@ -381,6 +381,7 @@ img.ic.sv{background:#fff}
     <div class="ok">✔ Conta ativa</div>
   </div>
   <div class="card menu">
+    <button id="mAdmin" hidden style="color:var(--gold2);font-weight:700"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Painel do Dono</button>
     <button id="mDados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#f6c343"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#f6c343"/></svg>Meus Dados</button>
     <button id="mSeg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/></svg>Segurança</button>
     <button id="mNot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="#f6c343"/><path d="M10 21h4" stroke="#f6c343" stroke-width="2"/></svg>Notificações</button>
@@ -389,6 +390,48 @@ img.ic.sv{background:#fff}
     <button id="mSair"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="#f6c343" stroke-width="2.2"/><path d="M12 5v7" stroke="#f6c343" stroke-width="2.4" stroke-linecap="round"/></svg>Sair</button>
   </div>
   <button class="obtn fale" id="mFale"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#f6c343" stroke-width="2" fill="none"/><rect x="3" y="13" width="4" height="7" rx="2" fill="#f6c343"/><rect x="17" y="13" width="4" height="7" rx="2" fill="#f6c343"/></svg>Fale Conosco</button>
+</section>
+
+<style>
+.astats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.astat{padding:14px 8px;text-align:center}
+.astat small{display:block;color:var(--mut);font-size:13px;margin-bottom:3px}
+.astat b{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;display:block}
+.astat.on b{color:var(--up)}.astat.op b{color:var(--gold2)}
+.alive{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--up);padding:2px}
+.alive i{width:9px;height:9px;border-radius:50%;background:var(--up);box-shadow:0 0 8px var(--up);animation:apulse 1.4s infinite}
+@keyframes apulse{50%{opacity:.3}}
+.au{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:11px 4px;border-top:1px solid #231c10}
+.au:first-child{border-top:0}
+.aav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:#1d190f;position:relative}
+.aav .d{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;border:2px solid #0b0905;background:#555}
+.aav .d.on{background:var(--up);box-shadow:0 0 6px var(--up)}
+.au .nm{font-weight:600;font-size:16px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.au .em{color:var(--mut);font-size:13px;word-break:break-all}
+.au .meta{color:var(--mut);font-size:12px;margin-top:2px}
+.au .r{text-align:right;white-space:nowrap}
+.au .r b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.au .r small{color:var(--mut);font-size:12px}
+.apill{font-size:11px;font-weight:800;border-radius:999px;padding:1px 7px}
+.apill.adm{background:var(--goldg);color:#1a1100}.apill.ope{background:var(--gold2);color:#1a1100}
+.apill.ok{background:rgba(31,209,90,.2);color:var(--up)}.apill.no{background:rgba(255,59,59,.18);color:#ff8a8a}
+.arow{display:flex;gap:8px}.arow .sin{margin:0}
+.atog{margin-top:4px;font-size:12px;padding:4px 10px;border-radius:7px;border:1px solid var(--gold);background:#090806;color:var(--gold2);font-weight:700}
+</style>
+<section class="view" id="v-admin" hidden>
+  <div class="alive"><i></i> Ao vivo · atualiza sozinho a cada 8s</div>
+  <div class="astats">
+    <div class="card astat"><small>Cadastrados</small><b id="aTotal">–</b></div>
+    <div class="card astat on"><small>Online agora</small><b id="aOnline">–</b></div>
+    <div class="card astat op"><small>Operando agora</small><b id="aOper">–</b></div>
+  </div>
+  <div class="card box" id="aOwnerBox" hidden>
+    <h2>Gerenciar administradores</h2>
+    <p class="m" style="font-size:14px;margin:0 0 8px">Digite o e-mail de alguém já cadastrado para torná-lo administrador.</p>
+    <div class="arow"><input class="sin" id="aEmail" type="email" placeholder="e-mail da pessoa"><button class="gbtn" id="aAdd" style="padding:0 16px">Tornar admin</button></div>
+  </div>
+  <input class="sin" id="aSearch" placeholder="Buscar por nome ou e-mail" style="margin:2px 0">
+  <div class="card box"><div id="aList"><p class="empty">Carregando…</p></div></div>
 </section>
 
 <style>
@@ -610,7 +653,7 @@ bell:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d
 search:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" stroke="#f7f3ea" stroke-width="2.2" fill="none"/><path d="M15.5 15.5L21 21" stroke="#f7f3ea" stroke-width="2.2" stroke-linecap="round"/></svg>',
 head:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#f6c343" stroke-width="2" fill="none"/><rect x="3" y="13" width="4" height="7" rx="2" fill="#f6c343"/><rect x="17" y="13" width="4" height="7" rx="2" fill="#f6c343"/></svg>',
 gear:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="#f7f3ea" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="#f7f3ea" stroke-width="2.4" stroke-linecap="round"/></svg>'};
-const VIEWS={home:{t:null,nav:'home'},mkt:{t:'Mercados',nav:'home',r:'search',back:'home'},ops:{t:'Operações',nav:'ops'},wallet:{t:'Carteira',nav:'wallet',r:'head',back:'home'},dep:{t:'Depósito',nav:'wallet',back:'wallet'},saq:{t:'Saque',nav:'wallet',back:'wallet'},hist:{t:'Histórico',nav:'wallet',back:'wallet'},promo:{t:'Promoções',nav:'promo'},prof:{t:'Meu Perfil',nav:'prof',r:'gear',back:'home'}};
+const VIEWS={home:{t:null,nav:'home'},mkt:{t:'Mercados',nav:'home',r:'search',back:'home'},ops:{t:'Operações',nav:'ops'},wallet:{t:'Carteira',nav:'wallet',r:'head',back:'home'},dep:{t:'Depósito',nav:'wallet',back:'wallet'},saq:{t:'Saque',nav:'wallet',back:'wallet'},hist:{t:'Histórico',nav:'wallet',back:'wallet'},promo:{t:'Promoções',nav:'promo'},prof:{t:'Meu Perfil',nav:'prof',r:'gear',back:'home'},admin:{t:'Painel do Dono',nav:'prof',back:'prof'}};
 let backTo='home';
 function go(v){
   if(!VIEWS[v])return;view=v;const V=VIEWS[v];backTo=V.back||'';
@@ -621,6 +664,7 @@ function go(v){
   const r=V.r||(V.t?'':'bell');$('#hR').innerHTML=(r?ICON[r]:'')+(r==='bell'&&unseen?'<span class="dot"></span>':'');$('#hR').dataset.k=r;
   $('#hR').setAttribute('aria-label',r==='search'?'Buscar':r==='head'?'Suporte':r==='gear'?'Configurações':'Notificações');$('#hR').style.visibility=r?'visible':'hidden';
   if(v==='home'){draw();live()}if(v==='mkt')renderMkt();if(v==='promo'){renderBonus();renderRank();loadRank()}if(v==='hist')renderHist();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
+  clearInterval(adminTimer);if(v==='admin'){loadAdmin();adminTimer=setInterval(loadAdmin,8000)}
   closeAll();window.scrollTo(0,0);
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
@@ -729,6 +773,7 @@ function ui(){
   $('#pName').textContent=S.user?S.user.name.split(/\s+/)[0]:'Trader';
   $$('.ocount').forEach(e=>e.textContent=open.length?'('+open.length+')':'');$('#badge').textContent=open.length||'';
   updateVerify();
+  $('#mAdmin').hidden=!isAdminUser();
   if(view==='ops'&&ok==='open')renderOps();
 }
 const opItem=h=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div class="it"><span class="ci ${c}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${h.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Operação ${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'}</b><small class="num">${dt(h.t)} · ${fp(a,+h.en)} → ${fp(a,+h.ex)}</small></div><span class="v num ${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(h.pnl):h.r==='l'?'-'+brl(h.amt):'R$ 0,00'}</span></div>`};
@@ -795,6 +840,44 @@ $('#mSeg').addEventListener('click',()=>{
   $('#pSave').addEventListener('click',async()=>{if(!apiMode)return toast('Disponível com o app no ar');try{await api('/api/password',{old:$('#pOld').value,pass:$('#pNew').value});closeAll();toast('Senha alterada')}catch(e){toast(e.message)}});
 });
 $('#mSair').addEventListener('click',()=>{const s=sheet('Sair','<p>Quer mesmo sair da sua conta?</p><button class="gbtn sfull" id="outGo">Sair</button>');$('#outGo').addEventListener('click',async()=>{clearTimeout(syncT);if(apiMode&&S.token)try{await api('/api/state',{state:progress()})}catch(e){}logout()})});
+
+/* ======== painel do dono (dentro do app) ======== */
+let adminTimer=null,adminUsers=[],adminOwner=false;
+const isAdminUser=()=>!!(S.user&&S.user.admin);
+$('#mAdmin').addEventListener('click',()=>go('admin'));
+$('#aSearch').addEventListener('input',renderAdminUsers);
+$('#aAdd').addEventListener('click',()=>adminPromote($('#aEmail').value.trim(),true,$('#aAdd')));
+async function adminPromote(email,mk,btn){
+  if(!email)return toast('Digite um e-mail');
+  if(btn)btn.disabled=true;
+  try{await api('/api/admin/promote',{email,admin:mk});toast(mk?'Agora é administrador ✓':'Removido dos admins','w');$('#aEmail').value='';await loadAdmin()}
+  catch(e){toast(e.message)}
+  if(btn)btn.disabled=false;
+}
+async function loadAdmin(){
+  if(!isAdminUser())return;
+  try{
+    const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);
+    adminOwner=!!ov.you.owner;$('#aOwnerBox').hidden=!adminOwner;
+    $('#aTotal').textContent=ov.total;$('#aOnline').textContent=ov.online;$('#aOper').textContent=ov.operando;
+    adminUsers=us.users||[];renderAdminUsers();
+  }catch(e){if(view==='admin')$('#aList').innerHTML='<p class="empty">'+esc(e.message)+'</p>'}
+}
+function renderAdminUsers(){
+  const q=$('#aSearch').value.trim().toLowerCase();
+  const L=adminUsers.filter(u=>!q||((u.name+' '+u.email).toLowerCase().includes(q)));
+  if(!L.length){$('#aList').innerHTML='<p class="empty">Ninguém encontrado.</p>';return}
+  $('#aList').innerHTML=L.map(u=>{
+    const ini=esc((u.name||'?').trim()[0].toUpperCase());
+    const pills=[u.owner?'<span class="apill adm">DONO</span>':u.admin?'<span class="apill adm">ADMIN</span>':'',u.operando?'<span class="apill ope">OPERANDO '+u.abertas+'</span>':'',u.verified?'<span class="apill ok">e-mail ✓</span>':'<span class="apill no">sem confirmar</span>'].filter(Boolean).join(' ');
+    const btn=adminOwner&&!u.owner?`<button class="atog" data-${u.admin?'demote':'promote'}="${esc(u.email)}">${u.admin?'Remover admin':'Tornar admin'}</button>`:'';
+    return `<div class="au"><div class="aav">${ini}<span class="d ${u.online?'on':''}"></span></div>
+      <div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro ${dt(u.created)} · ${u.n} operações</div>${btn}</div>
+      <div class="r"><b>${brl(u.saldo)}</b><small>${u.online?'<span class="u">online</span>':'offline'}</small></div></div>`;
+  }).join('');
+  $$('[data-promote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.promote,true,b)));
+  $$('[data-demote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.demote,false,b)));
+}
 
 /* ======== gráfico (TradingView Lightweight Charts) ======== */
 let chart=null,series=null,shown={},lines=new Map();
