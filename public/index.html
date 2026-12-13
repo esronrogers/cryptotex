@@ -108,6 +108,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .ou::before,.ou::after{content:"";flex:1;height:1px;background:rgba(246,195,67,.35)}
 .cta2{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--gold2);background:rgba(10,8,5,.7);border-width:2px;font-size:23px;margin-top:0}
 .err{color:#ff7b7b;font-size:16px;min-height:20px;margin:0}
+.phint{display:flex;align-items:center;gap:8px;margin:-2px 0 2px;font-size:14px;color:#c9c2b2;text-align:start;width:100%;text-shadow:0 1px 3px #000}
+.phint .dotx{width:9px;height:9px;border-radius:50%;background:#7c746260;border:1px solid #9a927e;flex:none}
+.phint.ok{color:#9be89b}.phint.ok .dotx{background:#1fd15a;border-color:#1fd15a;box-shadow:0 0 8px #1fd15a88}
 .err:empty{display:none}
 input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .fine{font-size:13px;color:#7d7566;margin-top:auto;padding-top:12px}
@@ -134,9 +137,11 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <div class="glass" style="margin-top:6px">
   <h1>Criar Conta</h1>
   <p class="sub">É rápido e seguro!</p>
-  <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#e9e3d6"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#e9e3d6"/></svg><input id="rgName" autocomplete="name" placeholder="Nome Completo" aria-label="Nome Completo"></label>
+  <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#e9e3d6"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#e9e3d6"/></svg><input id="rgName" autocomplete="given-name" placeholder="Nome" aria-label="Nome"></label>
+  <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#cdbf9a"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#cdbf9a"/></svg><input id="rgLast" autocomplete="family-name" placeholder="Sobrenome" aria-label="Sobrenome"></label>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="#e9e3d6"/><path d="M3 6l9 7 9-7" stroke="#111" stroke-width="1.8" fill="none"/></svg><input id="rgEmail" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail"></label>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="none" stroke="#e9e3d6" stroke-width="2"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#e9e3d6"/></svg><input id="rgPass" type="password" autocomplete="new-password" placeholder="Senha" aria-label="Senha"><button type="button" class="eyeb" data-for="rgPass" aria-label="Mostrar senha"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="#f7f3ea" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#f7f3ea"/></svg></button></label>
+  <p class="phint" id="rgPassHint"><span class="dotx"></span>A senha precisa de pelo menos 8 caracteres</p>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="#e9e3d6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#e9e3d6" stroke-width="2.2" fill="none"/></svg><span style="flex:1;text-align:start"><input id="rgPromo" placeholder="Código Promocional" aria-label="Código Promocional (opcional)" style="width:100%"><small>(opcional)</small></span></label>
   <label class="terms"><input type="checkbox" id="rgTerms"><span>Eu concordo com os <button type="button" class="link" style="font-size:15px" id="rgTermsLink">Termos e Condições e Política de Privacidade</button></span></label>
   <p class="err" id="rgErr"></p>
@@ -205,11 +210,23 @@ img.ic.sv{background:#fff}
 .ic.lt{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.3)}
 .chart{padding:4px 2px 2px;border-color:#2b2416;background:#070605}
 #tv{flex:1;width:100%;min-height:0}
-.cvlab{position:absolute;top:6px;left:10px;z-index:3;font-size:13px;font-weight:700;color:rgba(255,255,255,.6);pointer-events:none;text-shadow:0 1px 3px #000;line-height:1.35}
+.pxbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px 8px;border-bottom:1px solid rgba(255,220,140,.14);background:linear-gradient(180deg,rgba(22,17,8,.96),rgba(7,6,5,.35))}
+.pxcol{display:flex;flex-direction:column;gap:3px;min-width:0}.pxcol.r{align-items:flex-end}
+.pxk{font-weight:800;font-size:15px;color:#ffe08a;letter-spacing:.02em;display:flex;align-items:center;gap:7px;white-space:nowrap}
+.pxk i{font-style:normal;font-size:10px;font-weight:900;color:#06130a;background:#1fd15a;padding:2px 6px;border-radius:5px;letter-spacing:.06em;box-shadow:0 0 9px rgba(31,209,90,.6);animation:pxpulse 1.6s ease-in-out infinite}
+.pxk i.off{background:#5a5446;color:#120f09;box-shadow:none;animation:none}
+@keyframes pxpulse{50%{opacity:.55}}
+.pxhl{font-size:12px;color:#9a927e;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pxnow{font-size:24px;font-weight:900;line-height:1;color:#f4ecd9;font-variant-numeric:tabular-nums;transition:color .18s,text-shadow .18s}
+.pxnow.up{color:#39e06f;text-shadow:0 0 15px rgba(31,209,90,.55)}
+.pxnow.dn{color:#ff5b5b;text-shadow:0 0 15px rgba(255,59,59,.5)}
+.pxch{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+.pxch.up{color:#39e06f}.pxch.dn{color:#ff5b5b}
+.cvlab{position:absolute;top:52px;left:11px;z-index:3;font-size:13px;font-weight:700;color:rgba(255,255,255,.6);pointer-events:none;text-shadow:0 1px 3px #000;line-height:1.35}
 .cvlab b{display:block;color:#ff9a1f}
 .cvlab i{font-style:normal;color:#1fd15a}
 #v-home{height:calc(100dvh - 62px - 84px - env(safe-area-inset-bottom));min-height:560px;display:flex;flex-direction:column;gap:7px;padding-top:2px;padding-bottom:8px}
-#v-home .chart{flex:1 1 auto;min-height:120px;display:flex;position:relative;overflow:hidden}
+#v-home .chart{flex:1 1 auto;min-height:120px;display:flex;flex-direction:column;position:relative;overflow:hidden}
 #v-home>*{flex:none}#v-home>.chart{flex:1 1 auto}
 .tfs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .tfs button{background:linear-gradient(180deg,#17140c,#0c0a06);border:1px solid #33291a;border-radius:9px;font-size:17px;min-height:34px}
@@ -243,7 +260,7 @@ img.ic.sv{background:#fff}
     <button class="gbtn dep" data-go="dep">+ Depositar</button>
   </div>
   <div class="assets" id="chips"><div class="m" style="padding:14px 6px;font-size:15px">Conectando ao mercado…</div></div>
-  <div class="card chart"><div id="tv" aria-label="Gráfico de velas do ativo escolhido"></div><div class="cvlab" id="cvLab"></div></div>
+  <div class="card chart"><div class="pxbar" id="pxBar"><div class="pxcol"><div class="pxk" id="pxK">—</div><div class="pxhl" id="pxHL"></div></div><div class="pxcol r"><div class="pxnow num" id="pxNow">—</div><div class="pxch num" id="pxCh"></div></div></div><div id="tv" aria-label="Gráfico de velas do ativo escolhido"></div><div class="cvlab" id="cvLab"></div></div>
   <div class="tfs" id="tfs"></div>
   <div class="card amt">
     <span>Valor</span>
@@ -635,11 +652,13 @@ $('#lgForgot').addEventListener('click',()=>{
     try{await api('/api/forgot',{email:e});closeAll();result('g','Link enviado!','📧','Se o e-mail tiver conta, o link chega em instantes. Olhe o spam também.')}catch(err){b.disabled=false;b.textContent='Enviar link';toast(err.message)}});
 });
 $('#rgTermsLink').addEventListener('click',termsSheet);
+$('#rgPass').addEventListener('input',()=>{$('#rgPassHint').classList.toggle('ok',$('#rgPass').value.length>=8)});
 $('#rgGo').addEventListener('click',async()=>{
-  const name=$('#rgName').value.trim(),email=$('#rgEmail').value.trim(),pass=$('#rgPass').value,promo=$('#rgPromo').value.trim();$('#rgErr').textContent='';
-  if(name.length<2)return $('#rgErr').textContent='Digite seu nome completo';
+  const first=$('#rgName').value.trim(),last=$('#rgLast').value.trim(),name=(first+' '+last).trim(),email=$('#rgEmail').value.trim(),pass=$('#rgPass').value,promo=$('#rgPromo').value.trim();$('#rgErr').textContent='';
+  if(first.length<2)return $('#rgErr').textContent='Digite seu nome';
+  if(last.length<2)return $('#rgErr').textContent='Digite seu sobrenome';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return $('#rgErr').textContent='Digite um e-mail válido';
-  if(pass.length<6)return $('#rgErr').textContent='A senha precisa ter pelo menos 6 caracteres';
+  if(pass.length<8)return $('#rgErr').textContent='A senha precisa ter pelo menos 8 caracteres';
   if(!$('#rgTerms').checked)return $('#rgErr').textContent='Aceite os Termos para continuar';
   const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});if(promo){S.bal+=1000;S.tx.unshift({t:Date.now(),v:1000,k:'Bônus código promocional',c:'bonus'})}S.tx.unshift({t:Date.now(),v:10000,k:'Saldo inicial de boas-vindas',c:'bonus'});save();enter();setTimeout(()=>result('g','Bem-vindo(a)!',brl(S.bal),'Seu saldo para começar a operar'),400)};
   if(!apiMode){S.user={name,email};return start()}
@@ -843,8 +862,8 @@ $('#mDados').addEventListener('click',()=>{
     try{if(apiMode&&S.token){const j=await api('/api/profile',{nick:v});S.user=j.user}else{S.user=Object.assign({},S.user,{nick:v})}save();closeAll();toast('Apelido salvo');loadRank()}catch(e){toast(e.message)}});
 });
 $('#mSeg').addEventListener('click',()=>{
-  sheet('Segurança',`<p>Trocar senha</p><input class="sin" id="pOld" type="password" placeholder="Senha atual" autocomplete="current-password"><input class="sin" id="pNew" type="password" placeholder="Nova senha (mín. 6)" autocomplete="new-password"><button class="gbtn sfull" id="pSave">Trocar senha</button>`);
-  $('#pSave').addEventListener('click',async()=>{if(!apiMode)return toast('Disponível com o app no ar');try{await api('/api/password',{old:$('#pOld').value,pass:$('#pNew').value});closeAll();toast('Senha alterada')}catch(e){toast(e.message)}});
+  sheet('Segurança',`<p>Trocar senha</p><input class="sin" id="pOld" type="password" placeholder="Senha atual" autocomplete="current-password"><input class="sin" id="pNew" type="password" placeholder="Nova senha (mín. 8)" autocomplete="new-password"><button class="gbtn sfull" id="pSave">Trocar senha</button>`);
+  $('#pSave').addEventListener('click',async()=>{if(!apiMode)return toast('Disponível com o app no ar');if(($('#pNew').value||'').length<8)return toast('A nova senha precisa de pelo menos 8 caracteres');try{await api('/api/password',{old:$('#pOld').value,pass:$('#pNew').value});closeAll();toast('Senha alterada')}catch(e){toast(e.message)}});
 });
 $('#mSair').addEventListener('click',()=>{const s=sheet('Sair','<p>Quer mesmo sair da sua conta?</p><button class="gbtn sfull" id="outGo">Sair</button>');$('#outGo').addEventListener('click',async()=>{clearTimeout(syncT);if(apiMode&&S.token)try{await api('/api/state',{state:progress()})}catch(e){}logout()})});
 
@@ -916,6 +935,7 @@ function initChart(){
 function candles(a,t){if(t===1)return a.m;if(LIVE){if(a.hk[t])return a.hk[t];loadHigher(a,t)}return agg(a,t,120)}
 function draw(full){
   if(!ready||!cur||view!=='home'||$('#main').hidden)return;
+  drawPx();
   initChart();if(!series)return;
   const cd=candles(cur,tf);if(!cd.length)return;
   const src=cd===cur.m?'m':cd===cur.hk?.[tf]?'h':'a';
@@ -930,7 +950,19 @@ function draw(full){
     const title=(o.dir>0?'↑ ':'↓ ')+brl(o.amt)+' '+hms(Math.max(0,Math.ceil((o.end-t)/1000))).slice(3)+(wn>0?' +'+brl(o.amt*o.pay):wn<0?' -'+brl(o.amt):'');
     if(!lines.has(o))lines.set(o,series.createPriceLine({price:o.entry,color:o.dir>0?'#1fd15a':'#ff3b3b',lineWidth:1,lineStyle:2,axisLabelVisible:true,title}));else lines.get(o).applyOptions({title})});
   lines.forEach((l,o)=>{if(!open.includes(o)||o.a!==cur){series.removePriceLine(l);lines.delete(o)}});
-  $('#cvLab').innerHTML=esc(cur.k)+'/BRL · '+tf+'m '+(LIVE?'<i>● AO VIVO</i>':'●')+(cur.pay<85?'<b>⚡ ALTA VOLATILIDADE · RETORNO '+cur.pay+'%</b>':'');
+  $('#cvLab').innerHTML=(cur.pay<85?'<b>⚡ ALTA VOLATILIDADE · RETORNO '+cur.pay+'%</b>':'');
+}
+let pxShownK=null,pxPrev=null;
+function drawPx(){
+  if(!cur)return;
+  $('#pxK').innerHTML=esc(cur.k)+'/BRL <i class="'+(LIVE?'':'off')+'">'+(LIVE?'AO VIVO':'offline')+'</i>';
+  const el=$('#pxNow'),nowP=cur.p;
+  if(pxShownK!==cur.k){pxShownK=cur.k;pxPrev=null;el.classList.remove('up','dn')}
+  el.textContent='R$ '+fp(cur,nowP);
+  if(pxPrev!=null&&nowP!==pxPrev){el.classList.remove('up','dn');void el.offsetWidth;el.classList.add(nowP>pxPrev?'up':'dn')}
+  pxPrev=nowP;
+  const ch=ch24(cur),chEl=$('#pxCh');chEl.textContent=pct(ch);chEl.className='pxch num '+(ch>=0?'up':'dn');
+  $('#pxHL').textContent='24h  ▲ '+(cur.hi24?fp(cur,cur.hi24):'—')+'   ▼ '+(cur.lo24?fp(cur,cur.lo24):'—');
 }
 
 /* ======== mercado ao vivo (Binance, grátis) ======== */
@@ -947,8 +979,8 @@ async function bootLive(){
   const list=CANDS.filter(c=>px[c.k+'USDT']).slice(0,24);if(list.length<8)throw new Error('poucos pares');
   const syms=list.map(c=>c.k+'USDT');
   const [t24,...kls]=await Promise.all([getJSON(API+'/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(syms))),...syms.map(x=>getJSON(API+'/klines?symbol='+x+'&interval=1m&limit=120'))]);
-  const o24={};t24.forEach(x=>o24[x.symbol]={o:+x.openPrice,c:+x.lastPrice});
-  A=list.map((c,i)=>{const a=Object.assign({},c,{sym:syms[i],hk:{},m:kls[i].map(k=>kl(k,rate))});a.p=a.m[a.m.length-1].c;a.pu=(o24[a.sym]||{}).c||px[a.sym];a.o24=(o24[a.sym]||{}).o||a.pu;a.d=dec(a.p);a.v=estV(a);a.pay=payOf(a);return a});
+  const o24={};t24.forEach(x=>o24[x.symbol]={o:+x.openPrice,c:+x.lastPrice,h:+x.highPrice,l:+x.lowPrice});
+  A=list.map((c,i)=>{const a=Object.assign({},c,{sym:syms[i],hk:{},m:kls[i].map(k=>kl(k,rate))});a.p=a.m[a.m.length-1].c;a.pu=(o24[a.sym]||{}).c||px[a.sym];a.o24=(o24[a.sym]||{}).o||a.pu;a.hi24=((o24[a.sym]||{}).h||a.pu)*rate;a.lo24=((o24[a.sym]||{}).l||a.pu)*rate;a.d=dec(a.p);a.v=estV(a);a.pay=payOf(a);return a});
   LIVE=true;
 }
 function connect(){
@@ -958,7 +990,7 @@ function connect(){
   lastMsg=Date.now();
   ws.onopen=()=>{wsTry=0};
   ws.onmessage=ev=>{lastMsg=Date.now();let m;try{m=JSON.parse(ev.data)}catch(e){return}const d=m.data;if(!d)return;
-    if(d.e==='24hrMiniTicker'){if(d.s==='USDTBRL'){rate=+d.c||rate;return}const a=BYS[d.s];if(a){a.pu=+d.c;a.o24=+d.o}return}
+    if(d.e==='24hrMiniTicker'){if(d.s==='USDTBRL'){rate=+d.c||rate;return}const a=BYS[d.s];if(a){a.pu=+d.c;a.o24=+d.o;a.hi24=+d.h*rate;a.lo24=+d.l*rate}return}
     if(d.e==='kline'){const a=BYS[d.s];if(!a)return;const k=d.k,c={t:k.t,o:+k.o*rate,h:+k.h*rate,l:+k.l*rate,c:+k.c*rate},L=a.m[a.m.length-1];
       if(L&&L.t===c.t)a.m[a.m.length-1]=c;else if(!L||c.t>L.t){a.m.push(c);if(a.m.length>240)a.m.shift()}
       a.p=c.c;a.pu=+k.c;updHigher(a)}};
@@ -988,13 +1020,14 @@ function bootSim(){
   A.slice(4).sort(()=>Math.random()-.5).slice(0,2+Math.floor(Math.random()*2)).forEach(a=>{const dir=Math.random()<.5?-1:1,L=a.m.length,N=12,st=dir*a.v*Math.sqrt(60)*1.1;
     for(let j=0;j<N;j++){const c=a.m[L-N+j],f=Math.exp(st*(j+1));c.o*=j?Math.exp(st*j):1;c.c*=f;c.h=Math.max(c.h*f,c.o,c.c);c.l=Math.min(c.l*f,c.o,c.c)}
     a.p=a.m[L-1].c;a.rg={dir,until:Date.now()+(90+Math.random()*200)*1000}});
-  A.forEach(a=>a.pay=payOf(a));LIVE=false;
+  A.forEach(a=>{a.pay=payOf(a);const w=a.m.slice(-1440);a.hi24=Math.max(...w.map(c=>c.h));a.lo24=Math.min(...w.map(c=>c.l))});LIVE=false;
 }
 function simStep(t){const dt=TICK/1000;
   A.forEach(a=>{
     if(!a.rg&&Math.random()<dt/(60*70))a.rg={dir:Math.random()<.5?-1:1,until:t+(150+Math.random()*270)*1000};
     if(a.rg&&t>a.rg.until)a.rg=null;
     a.p*=Math.exp(a.v*(a.rg?2:1)*Math.sqrt(dt)*randn()+(a.rg?a.rg.dir*a.v*.35*dt:0));
+    a.hi24=Math.max(a.hi24||a.p,a.p);a.lo24=Math.min(a.lo24||a.p,a.p);
     let c=a.m[a.m.length-1];const km=Math.floor(t/M)*M;
     if(km>c.t){a.m.push({t:km,o:c.c,h:Math.max(c.c,a.p),l:Math.min(c.c,a.p),c:a.p});if(a.m.length>5100)a.m.shift()}else{c.c=a.p;c.h=Math.max(c.h,a.p);c.l=Math.min(c.l,a.p)}})}
 

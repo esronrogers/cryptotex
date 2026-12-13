@@ -189,7 +189,7 @@ app.post('/api/register', limit(8), async (req, res) => {
     const name = clean(req.body.name, 60), email = clean(req.body.email, 120).toLowerCase(), pass = String(req.body.pass || '');
     if (name.length < 2) return res.status(400).json({ erro: 'Digite seu nome' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ erro: 'E-mail inválido' });
-    if (pass.length < 6) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 6 caracteres' });
+    if (pass.length < 8) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres' });
     const eh = sha(email);
     if (await store.get('emails', eh)) return res.status(409).json({ erro: 'Este e-mail já tem conta. Toque em Entrar.' });
     const id = rand(12), salt = rand(8);
@@ -247,7 +247,7 @@ app.post('/api/password', auth, limit(6), async (req, res) => {
   try {
     const u = req.user, oldP = String(req.body.old || ''), newP = String(req.body.pass || '');
     if (hashPass(oldP, u.salt) !== u.h) return res.status(401).json({ erro: 'Senha atual incorreta' });
-    if (newP.length < 6) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 6 caracteres' });
+    if (newP.length < 8) return res.status(400).json({ erro: 'A nova senha precisa ter pelo menos 8 caracteres' });
     u.salt = rand(8); u.h = hashPass(newP, u.salt);
     await store.set('users', u.id, u);
     res.json({ ok: true });
@@ -323,7 +323,7 @@ app.get('/reset', async (req, res) => {
   res.send(page('Criar nova senha', `<p>Digite sua nova senha abaixo.</p>
     <form method="POST" action="/reset">
       <input type="hidden" name="token" value="${tok.replace(/[^a-f0-9]/g, '')}">
-      <input type="password" name="pass" placeholder="Nova senha (mín. 6)" minlength="6" required>
+      <input type="password" name="pass" placeholder="Nova senha (mín. 8)" minlength="8" required>
       <button type="submit">Salvar nova senha</button>
     </form>`, true));
 });
@@ -332,7 +332,7 @@ app.post('/reset', express.urlencoded({ extended: false }), async (req, res) => 
     const tok = clean(req.body.token || '', 48), pass = String(req.body.pass || '');
     const r = tok && await store.get('resets', tok);
     if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link não vale mais. Peça um novo no app.</p><a href="/">Abrir o Cryptotex</a>', false));
-    if (pass.length < 6) return res.status(400).send(page('Senha curta', '<p>A senha precisa ter pelo menos 6 caracteres. Volte e tente de novo.</p><a href="javascript:history.back()">Voltar</a>', false));
+    if (pass.length < 8) return res.status(400).send(page('Senha curta', '<p>A senha precisa ter pelo menos 8 caracteres. Volte e tente de novo.</p><a href="javascript:history.back()">Voltar</a>', false));
     const user = await store.get('users', r.uid);
     if (!user) return res.status(400).send(page('Conta não encontrada', '<p>Não achamos essa conta.</p><a href="/">Voltar</a>', false));
     user.salt = rand(8); user.h = hashPass(pass, user.salt);
