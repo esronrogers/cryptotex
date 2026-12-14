@@ -125,7 +125,6 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <div class="ou"><span>Não tem conta?</span></div>
   <button class="obtn bigbtn cta2" data-screen="s-reg"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4.3" fill="#f6c343"/><path d="M2 21c0-4.6 3.6-7.2 8-7.2s8 2.6 8 7.2z" fill="#f6c343"/><path d="M19 7v6M16 10h6" stroke="#f6c343" stroke-width="2.4" stroke-linecap="round"/></svg>Criar Conta</button>
   </div>
-  
 </section>
 
 <section id="s-reg" class="screen auth bullbg" hidden>
@@ -145,7 +144,8 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <div class="ou"><span>Já tem uma conta?</span></div>
   <button class="obtn bigbtn cta2" data-screen="s-login">Entrar</button>
   </div>
-</section><style>
+</section><!-- INÍCIO PARTE 2 -->
+<style>
 #main{min-height:100vh;padding-bottom:84px}
 header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:8px 10px;position:sticky;top:0;z-index:6;background:rgba(6,5,3,.95);backdrop-filter:blur(8px)}
 .ib{width:46px;height:46px;display:grid;place-items:center;border-radius:10px;position:relative}
@@ -322,7 +322,7 @@ img.ic.sv{background:#fff}
 <section class="view" id="v-dep" hidden>
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p>Adicione saldo e comece a operar agora!</p></div>
   <div class="amts" id="depAmts"></div>
-  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="20" max="5000" value="20" aria-label="Valor do depósito">
+  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="5" max="5000" value="5" aria-label="Valor do depósito">
   <button class="gbtn wbtn" id="depGo">Depositar</button>
   <div class="info"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Saldo real: o depósito cai na hora via Pix.</div>
 </section>
@@ -330,7 +330,7 @@ img.ic.sv{background:#fff}
 <section class="view" id="v-saq" hidden>
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p style="font-size:22px;font-weight:700">Solicitar Saque</p><p class="m" style="font-size:17px">O valor será enviado para sua chave Pix.</p></div>
   
-  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="20" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
+  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="5" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
   
   <div class="fld" style="margin-bottom:10px"><input id="saqCPF" type="text" inputmode="numeric" placeholder="Seu CPF (só números)" style="font-size:18px"></div>
   
@@ -350,24 +350,12 @@ img.ic.sv{background:#fff}
 .bonus h3{margin:0;font-size:22px;font-weight:900;font-style:italic;color:var(--gold)}
 .bonus p{margin:2px 0 8px;font-size:16px;color:#ddd}
 .bonus button{padding:8px 18px;font-size:18px}
-.rk{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px solid #221c11;font-size:18px}
-.rk:last-child{border-bottom:0}
-.rk.me{background:rgba(246,195,67,.1);border-radius:10px;padding-inline:8px}
-.pos{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#1d190f}
-.rk small{display:block;color:var(--mut);font-size:13px}
-.rk .v{font-weight:800;text-align:end}
 </style>
 <section class="view" id="v-promo" hidden>
   <div class="card box" style="text-align:center;padding:26px 18px">
     <div style="font-size:64px;line-height:1;margin-bottom:10px">🎁</div>
     <h2 style="justify-content:center;color:var(--gold);margin-bottom:8px">Promoções</h2>
     <p class="m" style="font-size:16px;margin:0">Nenhuma promoção disponível no momento.<br>Fique de olho — novidades chegando em breve! ✨</p>
-  </div>
-  <div class="card box">
-    <h2>🏆 Ranking da Galera</h2>
-    <div class="tabs" id="rTabs" style="margin:6px 0 4px"><button data-k="w" aria-pressed="true">Acertos</button><button data-k="pnl" aria-pressed="false">Lucro</button><button data-k="rate" aria-pressed="false">Taxa</button></div>
-    <div id="rList"><p class="empty">Carregando ranking…</p></div>
-    <p class="m" style="font-size:13px;margin:6px 0 0">Taxa de acerto vale para quem tem 20 operações ou mais.</p>
   </div>
 </section>
 
@@ -509,7 +497,7 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
   <button data-v="mkt">💹&nbsp;Mercados</button>
   <button data-v="ops">📊&nbsp;Operações</button>
   <button data-v="wallet">👛&nbsp;Carteira</button>
-  <button data-v="promo">🏆&nbsp;Promoções e Ranking</button>
+  <button data-v="promo">🏆&nbsp;Promoções</button>
   <button data-v="hist">🕘&nbsp;Histórico</button>
   <button data-v="prof">👤&nbsp;Meu Perfil</button>
   <button id="dHelp">❓&nbsp;Como funciona</button>
@@ -518,7 +506,8 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="res" hidden role="status" aria-live="assertive"><div class="rc"><div class="rt1" id="rT"></div><div class="rv num" id="rV"></div><div class="rs num" id="rS"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-</div><script src="js/lightweight-charts.standalone.production.js"></script>
+</div><!-- INÍCIO PARTE 3 -->
+<script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 {
@@ -804,8 +793,8 @@ function renderOps(){
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
-/* ======== ZPIX E DEPÓSITO REAL (QR Code visual + Copia e Cola) ======== */
-const depAmts=[20,50,100,500,1000];
+/* ======== ZPIX E DEPÓSITO REAL (mínimo R$ 5,00) ======== */
+const depAmts=[5,20,50,100,500,1000];
 if($('#depAmts')){
   $('#depAmts').innerHTML=depAmts.map(v=>`<button data-a="${v}">R$ ${v}</button>`).join('');
   $('#depAmts').addEventListener('click',e=>{
@@ -816,7 +805,7 @@ if($('#depAmts')){
 }
 $('#depGo').addEventListener('click', async () => {
   const valor = Number($('#depIn').value);
-  if (valor < 20) return toast('O valor mínimo para depósito é R$ 20,00');
+  if (valor < 5) return toast('O valor mínimo para depósito é R$ 5,00');
   if (valor > 5000) return toast('O valor máximo por depósito é R$ 5.000,00');
   const btn = $('#depGo');
   const textoOriginal = btn.innerHTML;
@@ -835,7 +824,6 @@ $('#depGo').addEventListener('click', async () => {
         <p class="m" style="font-size:14px;margin-top:12px">Após o pagamento, o saldo será atualizado automaticamente.</p>
       </div>
     `);
-    // Gera o QR Code visual a partir do texto EMV (Copia e Cola) — usa qrcode-generator
     const qrBox = document.getElementById('qrCodeBox');
     if (qrBox && copiaECola && window.qrcode) {
       try {
@@ -880,7 +868,7 @@ $('#saqGo').addEventListener('click', async () => {
   const valor = Number($('#saqVal').value);
   const cpf = onlyDigits($('#saqCPF').value);
   const chave = onlyDigits($('#saqChave').value);
-  if (valor < 20) return toast('O valor mínimo para saque é R$ 20,00');
+  if (valor < 5) return toast('O valor mínimo para saque é R$ 5,00');
   if (valor > S.bal) return toast('Saldo insuficiente.');
   if (cpf.length !== 11) return toast('CPF inválido.');
   if (chave !== cpf) return toast('A chave Pix deve ser o seu CPF.');
@@ -902,8 +890,8 @@ $('#saqGo').addEventListener('click', async () => {
   }
 });
 
-/* ======== promoções (sem bônus; só ranking) ======== */
-function renderBonus(){ /* bônus removido da tela do cliente — só no painel do dono */ }
+/* ======== promoções (sem ranking, sem bônus) ======== */
+function renderBonus(){ /* sem bônus visível ao cliente */ }
 $('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
 /* ======== perfil ======== */
@@ -916,7 +904,6 @@ function supportSheet(){sheet('Suporte',`<div class="faq">
 <details open><summary>Como funciona?</summary><p>Escolha uma criptomoeda, o tempo e o valor. Se acha que o preço vai subir, toque em ACIMA. Se acha que vai cair, ABAIXO. No fim do tempo, se acertou, recebe o valor + o retorno (85% normalmente).</p></details>
 <details><summary>Por que o retorno às vezes cai?</summary><p>Quando uma moeda está subindo ou caindo muito rápido, acertar a direção fica mais fácil, então o retorno cai para 28% ou até 25% (aparece o ⚡ laranja). Quando ela volta a oscilar normal, o retorno volta para 85%. O retorno que vale é o do momento em que você entrou.</p></details>
 <details><summary>O dinheiro é real?</summary><p>Não. A Cryptotex é um simulador: o saldo é fictício, não há cobrança nem saque, e os preços são as cotações ao vivo do mercado (Binance), convertidas para real.</p></details>
-<details><summary>Como subo no Ranking?</summary><p>Em Promoções você vê o Ranking da Galera: quem tem mais acertos, mais lucro e a melhor taxa de acerto (a partir de 20 operações).</p></details>
 <details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). É um bom treino de disciplina e de gestão de banca.</p></details>
 </div>`+contactHtml())}
 function termsSheet(){sheet('Termos e Condições',`<p>A Cryptotex é um <b>simulador de trader</b> para diversão e treino. Todo o saldo é fictício: não há depósito real, cobrança, saque ou prêmio em dinheiro.</p><p>Os preços exibidos vêm do mercado ao vivo apenas como referência e não são recomendação de investimento.</p><p>Guardamos seu nome, e-mail e progresso no jogo apenas para o login e o Ranking. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p>`)}
