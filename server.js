@@ -1,4 +1,4 @@
-// Cryptotex — servidor (versão final corrigida: carteira antes da ZPIX)
+// Cryptotex — servidor (versão final: CPF, ZPIX corrigida, carteira antes da ZPIX)
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -455,7 +455,7 @@ async function zpixRequest(endpoint, body) {
   try { data = await res.json(); } catch (e) { data = {}; }
   if (!res.ok) {
     console.error('ZPIX respondeu', res.status, JSON.stringify(data));
-    throw new Error(data.message || data.erro || ('Erro na ZPIX (' + res.status + ')'));
+    throw new Error((data.error && data.error.message) || data.message || data.erro || ('Erro na ZPIX (' + res.status + ')'));
   }
   return data;
 }
@@ -478,7 +478,6 @@ app.post('/api/deposit', auth, async (req, res) => {
     if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 20,00' });
     if (valor > 5000) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
 
-    // 🔒 CORREÇÃO: cria a carteira ANTES de chamar a ZPIX (evita o erro do unshift)
     if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
     if (!req.user.wallet.transactions) req.user.wallet.transactions = [];
 
@@ -494,14 +493,20 @@ app.post('/api/deposit', auth, async (req, res) => {
       urlnoty: baseOf(req) + '/api/webhook/pix'
     });
 
+    console.log('ZPIX devolveu:', JSON.stringify(zpixData));
+
+    // O campo qrcode da ZPIX é o texto EMV (Copia e Cola)
+    const copiaECola = zpixData.qrcode || zpixData.pixCopiaECola || zpixData.pix_copy_and_paste || '';
+    const qrCodeBase64 = zpixData.qrCodeImage || zpixData.qr_code_image || zpixData.base64 || '';
+
     req.user.wallet.transactions.unshift({
       id: txid,
       tipo: 'deposito',
       valor: valor,
       status: 'pendente',
       data: Date.now(),
-      qrcode: zpixData.qrcode || zpixData.qr_code || zpixData.pix_code || '',
-      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
+      qrcode: qrCodeBase64,
+      copiaecola: copiaECola
     });
 
     await store.set('users', req.user.id, req.user);
@@ -509,8 +514,8 @@ app.post('/api/deposit', auth, async (req, res) => {
     res.json({
       sucesso: true,
       txid: txid,
-      qrcode: zpixData.qrcode || '',
-      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
+      qrcode: qrCodeBase64,
+      copiaecola: copiaECola
     });
 
   } catch (e) {
@@ -530,22 +535,24 @@ app.post('/api/withdraw', auth, async (req, res) => {
     if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
     if (!req.user.cpf || cpf !== req.user.cpf) return res.status(400).json({ erro: 'O CPF informado não é o mesmo do cadastro' });
 
-    // 🔒 CORREÇÃO: garante a carteira antes de qualquer coisa
     if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
     if (!req.user.wallet.transactions) req.user.wallet.transactions = [];
     if (valor > req.user.wallet.saldo) return res.status(400).json({ erro: 'Saldo insuficiente' });
 
     const txid = crypto.randomBytes(16).toString('hex');
 
-    const zpixData = await zpixRequest('/v3/pix/withdraw', {
+    const zpixData = await zpixRequest('/v3/pix/payment', {
       client_id: process.env.ZPIX_CLIENT_ID,
       client_secret: process.env.ZPIX_CLIENT_SECRET,
       nome: req.user.name,
       cpf: req.user.cpf,
       valor: valor.toFixed(2),
       chave_pix: chave,
-      descricao: 'Saque Cryptotex'
+      descricao: 'Saque Cryptotex',
+      urlnoty: baseOf(req) + '/api/webhook/pix'
     });
+
+    console.log('ZPIX saque devolveu:', JSON.stringify(zpixData));
 
     req.user.wallet.saldo -= valor;
     req.user.wallet.transactions.unshift({
