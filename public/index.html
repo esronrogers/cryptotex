@@ -448,6 +448,11 @@ img.ic.sv{background:#fff}
     <p class="m" style="font-size:14px;margin:0 0 8px">Digite o e-mail de alguém já cadastrado para torná-lo administrador.</p>
     <div class="arow"><input class="sin" id="aEmail" type="email" placeholder="e-mail da pessoa"><button class="gbtn" id="aAdd" style="padding:0 16px">Tornar admin</button></div>
   </div>
+  <div class="card box" id="aPayBox" hidden>
+    <h2>Pagamentos pendentes</h2>
+    <p class="m" style="font-size:14px;margin:0 0 8px">Confira no painel da ZPIX antes de resolver. "Confirmar" credita o depósito (ou marca o saque como pago). "Falhou" cancela o depósito (ou devolve o valor do saque).</p>
+    <div id="aPays"><p class="empty">Carregando…</p></div>
+  </div>
   <input class="sin" id="aSearch" placeholder="Buscar por nome ou e-mail" style="margin:2px 0">
   <div class="card box"><div id="aList"><p class="empty">Carregando…</p></div></div>
 </section>
@@ -955,7 +960,13 @@ function renderAdmin(){
 }
 async function loadAdmin(){
   if(!isAdminUser())return;
-  try{const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);$('#aTotal').textContent=ov.total;$('#aOnline').textContent=ov.online;$('#aOper').textContent=ov.operando;$('#aOwnerBox').hidden=!ov.you.owner;admRows=us.users||[];renderAdmin()}catch(e){if(String(e.message).includes('admin'))return}
+  try{const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);$('#aTotal').textContent=ov.total;$('#aOnline').textContent=ov.online;$('#aOper').textContent=ov.operando;$('#aOwnerBox').hidden=!ov.you.owner;$('#aPayBox').hidden=!ov.you.owner;if(ov.you.owner&&!document.querySelector('#aPays [data-pc]:focus'))loadPays();admRows=us.users||[];renderAdmin()}catch(e){if(String(e.message).includes('admin'))return}
+}
+async function loadPays(){
+  try{const r=await api('/api/admin/payments');const L=r.pagamentos||[];
+    $('#aPays').innerHTML=L.length?L.map(p=>`<div class="au"><div><div class="nm">${p.tipo==='deposito'?'⬇️ Depósito':'⬆️ Saque'} · ${brl(Number(p.valor)||0)} <span class="apill ${p.status==='verificar'?'blk':'no'}">${esc(p.status.toUpperCase())}</span></div><div class="em">${esc(p.name)} · ${esc(p.email)}</div><div class="meta">${dt(p.data)}${p.zpix_txid?' · ZPIX '+esc(p.zpix_txid.slice(0,8)):''}</div><div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|confirmar">Confirmar</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|falhou">Falhou</button></div></div></div>`).join(''):'<p class="empty">Nenhum pagamento pendente ✓</p>';
+    $$('[data-pc]').forEach(b=>b.addEventListener('click',async()=>{const [userId,txid,acao]=b.dataset.pc.split('|');if(!confirm(acao==='confirmar'?'Confirmar este pagamento? (confira na ZPIX antes)':'Marcar como falhou?'))return;try{const r=await api('/api/admin/payments/resolve',{userId,txid,acao});toast('Feito: '+r.result);loadPays()}catch(e){toast(e.message)}}));
+  }catch(e){$('#aPays').innerHTML='<p class="empty">'+esc(e.message||'Erro')+'</p>'}
 }
 $('#aSearch').addEventListener('input',renderAdmin);
 $('#aAdd').addEventListener('click',async()=>{const e=$('#aEmail').value.trim();if(!e)return toast('Digite um e-mail');try{await api('/api/admin/promote',{email:e,admin:true});$('#aEmail').value='';toast('Agora é administrador ✓');loadAdmin()}catch(err){toast(err.message)}});

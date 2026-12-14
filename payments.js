@@ -1,0 +1,494 @@
+// Cryptotex — pagamentos ZPIX (PIX BRL, API v3)
+//
+// O que este módulo faz:
+//  - Depósito (cash-in): POST /v3/pix/qrcode
+//  - Saque (cash-out):   POST /v3/pix/withdraw
+//  - Webhook V2:         POST /api/webhook/pix  (HMAC SHA256 do corpo cru, secret = client_secret)
+//  - Painel do dono:     lista e resolve pagamentos pendentes à mão
+//
+// Regras de segurança:
+//  - client_secret só existe no servidor (variável ZPIX_CLIENT_SECRET no Render). Nunca vai para o app.
+//  - O saldo fica numa coleção própria ("wallets") e SÓ muda por transação atômica. Assim, uma tela
+//    salvando o perfil ao mesmo tempo que o webhook credita não apaga o depósito.
+//  - Webhook sem assinatura válida é recusado (a não ser que ZPIX_ALLOW_UNSIGNED=true, só para teste).
+//  - Cada webhook é processado uma única vez (idempotência) e um depósito nunca é creditado duas vezes.
+
+const crypto = require('crypto');
+
+const ZPIX_BASE = (process.env.ZPIX_BASE_URL || 'https://zpix.app').replace(/\/$/, '');
+const ZPIX_ID = (process.env.ZPIX_CLIENT_ID || '').trim();
+const ZPIX_SECRET = (process.env.ZPIX_CLIENT_SECRET || '').trim();
+const ALLOW_UNSIGNED = process.env.ZPIX_ALLOW_UNSIGNED === 'true';
+const ZPIX_ON = !!(ZPIX_ID && ZPIX_SECRET);
+
+const DEP_MIN = 5, DEP_MAX = 5000;
+const SAQ_MIN = 5, SAQ_MAX = 5000;
+const MAX_TX_LIST = 200;             // quantas transações guardar no histórico de cada carteira
+const SIG_TOLERANCE_S = 300;         // webhook com mais de 5 min de diferença é recusado
+const CLAIM_STALE_MS = 5 * 60 * 1000; // processamento travado há mais de 5 min pode ser refeito
+
+const money = (v) => Math.round(Number(v) * 100) / 100;
+const fbKey = (s) => String(s || '').replace(/[.#$\[\]\/]/g, '_').slice(0, 200);
+const now = () => Date.now();
+
+/* ---------------- cliente HTTP da ZPIX ---------------- */
+
+class ZpixError extends Error {
+  constructor(message, { status = 0, code = '', retryable = false, uncertain = false } = {}) {
+    super(message);
+    this.status = status;       // HTTP status (0 = não chegou resposta)
+    this.code = code;
+    this.retryable = retryable; // vale tentar de novo
+    this.uncertain = uncertain; // não dá pra saber se a ZPIX executou (timeout / queda de rede)
+  }
+}
+
+async function zpixRequest(endpoint, fields, { timeoutMs = 20000 } = {}) {
+  if (!ZPIX_ON) throw new ZpixError('Pagamentos não configurados no servidor', { status: 503, code: 'not_configured' });
+
+  const body = new URLSearchParams();
+  body.append('client_id', ZPIX_ID);
+  body.append('client_secret', ZPIX_SECRET);
+  for (const [k, v] of Object.entries(fields || {})) {
+    if (v === undefined || v === null || v === '') continue;
+    body.append(k, typeof v === 'object' ? JSON.stringify(v) : String(v));
+  }
+
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res, text = '';
+  try {
+    res = await fetch(ZPIX_BASE + endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
+      body,
+      signal: ctrl.signal,
+    });
+    text = await res.text();
+  } catch (e) {
+    const timeout = e && e.name === 'AbortError';
+    throw new ZpixError(timeout ? 'A ZPIX demorou demais para responder' : 'Falha de conexão com a ZPIX',
+      { status: 0, code: timeout ? 'timeout' : 'network', retryable: true, uncertain: true });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let data = {};
+  try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text.slice(0, 300) }; }
+
+  // Formatos de erro da ZPIX: { statusCode, message }  ou  { success: false, error: { code, message } }
+  const statusCode = Number(data.statusCode) || 0;
+  const failed = !res.ok || data.success === false || statusCode >= 400;
+  if (failed) {
+    const err = (data && typeof data.error === 'object' && data.error) || {};
+    const msg = err.message || data.message || (typeof data.error === 'string' ? data.error : '') || ('Erro na ZPIX (HTTP ' + res.status + ')');
+    const code = String(err.code || data.code || ('http_' + (statusCode || res.status)));
+    const st = statusCode || res.status;
+    console.error('[zpix] erro', endpoint, { http: res.status, code, msg: String(msg).slice(0, 200) });
+    throw new ZpixError(String(msg), { status: st, code, retryable: st >= 500 || st === 429, uncertain: st >= 500 });
+  }
+  return data;
+}
+
+// A ZPIX às vezes devolve os dados na raiz e às vezes dentro de "data" / "qrCodeResponse".
+function pick(obj, ...names) {
+  const layers = [obj, obj && obj.data, obj && obj.qrCodeResponse, obj && obj.payload].filter((x) => x && typeof x === 'object');
+  for (const name of names) for (const l of layers) if (l[name] !== undefined && l[name] !== null && l[name] !== '') return l[name];
+  return undefined;
+}
+
+/* ---------------- assinatura do webhook ---------------- */
+
+function safeEqualHex(a, b) {
+  const A = Buffer.from(String(a), 'utf8'), B = Buffer.from(String(b), 'utf8');
+  return A.length === B.length && crypto.timingSafeEqual(A, B);
+}
+
+// HMAC SHA256 do corpo CRU com o client_secret. Aceita hex ou base64, com ou sem "sha256=",
+// e também a variante "timestamp.corpo" (usada por alguns gateways no Webhook V2).
+function verifySignature(raw, sigHeader, tsHeader) {
+  const sig = String(sigHeader || '').trim().replace(/^sha256=/i, '');
+  if (!sig || !ZPIX_SECRET) return false;
+  const msgs = [raw];
+  if (tsHeader) msgs.push(Buffer.concat([Buffer.from(String(tsHeader) + '.'), raw]));
+  for (const m of msgs) {
+    const h = crypto.createHmac('sha256', ZPIX_SECRET).update(m);
+    const digest = h.digest();
+    if (safeEqualHex(digest.toString('hex'), sig.toLowerCase())) return true;
+    if (safeEqualHex(digest.toString('base64'), sig)) return true;
+  }
+  return false;
+}
+
+/* ---------------- módulo ---------------- */
+
+function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits }) {
+  if (typeof store.update !== 'function') throw new Error('payments.js precisa de store.update (transação atômica)');
+
+  if (!ZPIX_ON) console.warn('[zpix] ZPIX_CLIENT_ID / ZPIX_CLIENT_SECRET não configurados — depósitos e saques desligados');
+  if (ALLOW_UNSIGNED) console.warn('[zpix] ATENÇÃO: ZPIX_ALLOW_UNSIGNED=true — webhooks sem assinatura estão sendo aceitos. Desligue depois do teste!');
+
+  const emptyWallet = () => ({ saldo: 0, transactions: [] });
+  const normWallet = (w) => {
+    w = w && typeof w === 'object' ? w : emptyWallet();
+    w.saldo = money(w.saldo || 0);
+    w.transactions = Array.isArray(w.transactions) ? w.transactions.filter(Boolean)
+      : (w.transactions && typeof w.transactions === 'object' ? Object.values(w.transactions).filter(Boolean) : []);
+    return w;
+  };
+
+  // Lê a carteira (e migra a carteira antiga que ficava dentro do usuário, uma vez só).
+  async function getWallet(user) {
+    const r = await store.update('wallets', user.id, (cur) => {
+      if (cur) return undefined; // já existe: não mexe
+      return normWallet(user.wallet ? JSON.parse(JSON.stringify(user.wallet)) : emptyWallet());
+    });
+    return normWallet(r.value);
+  }
+
+  // Muda a carteira de forma atômica. fn(wallet) devolve { wallet, result } ou { abort: true, result }.
+  async function changeWallet(userId, fn) {
+    let result;
+    const r = await store.update('wallets', userId, (cur) => {
+      const w = normWallet(cur ? JSON.parse(JSON.stringify(cur)) : null);
+      const out = fn(w) || {};
+      result = out.result;
+      if (out.abort) return undefined;
+      w.saldo = money(w.saldo);
+      if (w.transactions.length > MAX_TX_LIST) w.transactions = w.transactions.slice(0, MAX_TX_LIST);
+      return w;
+    });
+    return { committed: r.committed, wallet: normWallet(r.value), result };
+  }
+
+  const indexTx = (zpixId, userId, txid) => zpixId ? store.set('zpixtx', fbKey(zpixId), { userId, txid, at: now() }) : null;
+
+  async function findTx(zpixId) {
+    if (!zpixId) return null;
+    const idx = await store.get('zpixtx', fbKey(zpixId));
+    if (idx && idx.userId) return idx;
+    // Plano B (depósitos criados antes deste código): procura nas carteiras e nos usuários antigos.
+    const wallets = await store.all('wallets');
+    for (const uid of Object.keys(wallets)) {
+      const t = normWallet(wallets[uid]).transactions.find((x) => x.zpix_txid === zpixId || x.external_id === zpixId || x.id === zpixId);
+      if (t) return { userId: uid, txid: t.id };
+    }
+    const users = await store.all('users');
+    for (const uid of Object.keys(users)) {
+      const u = users[uid];
+      const list = u && u.wallet && u.wallet.transactions;
+      const arr = Array.isArray(list) ? list : (list ? Object.values(list) : []);
+      const t = arr.find((x) => x && (x.zpix_txid === zpixId || x.id === zpixId));
+      if (t) { await getWallet(u); return { userId: uid, txid: t.id }; }
+    }
+    return null;
+  }
+
+  // ---- operações de saldo (usadas pelo webhook e pelo painel do dono) ----
+
+  async function creditDeposit(userId, txid, paidAmount, source) {
+    return changeWallet(userId, (w) => {
+      const t = w.transactions.find((x) => x.id === txid);
+      if (!t || t.tipo !== 'deposito') return { abort: true, result: 'not_found' };
+      if (t.status === 'pago') return { abort: true, result: 'already_paid' };
+      const expected = money(t.valor);
+      const paid = Number(paidAmount) > 0 ? money(paidAmount) : expected;
+      if (Math.abs(paid - expected) >= 0.01) {
+        console.warn('[zpix] valor pago diferente do pedido', { userId, txid, expected, paid });
+        t.valor_pedido = expected;
+        t.valor = paid; // credita o que realmente entrou
+      }
+      w.saldo += paid;
+      t.status = 'pago';
+      t.pago_em = now();
+      t.origem = source;
+      return { result: 'credited' };
+    });
+  }
+
+  async function finishWithdraw(userId, txid, ok, source) {
+    return changeWallet(userId, (w) => {
+      const t = w.transactions.find((x) => x.id === txid);
+      if (!t || t.tipo !== 'saque') return { abort: true, result: 'not_found' };
+      if (t.status === 'pago' || t.status === 'falhou') return { abort: true, result: 'already_final' };
+      if (ok) { t.status = 'pago'; t.pago_em = now(); }
+      else { t.status = 'falhou'; t.falhou_em = now(); w.saldo += money(t.valor); } // devolve o dinheiro reservado
+      t.origem = source;
+      return { result: ok ? 'confirmed' : 'refunded' };
+    });
+  }
+
+  /* ---------- rotas do app ---------- */
+
+  app.get('/api/wallet', auth, async (req, res) => {
+    try {
+      const w = await getWallet(req.user);
+      res.set('Cache-Control', 'no-store').json({ wallet: { saldo: w.saldo, transactions: w.transactions } });
+    } catch (e) {
+      console.error('[wallet]', e);
+      res.status(500).json({ erro: 'Erro ao buscar carteira' });
+    }
+  });
+
+  app.post('/api/deposit', auth, async (req, res) => {
+    try {
+      if (!ZPIX_ON) return res.status(503).json({ erro: 'Depósitos indisponíveis no momento' });
+      const valor = money(String(req.body.valor || '').replace(',', '.'));
+      if (!Number.isFinite(valor) || valor < DEP_MIN) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 5,00' });
+      if (valor > DEP_MAX) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
+      if (!isValidCPF(req.user.cpf)) return res.status(400).json({ erro: 'Cadastre um CPF válido no perfil antes de depositar' });
+
+      await getWallet(req.user); // garante a carteira migrada antes de criar a transação
+
+      const zp = await zpixRequest('/v3/pix/qrcode', {
+        nome: req.user.name,
+        cpf: onlyDigits(req.user.cpf),
+        valor: valor.toFixed(2),
+        descricao: 'Deposito Cryptotex',
+        urlnoty: baseOf(req) + '/api/webhook/pix',
+      });
+
+      const zpixId = String(pick(zp, 'transactionId', 'transaction_id', 'id') || '');
+      const externalId = String(pick(zp, 'external_id', 'externalId') || '');
+      const copia = String(pick(zp, 'qrcode', 'pixQrCode', 'pixCopiaECola', 'copiaecola') || '');
+      const img = String(pick(zp, 'qrCodeImage', 'base64', 'qrcode_base64') || '');
+      if (!zpixId || !copia) {
+        console.error('[zpix] resposta de QR Code incompleta', JSON.stringify(zp).slice(0, 500));
+        return res.status(502).json({ erro: 'Não foi possível gerar o Pix. Tente novamente.' });
+      }
+
+      const txid = crypto.randomBytes(16).toString('hex');
+      await changeWallet(req.user.id, (w) => {
+        w.transactions.unshift({ id: txid, zpix_txid: zpixId, external_id: externalId, tipo: 'deposito', valor, status: 'pendente', data: now(), copiaecola: copia });
+        return {};
+      });
+      await indexTx(zpixId, req.user.id, txid);
+      if (externalId) await indexTx(externalId, req.user.id, txid);
+      console.log('[zpix] QR Code criado', { userId: req.user.id, txid, zpixId, valor });
+
+      res.json({ sucesso: true, txid, qrcode: img, copiaecola: copia });
+    } catch (e) {
+      console.error('[deposit]', e.message);
+      const st = e instanceof ZpixError && e.status >= 400 && e.status < 500 ? 400 : 502;
+      res.status(st).json({ erro: 'Não foi possível gerar o Pix. Tente novamente.' });
+    }
+  });
+
+  app.post('/api/withdraw', auth, async (req, res) => {
+    let reserved = null;
+    try {
+      if (!ZPIX_ON) return res.status(503).json({ erro: 'Saques indisponíveis no momento' });
+      const valor = money(String(req.body.valor || '').replace(',', '.'));
+      const cpf = onlyDigits(req.body.cpf);
+      const chave = onlyDigits(req.body.chave);
+
+      if (!Number.isFinite(valor) || valor < SAQ_MIN) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 5,00' });
+      if (valor > SAQ_MAX) return res.status(400).json({ erro: 'O valor máximo por saque é R$ 5.000,00' });
+      if (!isValidCPF(cpf)) return res.status(400).json({ erro: 'CPF inválido' });
+      if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
+      if (!req.user.cpf || cpf !== onlyDigits(req.user.cpf)) return res.status(400).json({ erro: 'O CPF informado não é o mesmo do cadastro' });
+
+      await getWallet(req.user);
+      const txid = crypto.randomBytes(16).toString('hex');
+
+      // 1) Reserva o valor de forma atômica (ninguém consegue sacar o mesmo saldo duas vezes).
+      const r = await changeWallet(req.user.id, (w) => {
+        if (w.transactions.some((t) => t.tipo === 'saque' && (t.status === 'processando' || t.status === 'verificar')))
+          return { abort: true, result: 'busy' };
+        if (valor > w.saldo) return { abort: true, result: 'insufficient' };
+        w.saldo -= valor;
+        w.transactions.unshift({ id: txid, tipo: 'saque', valor, status: 'processando', data: now(), chave_pix: chave });
+        return { result: 'ok' };
+      });
+      if (r.result === 'busy') return res.status(409).json({ erro: 'Você já tem um saque em andamento. Aguarde ele terminar.' });
+      if (r.result !== 'ok') return res.status(400).json({ erro: 'Saldo insuficiente' });
+      reserved = txid;
+
+      // 2) Pede o Pix para a ZPIX.
+      let zp;
+      try {
+        zp = await zpixRequest('/v3/pix/withdraw', {
+          nome: req.user.name,
+          cpf,
+          valor: valor.toFixed(2),
+          chave_pix: chave,
+          descricao: 'Saque Cryptotex',
+          urlnoty: baseOf(req) + '/api/webhook/pix',
+        });
+      } catch (e) {
+        if (e instanceof ZpixError && e.uncertain) {
+          // Não dá pra saber se o Pix saiu: NÃO devolve o saldo sozinho. Fica para conferir no painel.
+          await changeWallet(req.user.id, (w) => {
+            const t = w.transactions.find((x) => x.id === txid);
+            if (t) { t.status = 'verificar'; t.erro = e.code; }
+            return {};
+          });
+          console.error('[withdraw] resultado incerto, marcado para verificar', { userId: req.user.id, txid, code: e.code });
+          return res.status(202).json({ sucesso: true, txid, aviso: 'Saque em análise. Se não cair, o valor volta para o seu saldo.' });
+        }
+        // Recusado com certeza (dado inválido, sem saldo na conta da ZPIX etc.): devolve o valor.
+        await finishWithdraw(req.user.id, txid, false, 'recusado:' + (e.code || 'erro'));
+        reserved = null;
+        return res.status(400).json({ erro: 'Saque recusado: ' + e.message });
+      }
+
+      const zpixId = String(pick(zp, 'transactionId', 'transaction_id', 'id') || '');
+      await changeWallet(req.user.id, (w) => {
+        const t = w.transactions.find((x) => x.id === txid);
+        if (t) { t.zpix_txid = zpixId; if (t.status === 'processando') t.status = 'pendente'; }
+        return {};
+      });
+      await indexTx(zpixId, req.user.id, txid);
+      console.log('[zpix] saque solicitado', { userId: req.user.id, txid, zpixId, valor });
+      res.json({ sucesso: true, txid });
+    } catch (e) {
+      console.error('[withdraw]', e);
+      if (reserved) {
+        await changeWallet(req.user.id, (w) => {
+          const t = w.transactions.find((x) => x.id === reserved);
+          if (t && t.status === 'processando') t.status = 'verificar';
+          return {};
+        }).catch(() => {});
+      }
+      res.status(500).json({ erro: 'Não foi possível processar o saque. Tente novamente.' });
+    }
+  });
+
+  /* ---------- webhook ---------- */
+
+  app.get('/api/webhook/pix', (req, res) => res.json({ ok: true, message: 'Cryptotex webhook ZPIX ativo' }));
+
+  app.post('/api/webhook/pix', async (req, res) => {
+    const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : '');
+    const h = req.headers;
+    const hookId = String(h['x-webhook-id'] || '');
+    console.log('[webhook] recebido', { id: hookId, event: h['x-webhook-event'] || '', assinado: !!h['x-webhook-signature'], bytes: raw.length });
+    console.log('[webhook] corpo:', raw.toString('utf8').slice(0, 800));
+
+    // 1) Assinatura
+    const sig = h['x-webhook-signature'];
+    const ts = parseInt(h['x-webhook-timestamp'] || '0', 10);
+    if (sig) {
+      if (ts > 0) {
+        const tsSec = ts > 1e12 ? Math.floor(ts / 1000) : ts; // aceita segundos ou milissegundos
+        if (Math.abs(Math.floor(now() / 1000) - tsSec) > SIG_TOLERANCE_S) {
+          console.error('[webhook] timestamp fora da janela', { ts });
+          return res.status(401).json({ error: 'timestamp_expired' });
+        }
+      }
+      if (!verifySignature(raw, sig, h['x-webhook-timestamp'])) {
+        console.error('[webhook] assinatura inválida');
+        return res.status(401).json({ error: 'invalid_signature' });
+      }
+    } else if (!ALLOW_UNSIGNED) {
+      console.error('[webhook] sem assinatura — recusado (para testar, ZPIX_ALLOW_UNSIGNED=true)');
+      return res.status(401).json({ error: 'missing_signature' });
+    }
+
+    // 2) Lê o conteúdo
+    let payload = {};
+    const text = raw.toString('utf8');
+    try { payload = JSON.parse(text); }
+    catch (e) { payload = Object.fromEntries(new URLSearchParams(text)); } // caso venha como formulário
+    const data = (payload && typeof payload.data === 'object' && payload.data) || {};
+    const event = String(h['x-webhook-event'] || payload.event || payload.type || '').toLowerCase().trim();
+    const zpixId = String(pick(payload, 'transaction_id', 'transactionId', 'id') || '');
+    const extId = String(pick(payload, 'external_id', 'externalId') || '');
+    const amount = pick(payload, 'amount', 'valor', 'value');
+
+    if (!event || (!zpixId && !extId)) {
+      console.error('[webhook] sem evento ou sem id da transação', { event, zpixId, extId });
+      return res.status(400).json({ error: 'bad_payload' });
+    }
+
+    // 3) Idempotência: "reserva" o processamento deste aviso. Se já foi feito, só confirma.
+    const key = fbKey(hookId ? 'id:' + hookId : 'tx:' + (zpixId || extId) + ':' + event);
+    const claim = await store.update('webhooks', key, (cur) => {
+      if (cur && !(cur.status === 'processing' && now() - (cur.at || 0) > CLAIM_STALE_MS)) return undefined;
+      return { status: 'processing', event, zpixId, at: now() };
+    });
+    if (!claim.committed) {
+      console.log('[webhook] repetido, ignorando', key);
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+
+    try {
+      const ref = (await findTx(zpixId)) || (await findTx(extId));
+      if (!ref) {
+        // Não marca como processado: deixa a ZPIX reenviar (pode ter chegado antes de salvarmos o QR).
+        await store.del('webhooks', key);
+        console.error('[webhook] transação não encontrada', { event, zpixId, extId });
+        return res.status(404).json({ error: 'transaction_not_found' });
+      }
+
+      let result = 'ignored';
+      if (event === 'cashin.confirmed') result = (await creditDeposit(ref.userId, ref.txid, amount, 'webhook')).result;
+      else if (event === 'cashout.confirmed') result = (await finishWithdraw(ref.userId, ref.txid, true, 'webhook')).result;
+      else if (event === 'cashout.failed') result = (await finishWithdraw(ref.userId, ref.txid, false, 'webhook')).result;
+      else console.warn('[webhook] evento não tratado:', event);
+
+      await store.set('webhooks', key, { status: 'done', result, event, zpixId, userId: ref.userId, txid: ref.txid, at: now() });
+      console.log('[webhook] processado', { event, result, userId: ref.userId, txid: ref.txid });
+      return res.status(200).json({ received: true, result });
+    } catch (e) {
+      console.error('[webhook] erro ao processar', e);
+      await store.del('webhooks', key).catch(() => {}); // libera para a ZPIX tentar de novo
+      return res.status(500).json({ error: 'internal_error' });
+    }
+  });
+
+  /* ---------- painel do dono: pagamentos pendentes ---------- */
+
+  app.get('/api/admin/payments', adminAuth, async (req, res) => {
+    try {
+      const [wallets, users] = await Promise.all([store.all('wallets'), store.all('users')]);
+      const out = [];
+      for (const uid of Object.keys(wallets)) {
+        const w = normWallet(wallets[uid]);
+        const u = users[uid] || {};
+        for (const t of w.transactions) {
+          if (['pendente', 'processando', 'verificar'].includes(t.status)) {
+            out.push({ userId: uid, name: u.name || '?', email: u.email || '', txid: t.id, zpix_txid: t.zpix_txid || '', tipo: t.tipo, valor: t.valor, status: t.status, data: t.data });
+          }
+        }
+      }
+      out.sort((a, b) => (b.data || 0) - (a.data || 0));
+      res.set('Cache-Control', 'no-store').json({ pagamentos: out.slice(0, 300), zpix: ZPIX_ON });
+    } catch (e) {
+      console.error('[admin/payments]', e);
+      res.status(500).json({ erro: 'Erro ao listar pagamentos' });
+    }
+  });
+
+  // Resolve à mão depois de conferir no painel da ZPIX.
+  // acao: 'confirmar' (depósito: credita / saque: marca pago)  ou  'falhou' (depósito: cancela / saque: devolve o valor)
+  app.post('/api/admin/payments/resolve', adminAuth, async (req, res) => {
+    try {
+      const userId = String(req.body.userId || ''), txid = String(req.body.txid || ''), acao = String(req.body.acao || '');
+      if (isOwner && !isOwner(req.user)) return res.status(403).json({ erro: 'Só o dono pode resolver pagamentos' });
+      if (!userId || !txid || !['confirmar', 'falhou'].includes(acao)) return res.status(400).json({ erro: 'Dados inválidos' });
+      const w = normWallet(await store.get('wallets', userId));
+      const t = w.transactions.find((x) => x.id === txid);
+      if (!t) return res.status(404).json({ erro: 'Transação não encontrada' });
+      const quem = 'admin:' + (req.user.email || req.user.id);
+      let r;
+      if (t.tipo === 'deposito') {
+        if (acao === 'confirmar') r = await creditDeposit(userId, txid, 0, quem);
+        else r = await changeWallet(userId, (ww) => {
+          const x = ww.transactions.find((y) => y.id === txid);
+          if (!x || x.status === 'pago') return { abort: true, result: 'already_paid' };
+          x.status = 'cancelado'; x.origem = quem; return { result: 'cancelled' };
+        });
+      } else {
+        r = await finishWithdraw(userId, txid, acao === 'confirmar', quem);
+      }
+      console.log('[admin] pagamento resolvido', { by: req.user.email, userId, txid, acao, result: r.result });
+      res.json({ ok: true, result: r.result });
+    } catch (e) {
+      console.error('[admin/resolve]', e);
+      res.status(500).json({ erro: 'Não deu pra resolver agora' });
+    }
+  });
+}
+
+module.exports = { register, verifySignature, zpixRequest, ZpixError };
