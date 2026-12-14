@@ -358,6 +358,11 @@ img.ic.sv{background:#fff}
 .rk .v{font-weight:800;text-align:end}
 </style>
 <section class="view" id="v-promo" hidden>
+  <div class="card box" style="text-align:center;padding:26px 18px">
+    <div style="font-size:64px;line-height:1;margin-bottom:10px">🎁</div>
+    <h2 style="justify-content:center;color:var(--gold);margin-bottom:8px">Promoções</h2>
+    <p class="m" style="font-size:16px;margin:0">Nenhuma promoção disponível no momento.<br>Fique de olho — novidades chegando em breve! ✨</p>
+  </div>
   <div class="card box">
     <h2>🏆 Ranking da Galera</h2>
     <div class="tabs" id="rTabs" style="margin:6px 0 4px"><button data-k="w" aria-pressed="true">Acertos</button><button data-k="pnl" aria-pressed="false">Lucro</button><button data-k="rate" aria-pressed="false">Taxa</button></div>
@@ -514,12 +519,12 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="res" hidden role="status" aria-live="assertive"><div class="rc"><div class="rt1" id="rT"></div><div class="rv num" id="rV"></div><div class="rs num" id="rS"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 </div><script src="js/lightweight-charts.standalone.production.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script>
 {
 /* ======== CONFIGURAÇÃO ======== */
-const FALE_CONOSCO_WHATSAPP=''; // ex.: '5584999999999' — deixe vazio para mostrar só o e-mail abaixo
-const FALE_CONOSCO_EMAIL='';    // ex.: 'contato@cryptotex.com'
+const FALE_CONOSCO_WHATSAPP='';
+const FALE_CONOSCO_EMAIL='';
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const brl=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -799,7 +804,7 @@ function renderOps(){
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
-/* ======== ZPIX E DEPÓSITO REAL (com QR Code visual) ======== */
+/* ======== ZPIX E DEPÓSITO REAL (QR Code visual + Copia e Cola) ======== */
 const depAmts=[20,50,100,500,1000];
 if($('#depAmts')){
   $('#depAmts').innerHTML=depAmts.map(v=>`<button data-a="${v}">R$ ${v}</button>`).join('');
@@ -820,7 +825,6 @@ $('#depGo').addEventListener('click', async () => {
   try {
     const res = await api('/api/deposit', { valor: valor });
     const copiaECola = res.copiaecola || '';
-    // Abre o sheet com o QR Code visual + Copia e Cola
     const s = sheet('Pague com Pix', `
       <div style="text-align:center;padding:10px 0">
         <p style="font-size:18px;margin-bottom:10px">Escaneie o QR Code abaixo:</p>
@@ -831,10 +835,19 @@ $('#depGo').addEventListener('click', async () => {
         <p class="m" style="font-size:14px;margin-top:12px">Após o pagamento, o saldo será atualizado automaticamente.</p>
       </div>
     `);
-    // Gera o QR Code visual a partir do texto EMV (Copia e Cola)
+    // Gera o QR Code visual a partir do texto EMV (Copia e Cola) — usa qrcode-generator
     const qrBox = document.getElementById('qrCodeBox');
-    if (qrBox && copiaECola && window.QRCode) {
-      new QRCode(qrBox, { text: copiaECola, width: 200, height: 200, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    if (qrBox && copiaECola && window.qrcode) {
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(copiaECola);
+        qr.make();
+        qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        const svg = qrBox.querySelector('svg');
+        if (svg) { svg.style.width = '100%'; svg.style.height = '100%'; svg.style.display = 'block'; }
+      } catch (e) {
+        qrBox.innerHTML = '<p style="color:#111;font-size:13px;padding:10px">Não foi possível gerar o QR Code. Use o Copia e Cola abaixo.</p>';
+      }
     } else if (qrBox) {
       qrBox.innerHTML = '<p style="color:#111;font-size:13px;padding:10px">Não foi possível gerar o QR Code. Use o Copia e Cola abaixo.</p>';
     }
@@ -844,7 +857,6 @@ $('#depGo').addEventListener('click', async () => {
       inp.select(); inp.setSelectionRange(0, 99999);
       try { document.execCommand('copy'); toast('Código copiado!', 'w'); } catch(e) { toast('Não deu para copiar. Selecione manualmente.'); }
     });
-    // Fica verificando se o pagamento caiu
     let tentativas = 0;
     const check = setInterval(async () => {
       tentativas++;
@@ -863,7 +875,7 @@ $('#depGo').addEventListener('click', async () => {
   }
 });
 
-/* ======== SAQUE REAL (com CPF travado) ======== */
+/* ======== SAQUE REAL (CPF travado) ======== */
 $('#saqGo').addEventListener('click', async () => {
   const valor = Number($('#saqVal').value);
   const cpf = onlyDigits($('#saqCPF').value);
@@ -890,8 +902,8 @@ $('#saqGo').addEventListener('click', async () => {
   }
 });
 
-/* ======== promoções (SEM bônus visível ao cliente) ======== */
-function renderBonus(){ /* Bônus só no painel do dono. Cliente não vê. */ }
+/* ======== promoções (sem bônus; só ranking) ======== */
+function renderBonus(){ /* bônus removido da tela do cliente — só no painel do dono */ }
 $('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
 /* ======== perfil ======== */
@@ -918,7 +930,8 @@ $('#mFale').addEventListener('click',()=>sheet('Fale Conosco',contactHtml()));
 $('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptotex — Trade • Invest • Win.</p><p>Um simulador de trader de criptomoedas para treinar a leitura do gráfico e se divertir com a galera, com saldo fictício e Ranking de acertos.</p><p class="m">Versão 1.0</p>'));
 $('#mDados').addEventListener('click',()=>{
   const u=S.user||{name:'',email:'',cpf:''};
-  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">CPF</p><input class="sin" value="${esc((u.cpf||'').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'))}" disabled><p class="m">Apelido no Ranking</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
+  const cpfMask=(u.cpf||'').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
+  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">CPF</p><input class="sin" value="${esc(cpfMask)}" disabled><p class="m">Apelido no Ranking</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
   $('#nkSave').addEventListener('click',async()=>{const v=$('#nk').value.trim();if(v.length<2)return toast('Apelido muito curto');
     try{if(apiMode&&S.token){const j=await api('/api/profile',{nick:v});S.user=j.user}else{S.user=Object.assign({},S.user,{nick:v})}save();closeAll();toast('Apelido salvo');loadRank()}catch(e){toast(e.message)}});
 });
