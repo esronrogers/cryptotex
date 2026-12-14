@@ -137,6 +137,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#e9e3d6"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#e9e3d6"/></svg><input id="rgName" autocomplete="name" placeholder="Nome Completo" aria-label="Nome Completo"></label>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="#e9e3d6"/><path d="M3 6l9 7 9-7" stroke="#111" stroke-width="1.8" fill="none"/></svg><input id="rgEmail" type="email" autocomplete="email" placeholder="E-mail" aria-label="E-mail"></label>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="none" stroke="#e9e3d6" stroke-width="2"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#e9e3d6"/></svg><input id="rgPass" type="password" autocomplete="new-password" placeholder="Senha (mín. 8 caracteres)" aria-label="Senha (mínimo 8 caracteres)"><button type="button" class="eyeb" data-for="rgPass" aria-label="Mostrar senha"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="#f7f3ea" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="#f7f3ea"/></svg></button></label>
+  <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="#e9e3d6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#e9e3d6" stroke-width="2.2" fill="none"/></svg><input id="rgCPF" type="text" inputmode="numeric" maxlength="14" placeholder="CPF (000.000.000-00)" aria-label="CPF"></label>
   <label class="fld"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="2" fill="#e9e3d6"/><path d="M8 10V7a4 4 0 0 1 8 0v3" stroke="#e9e3d6" stroke-width="2.2" fill="none"/></svg><span style="flex:1;text-align:start"><input id="rgPromo" placeholder="Código Promocional" aria-label="Código Promocional (opcional)" style="width:100%"><small>(opcional)</small></span></label>
   <label class="terms"><input type="checkbox" id="rgTerms"><span>Eu concordo com os <button type="button" class="link" style="font-size:15px" id="rgTermsLink">Termos e Condições e Política de Privacidade</button></span></label>
   <p class="err" id="rgErr"></p>
@@ -357,7 +358,6 @@ img.ic.sv{background:#fff}
 .rk .v{font-weight:800;text-align:end}
 </style>
 <section class="view" id="v-promo" hidden>
-  <div class="bonus"><svg aria-hidden="true" style="width:76px;height:76px;flex:none;filter:drop-shadow(0 0 10px rgba(246,195,67,.45))"><use href="#cmark"/></svg><div><h3>Bônus diário</h3><p id="bTxt">Ganhe R$ 1.000 de saldo a cada 24 horas.</p><button class="gbtn" id="bGet">Resgatar</button></div></div>
   <div class="card box">
     <h2>🏆 Ranking da Galera</h2>
     <div class="tabs" id="rTabs" style="margin:6px 0 4px"><button data-k="w" aria-pressed="true">Acertos</button><button data-k="pnl" aria-pressed="false">Lucro</button><button data-k="rate" aria-pressed="false">Taxa</button></div>
@@ -514,6 +514,7 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="res" hidden role="status" aria-live="assertive"><div class="rc"><div class="rt1" id="rT"></div><div class="rv num" id="rV"></div><div class="rs num" id="rS"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 </div><script src="js/lightweight-charts.standalone.production.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script>
 {
 /* ======== CONFIGURAÇÃO ======== */
@@ -529,7 +530,9 @@ const hms=s=>[Math.floor(s/3600),Math.floor(s%3600/60),s%60].map(x=>String(x).pa
 const pct=v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+'%';
 const dt=t=>new Date(t).toLocaleDateString('pt-BR')+' - '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const randn=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
+const onlyDigits=s=>String(s||'').replace(/\D/g,'');
 
+/* ======== criptomoedas ======== */
 const CANDS=[
  {im:'btc',k:'BTC',n:'Bitcoin',u:47640.89,v0:.00012},{im:'eth',k:'ETH',n:'Ethereum',u:1459.15,v0:.00016},
  {sv:'bnb',k:'BNB',n:'BNB',u:450.14,v0:.00014},{im:'xrp',k:'XRP',n:'XRP',u:.7792,v0:.0002},
@@ -552,18 +555,13 @@ const CANDS=[
 let A=[],BYS={};
 const icon=a=>a.im?`<img class="ic" src="img/${a.im}.webp" alt="">`:a.sv?`<img class="ic sv" src="img/coins/${a.sv}.svg" alt="">`:`<span class="ic lt" style="background:${a.bg}">${a.k.slice(0,2)}</span>`;
 const dec=x=>x>=10?2:x>=1?3:x>=.1?4:x>=.01?5:x>=.0001?6:8;
-function payOf(a){
-  const L=a.m.length;if(L<17||!a.v)return 85;
-  const c5=a.m[L-6].c,c15=a.m[L-16].c;
-  const z5=Math.abs(Math.log(a.p/c5))/(a.v*Math.sqrt(300)),z15=Math.abs(Math.log(a.p/c15))/(a.v*Math.sqrt(900)),z=Math.max(z5,z15);
-  return z>=3.6?25:z>=2.6?28:85;
-}
-function estV(a){const r=[];for(let i=Math.max(1,a.m.length-90);i<a.m.length;i++){const x=Math.log(a.m[i].c/a.m[i-1].c);if(isFinite(x))r.push(x)}
-  if(r.length<10)return a.v0||.0002;const mu=r.reduce((s,x)=>s+x,0)/r.length,sd=Math.sqrt(r.reduce((s,x)=>s+(x-mu)**2,0)/r.length);return Math.max(sd/Math.sqrt(60),.00002)}
+function payOf(a){const L=a.m.length;if(L<17||!a.v)return 85;const c5=a.m[L-6].c,c15=a.m[L-16].c;const z5=Math.abs(Math.log(a.p/c5))/(a.v*Math.sqrt(300)),z15=Math.abs(Math.log(a.p/c15))/(a.v*Math.sqrt(900)),z=Math.max(z5,z15);return z>=3.6?25:z>=2.6?28:85}
+function estV(a){const r=[];for(let i=Math.max(1,a.m.length-90);i<a.m.length;i++){const x=Math.log(a.m[i].c/a.m[i-1].c);if(isFinite(x))r.push(x)}if(r.length<10)return a.v0||.0002;const mu=r.reduce((s,x)=>s+x,0)/r.length,sd=Math.sqrt(r.reduce((s,x)=>s+(x-mu)**2,0)/r.length);return Math.max(sd/Math.sqrt(60),.00002)}
 let LIVE=false,ready=false;
 const ch24=a=>LIVE?(a.pu&&a.o24?(a.pu/a.o24-1)*100:0):(a.p/a.m[Math.max(0,a.m.length-1441)].c-1)*100;
 function agg(a,k,n){const src=a.m.slice(-(n+1)*k-k),out=[];let g=null,key=null;for(const c of src){const kk=Math.floor(c.t/(k*M));if(kk!==key){key=kk;g={t:kk*k*M,o:c.o,h:c.h,l:c.l,c:c.c};out.push(g)}else{g.h=Math.max(g.h,c.h);g.l=Math.min(g.l,c.l);g.c=c.c}}return out.slice(-n)}
 
+/* ======== estado ======== */
 const BLANK={hide:false,bal:0,hist:[],n:0,w:0,l:0,e:0,pnl:0,tx:[],bonus:0,snd:true,vib:true,user:null,token:''};
 let S=Object.assign({},BLANK);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.bal==='number')S=Object.assign(S,s)}catch(e){}
@@ -591,14 +589,7 @@ function syncLater(){
   },2500);
 }
 const nick=()=>S.user?(S.user.nick||S.user.name.split(/\s+/)[0]):'Trader';
-async function loadRank(){
-  if(!apiMode)return;
-  try{const j=await api('/api/ranking');rows=j.rows||[];if(S.token&&!meId){try{meId=(await api('/api/me')).me}catch(e){}}renderRank()}catch(e){if(!rows.length)$('#rList').innerHTML='<p class="empty">Não consegui carregar o ranking agora.</p>'}
-}
-if(!apiMode&&window.claude&&window.claude.use)(async()=>{
-  try{const [d,u]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);if(!d||!u)return rankOff();cdb=d;cuid=await u.id();meId=cuid;
-    cdb.collection('rank').onSnapshot(sn=>{rows=sn.docs.map(x=>Object.assign({id:x.id},x.data()));renderRank()},rankOff)}catch(e){rankOff()}
-})();
+async function loadRank(){if(!apiMode)return;try{const j=await api('/api/ranking');rows=j.rows||[];if(S.token&&!meId){try{meId=(await api('/api/me')).me}catch(e){}}renderRank()}catch(e){if(!rows.length)$('#rList').innerHTML='<p class="empty">Não consegui carregar o ranking agora.</p>'}}
 function rankOff(){$('#rList').innerHTML='<p class="empty">O ranking aparece quando o jogo está no ar.</p>'}
 function renderRank(){
   const val=r=>rk==='w'?(+r.w||0):rk==='pnl'?(+r.pnl||0):((+r.w||0)/Math.max(1,(+r.w||0)+(+r.l||0)));
@@ -609,10 +600,16 @@ function renderRank(){
     return `<div class="rk${me?' me':''}"><span class="pos" style="${i<3?`background:${med[i]};color:#1a1100`:''}">${i+1}</span><div>${esc(String(r.name).slice(0,18))}${me?' (você)':''}<small>${+r.n||0} operações</small></div><span class="v num ${rk==='pnl'?(v>0?'u':v<0?'d':''):''}">${esc(txt)}</span></div>`}).join('');
 }
 
+/* ======== telas de entrada ======== */
 function screen(id){['s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-screen]');if(b)screen(b.dataset.screen)});
 $$('.eyeb').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.for);i.type=i.type==='password'?'text':'password'}));
 function busy(btn,on,txt){btn.disabled=on;btn.innerHTML=on?'<span class="spin"></span>Aguarde…':txt}
+
+// Máscara de CPF no cadastro
+const rgCPF=$('#rgCPF');
+if(rgCPF)rgCPF.addEventListener('input',()=>{let v=onlyDigits(rgCPF.value).slice(0,11);v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');rgCPF.value=v});
+
 $('#lgGo').addEventListener('click',async()=>{
   const u=$('#lgUser').value.trim(),p=$('#lgPass').value;$('#lgErr').textContent='';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u))return $('#lgErr').textContent='Digite um e-mail válido';
@@ -632,31 +629,28 @@ $('#lgForgot').addEventListener('click',()=>{
 });
 $('#rgTermsLink').addEventListener('click',termsSheet);
 $('#rgGo').addEventListener('click',async()=>{
-  const name=$('#rgName').value.trim(),email=$('#rgEmail').value.trim(),pass=$('#rgPass').value,promo=$('#rgPromo').value.trim();$('#rgErr').textContent='';
+  const name=$('#rgName').value.trim(),email=$('#rgEmail').value.trim(),pass=$('#rgPass').value,promo=$('#rgPromo').value.trim(),cpf=onlyDigits(rgCPF?rgCPF.value:'');$('#rgErr').textContent='';
   if(name.length<2)return $('#rgErr').textContent='Digite seu nome completo';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return $('#rgErr').textContent='Digite um e-mail válido';
   if(pass.length<8)return $('#rgErr').textContent='A senha precisa ter pelo menos 8 caracteres';
+  if(cpf.length!==11)return $('#rgErr').textContent='Digite um CPF válido (11 números)';
   if(!$('#rgTerms').checked)return $('#rgErr').textContent='Aceite os Termos para continuar';
-  const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});save();enter();setTimeout(()=>result('g','Bem-vindo(a)!',brl(S.bal),'Seu saldo para começar a operar'),400)};
-  if(!apiMode){S.user={name,email};return start()}
+  const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});save();enter()};
+  if(!apiMode){S.user={name,email,cpf};return start()}
   busy($('#rgGo'),true);
-  try{const j=await api('/api/register',{name,email,pass,promo});S.user=j.user;S.token=j.token;start()}
+  try{const j=await api('/api/register',{name,email,pass,promo,cpf});S.user=j.user;S.token=j.token;start()}
   catch(e){$('#rgErr').textContent=e.message}
   busy($('#rgGo'),false,'Cadastrar');
 });
 async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{const j=await api('/api/me');if(j.user){S.user=Object.assign({},S.user,j.user);save();updateVerify()}}catch(e){}}
 async function enter(){
   screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
-  try {
-    const w = await api('/api/wallet');
-    S.bal = w.wallet.saldo;
-    save();
-    ui(); renderWallet();
-  } catch(e) { console.error('Erro ao carregar saldo real', e); }
+  try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; save(); ui(); renderWallet(); } catch(e) {}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
 function logout(){S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib});open=[];try{localStorage.removeItem(KEY)}catch(e){};closeAll();screen('s-login')}
 
+/* ======== navegação ======== */
 const ICON={menu:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="#f7f3ea" stroke-width="2.2" stroke-linecap="round"/></svg>',
 back:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" stroke="#f7f3ea" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 bell:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="none" stroke="#f6c343" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="#f6c343" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -686,6 +680,7 @@ $('#scrim').addEventListener('click',closeAll);document.addEventListener('keydow
 function closeAll(){$('#drawer').hidden=true;$('#sheet').hidden=true;$('#scrim').hidden=true}
 function sheet(title,html){const s=$('#sheet');s.innerHTML=`<h3>${title}</h3>${html}<button class="obtn sfull" id="sClose">Fechar</button>`;s.hidden=false;$('#scrim').hidden=false;$('#sClose').addEventListener('click',closeAll);return s}
 
+/* ======== início: controles ======== */
 const TFS=[[1,'1m'],[5,'5m'],[15,'15m']];
 $('#tfs').innerHTML=TFS.map(([v,l])=>`<button data-tf="${v}" aria-pressed="${v===tf}">${l}</button>`).join('');
 function setTime(m){tf=m;dur=m*60;$$('#tfs button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tf===m));$('#tval').textContent=hms(dur);draw()}
@@ -722,6 +717,7 @@ $('#msearch').addEventListener('input',renderMkt);
 $('#mTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mg=b.dataset.g;$$('#mTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMkt()});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;const i=+b.dataset.a;go('home');pick(A[i]);const c=$(`.asset[data-a="${i}"]`);c&&c.scrollIntoView({inline:'center',block:'nearest'})});
 
+/* ======== som, confete, avisos ======== */
 let AC=null,MASTER=null;
 function snd(t){if(!S.snd)return;try{
   if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.85;const cmp=AC.createDynamicsCompressor();MASTER.connect(cmp);cmp.connect(AC.destination)}
@@ -747,6 +743,7 @@ $('#res').addEventListener('click',()=>$('#res').hidden=true);
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.asset,.act'))snd('c')},true);
 let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color=r==='w'?'var(--up)':r==='l'?'var(--dn)':'var(--ink)';t.className='show';clearTimeout(tt);tt=setTimeout(()=>t.className='',2400)}
 
+/* ======== operar ======== */
 function trade(dir){
   if(!ready||!cur)return toast('Conectando ao mercado…');
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
@@ -769,18 +766,14 @@ function settle(){
   if(ch){save();ui();if(view==='ops')renderOps();if(view==='wallet')renderWallet();if(view==='hist')renderHist();if($('#hR').dataset.k==='bell')$('#hR').innerHTML=ICON.bell+'<span class="dot"></span>'}
 }
 
+/* ======== telas ======== */
 let vDismiss=false;
 function needsVerify(){return !!(S.user&&S.user.emailOn&&S.user.verified===false)}
 function updateVerify(){
   $('#vbanner').hidden=!(needsVerify()&&!vDismiss);
   const ok=$('#v-prof .ok');if(ok){if(needsVerify()){ok.textContent='✉ E-mail não confirmado';ok.style.color='#ffc93c'}else if(S.user&&S.user.verified){ok.textContent='✓ E-mail confirmado';ok.style.color='var(--up)'}else{ok.textContent='✔ Conta ativa';ok.style.color='var(--up)'}}
 }
-async function doResend(btn){
-  if(btn){btn.disabled=true;btn.textContent='Enviando…'}
-  try{const j=await api('/api/resend',{});if(j.ja){S.user.verified=true;save();updateVerify();toast('Seu e-mail já está confirmado','w')}else toast('E-mail reenviado! Olhe sua caixa (e o spam).','w')}
-  catch(e){toast(e.message)}
-  if(btn){btn.disabled=false;btn.textContent='Reenviar'}
-}
+async function doResend(btn){if(btn){btn.disabled=true;btn.textContent='Enviando…'}try{const j=await api('/api/resend',{});if(j.ja){S.user.verified=true;save();updateVerify();toast('Seu e-mail já está confirmado','w')}else toast('E-mail reenviado! Olhe sua caixa (e o spam).','w')}catch(e){toast(e.message)}if(btn){btn.disabled=false;btn.textContent='Reenviar'}}
 $('#vResend').addEventListener('click',e=>doResend(e.currentTarget));
 $('#vClose').addEventListener('click',()=>{vDismiss=true;$('#vbanner').hidden=true});
 function ui(){
@@ -806,6 +799,7 @@ function renderOps(){
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
+/* ======== ZPIX E DEPÓSITO REAL (com QR Code visual) ======== */
 const depAmts=[20,50,100,500,1000];
 if($('#depAmts')){
   $('#depAmts').innerHTML=depAmts.map(v=>`<button data-a="${v}">R$ ${v}</button>`).join('');
@@ -825,15 +819,32 @@ $('#depGo').addEventListener('click', async () => {
   btn.innerHTML = '<span class="spin"></span> Gerando Pix...';
   try {
     const res = await api('/api/deposit', { valor: valor });
-    sheet('Pague com Pix', `
+    const copiaECola = res.copiaecola || '';
+    // Abre o sheet com o QR Code visual + Copia e Cola
+    const s = sheet('Pague com Pix', `
       <div style="text-align:center;padding:10px 0">
         <p style="font-size:18px;margin-bottom:10px">Escaneie o QR Code abaixo:</p>
-        <img src="data:image/png;base64,${res.qrcode}" alt="QR Code Pix" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:10px;margin:0 auto;display:block">
-        <p style="margin-top:20px;font-size:16px">Ou use o código Copia e Cola:</p>
-        <input type="text" class="sin" value="${res.copiaecola}" readonly onclick="this.select()" style="font-size:14px;text-align:center;margin-top:5px">
-        <p class="m" style="font-size:14px;margin-top:15px">Após o pagamento, o saldo será atualizado automaticamente.</p>
+        <div id="qrCodeBox" style="width:220px;height:220px;margin:0 auto;background:#fff;padding:10px;border-radius:10px;display:flex;align-items:center;justify-content:center"></div>
+        <p style="margin-top:18px;font-size:16px">Ou use o código Copia e Cola:</p>
+        <input type="text" class="sin" id="copiaCola" value="${esc(copiaECola)}" readonly onclick="this.select()" style="font-size:13px;text-align:center;margin-top:5px">
+        <button class="gbtn sfull" id="btnCopy" style="margin-top:6px">Copiar código</button>
+        <p class="m" style="font-size:14px;margin-top:12px">Após o pagamento, o saldo será atualizado automaticamente.</p>
       </div>
     `);
+    // Gera o QR Code visual a partir do texto EMV (Copia e Cola)
+    const qrBox = document.getElementById('qrCodeBox');
+    if (qrBox && copiaECola && window.QRCode) {
+      new QRCode(qrBox, { text: copiaECola, width: 200, height: 200, colorDark: '#000000', colorLight: '#ffffff', correctLevel: QRCode.CorrectLevel.M });
+    } else if (qrBox) {
+      qrBox.innerHTML = '<p style="color:#111;font-size:13px;padding:10px">Não foi possível gerar o QR Code. Use o Copia e Cola abaixo.</p>';
+    }
+    const btnCopy = document.getElementById('btnCopy');
+    if (btnCopy) btnCopy.addEventListener('click', () => {
+      const inp = document.getElementById('copiaCola');
+      inp.select(); inp.setSelectionRange(0, 99999);
+      try { document.execCommand('copy'); toast('Código copiado!', 'w'); } catch(e) { toast('Não deu para copiar. Selecione manualmente.'); }
+    });
+    // Fica verificando se o pagamento caiu
     let tentativas = 0;
     const check = setInterval(async () => {
       tentativas++;
@@ -851,10 +862,12 @@ $('#depGo').addEventListener('click', async () => {
     btn.innerHTML = textoOriginal;
   }
 });
+
+/* ======== SAQUE REAL (com CPF travado) ======== */
 $('#saqGo').addEventListener('click', async () => {
   const valor = Number($('#saqVal').value);
-  const cpf = $('#saqCPF').value.replace(/\D/g, '');
-  const chave = $('#saqChave').value.replace(/\D/g, '');
+  const cpf = onlyDigits($('#saqCPF').value);
+  const chave = onlyDigits($('#saqChave').value);
   if (valor < 20) return toast('O valor mínimo para saque é R$ 20,00');
   if (valor > S.bal) return toast('Saldo insuficiente.');
   if (cpf.length !== 11) return toast('CPF inválido.');
@@ -877,10 +890,11 @@ $('#saqGo').addEventListener('click', async () => {
   }
 });
 
-function renderBonus(){const left=S.bonus+864e5-Date.now();$('#bTxt').textContent=left>0?'Próximo bônus em '+Math.ceil(left/36e5)+'h.':'Ganhe R$ 1.000 de saldo a cada 24 horas.';$('#bGet').disabled=left>0;$('#bGet').style.opacity=left>0?.45:1}
-$('#bGet').addEventListener('click',()=>{if(S.bonus+864e5>Date.now())return;S.bal+=1000;S.bonus=Date.now();S.tx.unshift({t:Date.now(),v:1000,k:'Bônus diário'});save();ui();renderBonus();result('g','Bônus resgatado!','+'+brl(1000),'Volte amanhã para mais')});
+/* ======== promoções (SEM bônus visível ao cliente) ======== */
+function renderBonus(){ /* Bônus só no painel do dono. Cliente não vê. */ }
 $('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
+/* ======== perfil ======== */
 function contactHtml(){
   if(FALE_CONOSCO_WHATSAPP)return `<a class="gbtn sfull" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/${encodeURIComponent(FALE_CONOSCO_WHATSAPP)}" target="_blank" rel="noopener">Chamar no WhatsApp</a><p class="m" style="text-align:center;margin-top:8px">WhatsApp: ${esc(FALE_CONOSCO_WHATSAPP)}</p>`;
   if(FALE_CONOSCO_EMAIL)return `<p>E-mail: <b class="gold">${esc(FALE_CONOSCO_EMAIL)}</b></p>`;
@@ -903,8 +917,8 @@ $('#mNot').addEventListener('click',notifSheet);$('#mSup').addEventListener('cli
 $('#mFale').addEventListener('click',()=>sheet('Fale Conosco',contactHtml()));
 $('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptotex — Trade • Invest • Win.</p><p>Um simulador de trader de criptomoedas para treinar a leitura do gráfico e se divertir com a galera, com saldo fictício e Ranking de acertos.</p><p class="m">Versão 1.0</p>'));
 $('#mDados').addEventListener('click',()=>{
-  const u=S.user||{name:'',email:''};
-  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">Apelido no Ranking</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
+  const u=S.user||{name:'',email:'',cpf:''};
+  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">CPF</p><input class="sin" value="${esc((u.cpf||'').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2'))}" disabled><p class="m">Apelido no Ranking</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
   $('#nkSave').addEventListener('click',async()=>{const v=$('#nk').value.trim();if(v.length<2)return toast('Apelido muito curto');
     try{if(apiMode&&S.token){const j=await api('/api/profile',{nick:v});S.user=j.user}else{S.user=Object.assign({},S.user,{nick:v})}save();closeAll();toast('Apelido salvo');loadRank()}catch(e){toast(e.message)}});
 });
@@ -914,6 +928,7 @@ $('#mSeg').addEventListener('click',()=>{
 });
 $('#mSair').addEventListener('click',()=>{logout()});
 
+/* ======== admin ======== */
 let adminTimer=null,admRows=[];
 function isAdminUser(){return !!(S.user&&S.user.admin)}
 function renderAdmin(){
@@ -933,6 +948,7 @@ $('#aSearch').addEventListener('input',renderAdmin);
 $('#aAdd').addEventListener('click',async()=>{const e=$('#aEmail').value.trim();if(!e)return toast('Digite um e-mail');try{await api('/api/admin/promote',{email:e,admin:true});$('#aEmail').value='';toast('Agora é administrador ✓');loadAdmin()}catch(err){toast(err.message)}});
 $('#mAdmin').addEventListener('click',()=>go('admin'));
 
+/* ======== gráfico ======== */
 let chart=null,candle=null,vol=null;
 function mkChart(){
   if(chart||!window.LightweightCharts)return;
@@ -954,6 +970,7 @@ function draw(){
   chart.timeScale().fitContent();
 }
 
+/* ======== boot ======== */
 function bootMarket(){
   A=CANDS.map(c=>Object.assign({},c,{p:c.u,m:[],d:dec(c.u),pay:85}));
   BYS={};A.forEach(a=>BYS[a.k]=a);
