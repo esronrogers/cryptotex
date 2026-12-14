@@ -1,4 +1,4 @@
-// Cryptotex — servidor (versão final: CPF, ZPIX corrigida, carteira antes da ZPIX)
+// Cryptotex — servidor (versão final: CPF, ZPIX, webhook com HMAC e idempotência)
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -77,6 +77,8 @@ function page(title, msg, ok) {
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+// ⚠️ Webhook precisa do raw body para validar HMAC — fica ANTES do express.json()
+app.use('/api/webhook/pix', express.raw({ type: 'application/json', limit: '100kb' }));
 app.use(express.json({ limit: '80kb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
@@ -103,7 +105,7 @@ let store;
     } catch (e) { console.error('Firebase falhou, usando arquivo:', e.message); }
   }
   const file = path.join(__dirname, 'data', 'cryptotex.json');
-  let mem = { users: {}, emails: {}, ranking: {} };
+  let mem = { users: {}, emails: {}, ranking: {}, webhooks: {} };
   try { mem = Object.assign(mem, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (e) { }
   let t = null;
   const flush = () => { clearTimeout(t); t = setTimeout(() => {
@@ -474,7 +476,6 @@ app.get('/api/wallet', auth, async (req, res) => {
 app.post('/api/deposit', auth, async (req, res) => {
   try {
     const valor = Number(req.body.valor);
-    
     if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 20,00' });
     if (valor > 5000) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
 
@@ -495,12 +496,14 @@ app.post('/api/deposit', auth, async (req, res) => {
 
     console.log('ZPIX devolveu:', JSON.stringify(zpixData));
 
-    // O campo qrcode da ZPIX é o texto EMV (Copia e Cola)
+    // ✅ Salva o transactionId da ZPIX (é a chave que o webhook usa para achar a transação)
+    const zpixTxId = zpixData.transactionId || (zpixData.data && zpixData.data.transaction_id) || '';
     const copiaECola = zpixData.qrcode || zpixData.pixCopiaECola || zpixData.pix_copy_and_paste || '';
     const qrCodeBase64 = zpixData.qrCodeImage || zpixData.qr_code_image || zpixData.base64 || '';
 
     req.user.wallet.transactions.unshift({
       id: txid,
+      zpix_txid: zpixTxId,
       tipo: 'deposito',
       valor: valor,
       status: 'pendente',
@@ -554,9 +557,12 @@ app.post('/api/withdraw', auth, async (req, res) => {
 
     console.log('ZPIX saque devolveu:', JSON.stringify(zpixData));
 
+    const zpixTxId = zpixData.transactionId || (zpixData.data && zpixData.data.transaction_id) || '';
+
     req.user.wallet.saldo -= valor;
     req.user.wallet.transactions.unshift({
       id: txid,
+      zpix_txid: zpixTxId,
       tipo: 'saque',
       valor: valor,
       status: 'pendente',
@@ -570,6 +576,135 @@ app.post('/api/withdraw', auth, async (req, res) => {
   } catch (e) {
     console.error('Erro no saque ZPIX:', e.message);
     res.status(500).json({ erro: 'Não foi possível processar o saque. Tente novamente.' });
+  }
+});
+
+/* =========================================
+   WEBHOOK ZPIX (valida HMAC, idempotência, credita saldo)
+   ========================================= */
+
+app.get('/api/webhook/pix', (req, res) => res.json({ ok: true, message: 'Zpix webhook endpoint' }));
+
+app.post('/api/webhook/pix', async (req, res) => {
+  try {
+    const rawBody = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : (typeof req.body === 'string' ? req.body : '');
+    const sig = String(req.headers['x-webhook-signature'] || '');
+    const ts = parseInt(req.headers['x-webhook-timestamp'] || '0', 10);
+    const eventHeader = String(req.headers['x-webhook-event'] || '').toLowerCase().trim();
+    const webhookId = String(req.headers['x-webhook-id'] || '');
+
+    const WEBHOOK_SECRET = process.env.ZPIX_CLIENT_SECRET || '';
+    if (!WEBHOOK_SECRET) {
+      console.error('Webhook: ZPIX_CLIENT_SECRET não configurado');
+      return res.status(500).json({ error: 'server misconfigured' });
+    }
+
+    // Janela anti-replay ±5min
+    if (ts > 0 && Math.abs(Math.floor(Date.now() / 1000) - ts) > 300) {
+      console.error('Webhook: timestamp expirado', { ts });
+      return res.status(401).json({ error: 'Timestamp expired' });
+    }
+
+    // Valida HMAC sobre o raw body
+    const expected = crypto.createHmac('sha256', WEBHOOK_SECRET).update(rawBody).digest('hex');
+    let sigOk = false;
+    try {
+      const a = Buffer.from(expected, 'utf8'), b = Buffer.from(sig, 'utf8');
+      sigOk = a.length === b.length && crypto.timingSafeEqual(a, b);
+    } catch (e) { sigOk = false; }
+    if (!sigOk) {
+      console.error('Webhook: assinatura inválida', { sig });
+      return res.status(401).json({ error: 'Invalid signature' });
+    }
+
+    let payload = {};
+    try { payload = JSON.parse(rawBody); } catch (e) { payload = {}; }
+
+    const event = eventHeader || String(payload.event || '').toLowerCase().trim();
+    const data = (payload && typeof payload.data === 'object' && payload.data) || {};
+    const zpixTxId = String(data.transaction_id || payload.transaction_id || '');
+
+    console.log('Webhook ZPIX:', { event, zpixTxId, webhookId });
+
+    // Idempotência: se já processamos esse webhook, responde 200 sem repetir
+    const idemKey = webhookId || ('tx:' + zpixTxId + ':' + event);
+    const prev = await store.get('webhooks', idemKey);
+    if (prev) {
+      console.log('Webhook já processado:', idemKey);
+      return res.status(200).json({ received: true, duplicate: true });
+    }
+
+    // Busca o usuário dono da transação (percorre os usuários)
+    async function findUserByTxId(txid) {
+      const users = await store.all('users');
+      for (const id of Object.keys(users)) {
+        const u = users[id];
+        if (!u || !u.wallet || !u.wallet.transactions) continue;
+        const tx = u.wallet.transactions.find(t => t.zpix_txid === txid || t.id === txid);
+        if (tx) return { userId: id, user: u, tx };
+      }
+      return null;
+    }
+
+    if (event === 'cashin.confirmed') {
+      const found = zpixTxId && await findUserByTxId(zpixTxId);
+      if (!found) {
+        console.error('Webhook cashin.confirmed: transação não encontrada', zpixTxId);
+        await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'not_found' });
+        return res.status(200).json({ received: true, not_found: true });
+      }
+      const { userId, user, tx } = found;
+      if (tx.status === 'pago') {
+        await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'already_paid' });
+        return res.status(200).json({ received: true, already_paid: true });
+      }
+      // Credita o valor
+      const valor = Number(data.amount || tx.valor || 0);
+      if (!user.wallet) user.wallet = { saldo: 0, transactions: [] };
+      user.wallet.saldo = Number(user.wallet.saldo || 0) + valor;
+      tx.status = 'pago';
+      tx.pago_em = Date.now();
+      await store.set('users', userId, user);
+      await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'paid', valor });
+      console.log('Depósito creditado:', { userId, valor, saldo: user.wallet.saldo });
+      return res.status(200).json({ received: true, credited: true });
+    }
+
+    if (event === 'cashout.confirmed') {
+      const found = zpixTxId && await findUserByTxId(zpixTxId);
+      if (found) {
+        const { userId, user, tx } = found;
+        tx.status = 'pago';
+        tx.pago_em = Date.now();
+        await store.set('users', userId, user);
+      }
+      await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'confirmed' });
+      return res.status(200).json({ received: true });
+    }
+
+    if (event === 'cashout.failed') {
+      const found = zpixTxId && await findUserByTxId(zpixTxId);
+      if (found) {
+        const { userId, user, tx } = found;
+        // Devolve o saldo que foi debitado
+        const valor = Number(tx.valor || 0);
+        if (!user.wallet) user.wallet = { saldo: 0, transactions: [] };
+        user.wallet.saldo = Number(user.wallet.saldo || 0) + valor;
+        tx.status = 'falhou';
+        tx.falhou_em = Date.now();
+        await store.set('users', userId, user);
+      }
+      await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'failed' });
+      return res.status(200).json({ received: true });
+    }
+
+    // Evento desconhecido — registra e responde 200 (para não gerar retry)
+    await store.set('webhooks', idemKey, { event, zpixTxId, at: Date.now(), status: 'ignored' });
+    return res.status(200).json({ received: true, event });
+
+  } catch (e) {
+    console.error('Erro no webhook:', e);
+    return res.status(200).json({ received: true, error: true });
   }
 });
 
