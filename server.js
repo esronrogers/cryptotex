@@ -1,8 +1,4 @@
-// Cryptotex — servidor do simulador de trader (saldo fictício, sem dinheiro real)
-// Serve o app (pasta public), contas de jogador (login/cadastro), salva o progresso e o Ranking da Galera.
-// Armazenamento: Firebase se configurado (igual ao RV Express); senão, arquivo local
-// (no plano grátis do Render o arquivo some quando o servidor reinicia).
-
+// Cryptotex — servidor (versão com campos ZPIX corretos)
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -24,6 +20,7 @@ const mailer = (EMAIL_USER && EMAIL_PASS)
   : null;
 const EMAIL_ON = !!(BREVO_KEY && FROM_EMAIL) || !!mailer;
 const baseOf = (req) => (process.env.BASE_URL ? process.env.BASE_URL.replace(/\/$/, '') : req.protocol + '://' + req.get('host'));
+
 function mailShell(title, body) {
   return `<div style="background:#060503;padding:28px 0;font-family:Arial,sans-serif">
     <div style="max-width:460px;margin:0 auto;background:#111;border:1px solid #6a5212;border-radius:14px;overflow:hidden">
@@ -38,6 +35,7 @@ function mailShell(title, body) {
     </div></div>`;
 }
 const goldBtn = (href, label) => `<a href="${href}" style="display:inline-block;background:linear-gradient(180deg,#ffe68a,#e9a51a);color:#1a1100;font-weight:800;text-decoration:none;padding:13px 26px;border-radius:10px;font-size:17px">${label}</a>`;
+
 function sendViaBrevo(to, subject, html) {
   return new Promise((resolve) => {
     const payload = JSON.stringify({ sender: { name: FROM_NAME, email: FROM_EMAIL }, to: [{ email: to }], subject, htmlContent: html });
@@ -129,7 +127,24 @@ const sign = (id) => id + '.' + crypto.createHmac('sha256', SECRET).update(id).d
 const clean = (s, max) => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
 const int = (v) => { const n = Math.floor(Number(v)); return Number.isFinite(n) ? Math.min(Math.max(n, 0), 1e7) : 0; };
 const publicName = (u) => u.nick || (() => { const p = u.name.split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); })();
-const userOut = (u) => ({ name: u.name, email: u.email, nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u) });
+
+function onlyDigits(s){ return String(s || '').replace(/\D/g, ''); }
+function isValidCPF(cpf){
+  cpf = onlyDigits(cpf);
+  if (cpf.length !== 11) return false;
+  if (/^(\d)\1{10}$/.test(cpf)) return false;
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += parseInt(cpf[i], 10) * (10 - i);
+  let d1 = (sum * 10) % 11; if (d1 === 10) d1 = 0;
+  if (d1 !== parseInt(cpf[9], 10)) return false;
+  sum = 0;
+  for (let i = 0; i < 10; i++) sum += parseInt(cpf[i], 10) * (11 - i);
+  let d2 = (sum * 10) % 11; if (d2 === 10) d2 = 0;
+  if (d2 !== parseInt(cpf[10], 10)) return false;
+  return true;
+}
+
+const userOut = (u) => ({ name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u) });
 
 function verify(token) {
   const [id, mac] = String(token || '').split('.');
@@ -179,13 +194,19 @@ app.get('/health', (req, res) => res.json({ ok: true, armazenamento: store.kind 
 app.post('/api/register', limit(8), async (req, res) => {
   try {
     const name = clean(req.body.name, 60), email = clean(req.body.email, 120).toLowerCase(), pass = String(req.body.pass || '');
+    const cpf = onlyDigits(req.body.cpf);
     if (name.length < 2) return res.status(400).json({ erro: 'Digite seu nome' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ erro: 'E-mail inválido' });
     if (pass.length < 8) return res.status(400).json({ erro: 'A senha precisa ter pelo menos 8 caracteres' });
+    if (!isValidCPF(cpf)) return res.status(400).json({ erro: 'CPF inválido' });
     const eh = sha(email);
     if (await store.get('emails', eh)) return res.status(409).json({ erro: 'Este e-mail já tem conta. Toque em Entrar.' });
+    const allUsers = await store.all('users');
+    for (const u of Object.values(allUsers)) {
+      if (u && u.cpf === cpf) return res.status(409).json({ erro: 'Este CPF já está cadastrado.' });
+    }
     const id = rand(12), salt = rand(8);
-    const user = { id, name, email, salt, h: hashPass(pass, salt), created: Date.now(), promo: clean(req.body.promo, 30), state: null, verified: !EMAIL_ON };
+    const user = { id, name, email, cpf, salt, h: hashPass(pass, salt), created: Date.now(), promo: clean(req.body.promo, 30), state: null, verified: !EMAIL_ON };
     await store.set('users', id, user);
     await store.set('emails', eh, id);
     if (EMAIL_ON) {
@@ -359,7 +380,7 @@ app.get('/api/admin/users', adminAuth, async (req, res) => {
     const list = Object.values(users).filter(Boolean).map((u) => {
       const p = presence.get(u.id), on = p && (now - p.t < ONLINE_MS), st = u.state || {};
       return {
-        name: u.name, email: u.email, nick: publicName(u), created: u.created || 0,
+        name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), created: u.created || 0,
         verified: !!u.verified, admin: isAdmin(u), owner: isOwner(u), blocked: !!u.blocked,
         online: !!on, operando: !!(on && p.open > 0), abertas: on && p.open > 0 ? p.open : 0,
         saldo: Math.round(Number(st.bal) || 0), n: int(st.n), w: int(st.w),
@@ -456,12 +477,15 @@ app.post('/api/deposit', auth, async (req, res) => {
 
     const txid = crypto.randomBytes(16).toString('hex');
 
+    // ✅ CORRIGIDO: campos conforme a documentação da ZPIX
     const zpixData = await zpixRequest('/v3/pix/qrcode', {
       client_id: process.env.ZPIX_CLIENT_ID,
       client_secret: process.env.ZPIX_CLIENT_SECRET,
-      amount: valor.toFixed(2),
-      external_id: txid,
-      description: 'Deposito Cryptotex'
+      nome: req.user.name,
+      cpf: req.user.cpf || '00000000000',
+      valor: valor.toFixed(2),
+      descricao: 'Deposito Cryptotex',
+      urlnoty: baseOf(req) + '/api/webhook/pix'
     });
 
     if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
@@ -494,25 +518,28 @@ app.post('/api/deposit', auth, async (req, res) => {
 app.post('/api/withdraw', auth, async (req, res) => {
   try {
     const valor = Number(req.body.valor);
-    const cpf = String(req.body.cpf || '').replace(/\D/g, '');
-    const chave = String(req.body.chave || '').replace(/\D/g, '');
+    const cpf = onlyDigits(req.body.cpf);
+    const chave = onlyDigits(req.body.chave);
 
     if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 20,00' });
-    if (cpf.length !== 11) return res.status(400).json({ erro: 'CPF inválido' });
+    if (!isValidCPF(cpf)) return res.status(400).json({ erro: 'CPF inválido' });
     if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
+    if (!req.user.cpf || cpf !== req.user.cpf) return res.status(400).json({ erro: 'O CPF informado não é o mesmo do cadastro' });
 
     if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
     if (valor > req.user.wallet.saldo) return res.status(400).json({ erro: 'Saldo insuficiente' });
 
     const txid = crypto.randomBytes(16).toString('hex');
 
+    // ✅ CORRIGIDO: campos conforme a documentação da ZPIX
     const zpixData = await zpixRequest('/v3/pix/withdraw', {
       client_id: process.env.ZPIX_CLIENT_ID,
       client_secret: process.env.ZPIX_CLIENT_SECRET,
-      amount: valor.toFixed(2),
-      external_id: txid,
-      pix_key: chave,
-      description: 'Saque Cryptotex'
+      nome: req.user.name,
+      cpf: req.user.cpf,
+      valor: valor.toFixed(2),
+      chave_pix: chave,
+      descricao: 'Saque Cryptotex'
     });
 
     req.user.wallet.saldo -= valor;
