@@ -144,9 +144,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <div class="ou"><span>Já tem uma conta?</span></div>
   <button class="obtn bigbtn cta2" data-screen="s-login">Entrar</button>
   </div>
-</section>
-
-<style>
+</section><style>
 #main{min-height:100vh;padding-bottom:84px}
 header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:8px 10px;position:sticky;top:0;z-index:6;background:rgba(6,5,3,.95);backdrop-filter:blur(8px)}
 .ib{width:46px;height:46px;display:grid;place-items:center;border-radius:10px;position:relative}
@@ -323,14 +321,22 @@ img.ic.sv{background:#fff}
 <section class="view" id="v-dep" hidden>
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p>Adicione saldo e comece a operar agora!</p></div>
   <div class="amts" id="depAmts"></div>
-  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="10" max="100000" value="500" aria-label="Valor do depósito">
+  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="20" max="5000" value="20" aria-label="Valor do depósito">
   <button class="gbtn wbtn" id="depGo">Depositar</button>
-  <div class="info"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Saldo fictício do simulador: o depósito cai na hora e nenhum valor real é cobrado.</div>
+  <div class="info"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Saldo real: o depósito cai na hora via Pix.</div>
 </section>
 
 <section class="view" id="v-saq" hidden>
-  <div class="hero"><img src="img/cofre.webp" alt="" style="width:120px"><p style="font-size:22px;font-weight:700">Saque indisponível no simulador</p><p class="m" style="font-size:17px">Seu saldo é fictício e serve para treinar. O prêmio aqui é chegar ao topo do Ranking da Galera.</p></div>
-  <button class="gbtn wbtn" data-go="promo">🏆 Ver Ranking</button>
+  <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p style="font-size:22px;font-weight:700">Solicitar Saque</p><p class="m" style="font-size:17px">O valor será enviado para sua chave Pix.</p></div>
+  
+  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="20" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
+  
+  <div class="fld" style="margin-bottom:10px"><input id="saqCPF" type="text" inputmode="numeric" placeholder="Seu CPF (só números)" style="font-size:18px"></div>
+  
+  <div class="fld" style="margin-bottom:10px"><input id="saqChave" type="text" placeholder="Sua chave Pix (CPF)" style="font-size:18px"></div>
+
+  <button class="gbtn wbtn" id="saqGo">Enviar Saque</button>
+  <div class="info" style="margin-top:10px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Por segurança, a chave Pix deve ser do tipo <b>CPF</b> e o número deve ser igual ao CPF digitado acima.</div>
 </section>
 
 <section class="view" id="v-hist" hidden>
@@ -507,9 +513,7 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="res" hidden role="status" aria-live="assertive"><div class="rc"><div class="rt1" id="rT"></div><div class="rv num" id="rV"></div><div class="rs num" id="rS"></div></div></div>
 <canvas id="fx" aria-hidden="true"></canvas>
-</div>
-
-<script src="js/lightweight-charts.standalone.production.js"></script>
+</div><script src="js/lightweight-charts.standalone.production.js"></script>
 <script>
 {
 /* ======== CONFIGURAÇÃO ======== */
@@ -526,8 +530,6 @@ const pct=v=>(v>=0?'+':'')+v.toFixed(2).replace('.',',')+'%';
 const dt=t=>new Date(t).toLocaleDateString('pt-BR')+' - '+new Date(t).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const randn=()=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)};
 
-/* ======== criptomoedas: ordem do ranking por valor de mercado (sem stablecoins) ========
-   No ar: preço AO VIVO da Binance (convertido para real). Se o mercado não responder, usa simulação de reserva. */
 const CANDS=[
  {im:'btc',k:'BTC',n:'Bitcoin',u:47640.89,v0:.00012},{im:'eth',k:'ETH',n:'Ethereum',u:1459.15,v0:.00016},
  {sv:'bnb',k:'BNB',n:'BNB',u:450.14,v0:.00014},{im:'xrp',k:'XRP',n:'XRP',u:.7792,v0:.0002},
@@ -550,23 +552,19 @@ const CANDS=[
 let A=[],BYS={};
 const icon=a=>a.im?`<img class="ic" src="img/${a.im}.webp" alt="">`:a.sv?`<img class="ic sv" src="img/coins/${a.sv}.svg" alt="">`:`<span class="ic lt" style="background:${a.bg}">${a.k.slice(0,2)}</span>`;
 const dec=x=>x>=10?2:x>=1?3:x>=.1?4:x>=.01?5:x>=.0001?6:8;
-/* Retorno dinâmico (como nas plataformas): moeda andando normal paga 85%.
-   Se subiu/caiu rápido demais nos últimos 5–15 min (bem acima do normal dela), o retorno cai para 28% ou 25%. */
 function payOf(a){
   const L=a.m.length;if(L<17||!a.v)return 85;
   const c5=a.m[L-6].c,c15=a.m[L-16].c;
   const z5=Math.abs(Math.log(a.p/c5))/(a.v*Math.sqrt(300)),z15=Math.abs(Math.log(a.p/c15))/(a.v*Math.sqrt(900)),z=Math.max(z5,z15);
   return z>=3.6?25:z>=2.6?28:85;
 }
-/* volatilidade "normal" de cada moeda, medida nas últimas velas de 1 minuto */
 function estV(a){const r=[];for(let i=Math.max(1,a.m.length-90);i<a.m.length;i++){const x=Math.log(a.m[i].c/a.m[i-1].c);if(isFinite(x))r.push(x)}
   if(r.length<10)return a.v0||.0002;const mu=r.reduce((s,x)=>s+x,0)/r.length,sd=Math.sqrt(r.reduce((s,x)=>s+(x-mu)**2,0)/r.length);return Math.max(sd/Math.sqrt(60),.00002)}
 let LIVE=false,ready=false;
 const ch24=a=>LIVE?(a.pu&&a.o24?(a.pu/a.o24-1)*100:0):(a.p/a.m[Math.max(0,a.m.length-1441)].c-1)*100;
 function agg(a,k,n){const src=a.m.slice(-(n+1)*k-k),out=[];let g=null,key=null;for(const c of src){const kk=Math.floor(c.t/(k*M));if(kk!==key){key=kk;g={t:kk*k*M,o:c.o,h:c.h,l:c.l,c:c.c};out.push(g)}else{g.h=Math.max(g.h,c.h);g.l=Math.min(g.l,c.l);g.c=c.c}}return out.slice(-n)}
 
-/* ======== estado ======== */
-const BLANK={hide:false,bal:10000,hist:[],n:0,w:0,l:0,e:0,pnl:0,tx:[],bonus:0,snd:true,vib:true,user:null,token:''};
+const BLANK={hide:false,bal:0,hist:[],n:0,w:0,l:0,e:0,pnl:0,tx:[],bonus:0,snd:true,vib:true,user:null,token:''};
 let S=Object.assign({},BLANK);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.bal==='number')S=Object.assign(S,s)}catch(e){}
 let open=[],cur=null,tf=1,dur=60,view='home',hk='all',ok='open',rk='w',notifs=[],unseen=0;
@@ -574,7 +572,6 @@ const apiMode=!(window.claude&&window.claude.use)&&/^https?:/.test(location.prot
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{bal:S.bal+open.reduce((s,o)=>s+o.amt,0)})))}catch(e){};syncLater()};
 const progress=()=>({bal:S.bal+open.reduce((s,o)=>s+o.amt,0),hist:S.hist,n:S.n,w:S.w,l:S.l,e:S.e,pnl:S.pnl,tx:S.tx,bonus:S.bonus});
 
-/* ======== servidor (contas, progresso e ranking) ======== */
 async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},S.token?{Authorization:'Bearer '+S.token}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));
@@ -612,7 +609,6 @@ function renderRank(){
     return `<div class="rk${me?' me':''}"><span class="pos" style="${i<3?`background:${med[i]};color:#1a1100`:''}">${i+1}</span><div>${esc(String(r.name).slice(0,18))}${me?' (você)':''}<small>${+r.n||0} operações</small></div><span class="v num ${rk==='pnl'?(v>0?'u':v<0?'d':''):''}">${esc(txt)}</span></div>`}).join('');
 }
 
-/* ======== telas de entrada ======== */
 function screen(id){['s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-screen]');if(b)screen(b.dataset.screen)});
 $$('.eyeb').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.for);i.type=i.type==='password'?'text':'password'}));
@@ -641,7 +637,7 @@ $('#rgGo').addEventListener('click',async()=>{
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return $('#rgErr').textContent='Digite um e-mail válido';
   if(pass.length<8)return $('#rgErr').textContent='A senha precisa ter pelo menos 8 caracteres';
   if(!$('#rgTerms').checked)return $('#rgErr').textContent='Aceite os Termos para continuar';
-  const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});if(promo){S.bal+=1000;S.tx.unshift({t:Date.now(),v:1000,k:'Bônus código promocional',c:'bonus'})}S.tx.unshift({t:Date.now(),v:10000,k:'Saldo inicial de boas-vindas',c:'bonus'});save();enter();setTimeout(()=>result('g','Bem-vindo(a)!',brl(S.bal),'Seu saldo para começar a operar'),400)};
+  const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});save();enter();setTimeout(()=>result('g','Bem-vindo(a)!',brl(S.bal),'Seu saldo para começar a operar'),400)};
   if(!apiMode){S.user={name,email};return start()}
   busy($('#rgGo'),true);
   try{const j=await api('/api/register',{name,email,pass,promo});S.user=j.user;S.token=j.token;start()}
@@ -649,11 +645,18 @@ $('#rgGo').addEventListener('click',async()=>{
   busy($('#rgGo'),false,'Cadastrar');
 });
 async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{const j=await api('/api/me');if(j.user){S.user=Object.assign({},S.user,j.user);save();updateVerify()}}catch(e){}}
-function enter(){screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe()}
+async function enter(){
+  screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
+  try {
+    const w = await api('/api/wallet');
+    S.bal = w.wallet.saldo;
+    save();
+    ui(); renderWallet();
+  } catch(e) { console.error('Erro ao carregar saldo real', e); }
+}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
 function logout(){S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib});open=[];try{localStorage.removeItem(KEY)}catch(e){};closeAll();screen('s-login')}
 
-/* ======== navegação ======== */
 const ICON={menu:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" stroke="#f7f3ea" stroke-width="2.2" stroke-linecap="round"/></svg>',
 back:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" stroke="#f7f3ea" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 bell:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="none" stroke="#f6c343" stroke-width="2" stroke-linejoin="round"/><path d="M10 21h4" stroke="#f6c343" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -683,7 +686,6 @@ $('#scrim').addEventListener('click',closeAll);document.addEventListener('keydow
 function closeAll(){$('#drawer').hidden=true;$('#sheet').hidden=true;$('#scrim').hidden=true}
 function sheet(title,html){const s=$('#sheet');s.innerHTML=`<h3>${title}</h3>${html}<button class="obtn sfull" id="sClose">Fechar</button>`;s.hidden=false;$('#scrim').hidden=false;$('#sClose').addEventListener('click',closeAll);return s}
 
-/* ======== início: controles ======== */
 const TFS=[[1,'1m'],[5,'5m'],[15,'15m']];
 $('#tfs').innerHTML=TFS.map(([v,l])=>`<button data-tf="${v}" aria-pressed="${v===tf}">${l}</button>`).join('');
 function setTime(m){tf=m;dur=m*60;$$('#tfs button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tf===m));$('#tval').textContent=hms(dur);draw()}
@@ -720,7 +722,6 @@ $('#msearch').addEventListener('input',renderMkt);
 $('#mTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mg=b.dataset.g;$$('#mTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMkt()});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;const i=+b.dataset.a;go('home');pick(A[i]);const c=$(`.asset[data-a="${i}"]`);c&&c.scrollIntoView({inline:'center',block:'nearest'})});
 
-/* ======== som, confete, avisos ======== */
 let AC=null,MASTER=null;
 function snd(t){if(!S.snd)return;try{
   if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.85;const cmp=AC.createDynamicsCompressor();MASTER.connect(cmp);cmp.connect(AC.destination)}
@@ -746,7 +747,6 @@ $('#res').addEventListener('click',()=>$('#res').hidden=true);
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.asset,.act'))snd('c')},true);
 let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color=r==='w'?'var(--up)':r==='l'?'var(--dn)':'var(--ink)';t.className='show';clearTimeout(tt);tt=setTimeout(()=>t.className='',2400)}
 
-/* ======== operar ======== */
 function trade(dir){
   if(!ready||!cur)return toast('Conectando ao mercado…');
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
@@ -769,7 +769,6 @@ function settle(){
   if(ch){save();ui();if(view==='ops')renderOps();if(view==='wallet')renderWallet();if(view==='hist')renderHist();if($('#hR').dataset.k==='bell')$('#hR').innerHTML=ICON.bell+'<span class="dot"></span>'}
 }
 
-/* ======== telas ======== */
 let vDismiss=false;
 function needsVerify(){return !!(S.user&&S.user.emailOn&&S.user.verified===false)}
 function updateVerify(){
@@ -797,7 +796,7 @@ const opItem=h=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div 
 const txItem=t=>`<div class="it"><span class="ci g"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${esc(t.k)}</b><small class="num">${dt(t.t)}</small></div><span class="v u num">+${brl(t.v)}</span></div>`;
 function feed(k){const tx=S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=S.hist.map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='dep'?tx:k==='op'?ops:k==='saq'?[]:tx.concat(ops)).sort((a,b)=>b.t-a.t)}
 function renderWallet(){const f=feed('all').slice(0,4);$('#wList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">Suas movimentações aparecem aqui.</p>'}
-function renderHist(){const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque: o simulador não tem saques.':'Nada por aqui ainda.')+'</p>'}
+function renderHist(){const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque ainda.':'Nada por aqui ainda.')+'</p>'}
 $('#hTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hk=b.dataset.k;$$('#hTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHist()});
 function renderOps(){
   if(ok==='done'){$('#opList').innerHTML=S.hist.length?S.hist.map(opItem).join(''):'<p class="empty">Nenhuma operação encerrada ainda.</p>';return}
@@ -807,24 +806,81 @@ function renderOps(){
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
-/* ======== depósito (saldo fictício) ======== */
-const DEPS=[50,100,200,500,1000,5000];
-$('#depAmts').innerHTML=DEPS.map(v=>`<button data-v="${v}" aria-pressed="${v===500}">R$ ${v.toLocaleString('pt-BR')}</button>`).join('');
-$('#depAmts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('#depIn').value=b.dataset.v;$$('#depAmts button').forEach(x=>x.setAttribute('aria-pressed',x===b))});
-$('#depIn').addEventListener('input',()=>$$('#depAmts button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===$('#depIn').value)));
-$('#depGo').addEventListener('click',()=>{
-  const v=Math.floor(+$('#depIn').value||0),b=$('#depGo');if(b.disabled)return;
-  if(v<10||v>100000)return toast('Escolha entre R$ 10 e R$ 100.000');
-  b.disabled=true;b.innerHTML='<span class="spin"></span>Processando…';
-  setTimeout(()=>{S.bal+=v;S.tx.unshift({t:Date.now(),v,k:'Depósito'});if(S.tx.length>40)S.tx.length=40;save();ui();b.disabled=false;b.textContent='Depositar';go('wallet');result('g','Depósito confirmado!','+'+brl(v),'Saldo: '+brl(S.bal))},1400);
+const depAmts=[20,50,100,500,1000];
+if($('#depAmts')){
+  $('#depAmts').innerHTML=depAmts.map(v=>`<button data-a="${v}">R$ ${v}</button>`).join('');
+  $('#depAmts').addEventListener('click',e=>{
+    const b=e.target.closest('button');if(!b)return;
+    $$('#depAmts button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    $('#depIn').value=b.dataset.a;
+  });
+}
+$('#depGo').addEventListener('click', async () => {
+  const valor = Number($('#depIn').value);
+  if (valor < 20) return toast('O valor mínimo para depósito é R$ 20,00');
+  if (valor > 5000) return toast('O valor máximo por depósito é R$ 5.000,00');
+  const btn = $('#depGo');
+  const textoOriginal = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Gerando Pix...';
+  try {
+    const res = await api('/api/deposit', { valor: valor });
+    sheet('Pague com Pix', `
+      <div style="text-align:center;padding:10px 0">
+        <p style="font-size:18px;margin-bottom:10px">Escaneie o QR Code abaixo:</p>
+        <img src="data:image/png;base64,${res.qrcode}" alt="QR Code Pix" style="width:200px;height:200px;border-radius:10px;background:#fff;padding:10px;margin:0 auto;display:block">
+        <p style="margin-top:20px;font-size:16px">Ou use o código Copia e Cola:</p>
+        <input type="text" class="sin" value="${res.copiaecola}" readonly onclick="this.select()" style="font-size:14px;text-align:center;margin-top:5px">
+        <p class="m" style="font-size:14px;margin-top:15px">Após o pagamento, o saldo será atualizado automaticamente.</p>
+      </div>
+    `);
+    let tentativas = 0;
+    const check = setInterval(async () => {
+      tentativas++;
+      if (tentativas > 60) { clearInterval(check); toast('Tempo para pagamento expirado. Tente novamente.'); return; }
+      try {
+        const w = await api('/api/wallet');
+        const tx = w.wallet.transactions.find(t => t.id === res.txid);
+        if (tx && tx.status === 'pago') { clearInterval(check); closeAll(); result('g', 'Depósito Aprovado!', brl(valor), 'Seu saldo foi atualizado.'); location.reload(); }
+      } catch (e) {}
+    }, 3000);
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = textoOriginal;
+  }
+});
+$('#saqGo').addEventListener('click', async () => {
+  const valor = Number($('#saqVal').value);
+  const cpf = $('#saqCPF').value.replace(/\D/g, '');
+  const chave = $('#saqChave').value.replace(/\D/g, '');
+  if (valor < 20) return toast('O valor mínimo para saque é R$ 20,00');
+  if (valor > S.bal) return toast('Saldo insuficiente.');
+  if (cpf.length !== 11) return toast('CPF inválido.');
+  if (chave !== cpf) return toast('A chave Pix deve ser o seu CPF.');
+  const btn = $('#saqGo');
+  const textoOriginal = btn.innerHTML;
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spin"></span> Solicitando...';
+  try {
+    const res = await api('/api/withdraw', { valor: valor, cpf: cpf, chave: chave });
+    result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
+    S.bal -= valor;
+    save(); ui(); renderWallet();
+    go('wallet');
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = textoOriginal;
+  }
 });
 
-/* ======== promoções ======== */
 function renderBonus(){const left=S.bonus+864e5-Date.now();$('#bTxt').textContent=left>0?'Próximo bônus em '+Math.ceil(left/36e5)+'h.':'Ganhe R$ 1.000 de saldo a cada 24 horas.';$('#bGet').disabled=left>0;$('#bGet').style.opacity=left>0?.45:1}
 $('#bGet').addEventListener('click',()=>{if(S.bonus+864e5>Date.now())return;S.bal+=1000;S.bonus=Date.now();S.tx.unshift({t:Date.now(),v:1000,k:'Bônus diário'});save();ui();renderBonus();result('g','Bônus resgatado!','+'+brl(1000),'Volte amanhã para mais')});
 $('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
-/* ======== perfil ======== */
 function contactHtml(){
   if(FALE_CONOSCO_WHATSAPP)return `<a class="gbtn sfull" style="display:grid;place-items:center;text-decoration:none" href="https://wa.me/${encodeURIComponent(FALE_CONOSCO_WHATSAPP)}" target="_blank" rel="noopener">Chamar no WhatsApp</a><p class="m" style="text-align:center;margin-top:8px">WhatsApp: ${esc(FALE_CONOSCO_WHATSAPP)}</p>`;
   if(FALE_CONOSCO_EMAIL)return `<p>E-mail: <b class="gold">${esc(FALE_CONOSCO_EMAIL)}</b></p>`;
@@ -856,185 +912,68 @@ $('#mSeg').addEventListener('click',()=>{
   sheet('Segurança',`<p>Trocar senha</p><input class="sin" id="pOld" type="password" placeholder="Senha atual" autocomplete="current-password"><input class="sin" id="pNew" type="password" placeholder="Nova senha (mín. 8)" autocomplete="new-password"><button class="gbtn sfull" id="pSave">Trocar senha</button>`);
   $('#pSave').addEventListener('click',async()=>{if(!apiMode)return toast('Disponível com o app no ar');if(($('#pNew').value||'').length<8)return toast('A nova senha precisa de pelo menos 8 caracteres');try{await api('/api/password',{old:$('#pOld').value,pass:$('#pNew').value});closeAll();toast('Senha alterada')}catch(e){toast(e.message)}});
 });
-$('#mSair').addEventListener('click',()=>{const s=sheet('Sair','<p>Quer mesmo sair da sua conta?</p><button class="gbtn sfull" id="outGo">Sair</button>');$('#outGo').addEventListener('click',async()=>{clearTimeout(syncT);if(apiMode&&S.token)try{await api('/api/state',{state:progress()})}catch(e){}logout()})});
+$('#mSair').addEventListener('click',()=>{logout()});
 
-/* ======== painel do dono (dentro do app) ======== */
-let adminTimer=null,adminUsers=[],adminOwner=false;
-const isAdminUser=()=>!!(S.user&&S.user.admin);
-$('#mAdmin').addEventListener('click',()=>go('admin'));
-$('#aSearch').addEventListener('input',renderAdminUsers);
-$('#aAdd').addEventListener('click',()=>adminPromote($('#aEmail').value.trim(),true,$('#aAdd')));
-async function adminPromote(email,mk,btn){
-  if(!email)return toast('Digite um e-mail');
-  if(btn)btn.disabled=true;
-  try{await api('/api/admin/promote',{email,admin:mk});toast(mk?'Agora é administrador ✓':'Removido dos admins','w');$('#aEmail').value='';await loadAdmin()}
-  catch(e){toast(e.message)}
-  if(btn)btn.disabled=false;
+let adminTimer=null,admRows=[];
+function isAdminUser(){return !!(S.user&&S.user.admin)}
+function renderAdmin(){
+  const q=($('#aSearch').value||'').trim().toLowerCase();
+  const L=admRows.filter(u=>!q||((u.name+' '+u.email).toLowerCase().includes(q)));
+  $('#aList').innerHTML=L.length?L.map(u=>{const ini=(u.name||'?').trim()[0].toUpperCase(),pills=[u.owner?'<span class="apill adm">DONO</span>':u.admin?'<span class="apill adm">ADMIN</span>':'',u.operando?'<span class="apill ope">OPERANDO '+u.abertas+'</span>':'',u.blocked?'<span class="apill blk">BLOQUEADO</span>':'',u.verified?'<span class="apill ok">e-mail ✓</span>':'<span class="apill no">sem confirmar</span>'].filter(Boolean).join(' ');
+    return `<div class="au${u.blocked?' blocked':''}"><div class="aav">${esc(ini)}<span class="d${u.online?' on':''}"></span></div><div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro: ${dt(u.created)} · ${u.n} operações</div><div class="aacts">${!u.owner?`<button class="atog" data-p="${esc(u.email)}">${u.admin?'Remover admin':'Tornar admin'}</button>`:''}<button class="atog warn" data-b="${esc(u.email)}" data-v="${u.blocked?0:1}">${u.blocked?'Desbloquear':'Bloquear'}</button>${!u.owner?`<button class="atog red" data-d="${esc(u.email)}">Excluir</button>`:''}</div></div><div class="r"><b>${brl(u.saldo)}</b>${u.online?'<small style="color:var(--up)">online</small>':'<small>offline</small>'}</div></div>`}).join(''):'<p class="empty">Ninguém por aqui ainda.</p>';
+  $$('[data-p]').forEach(b=>b.addEventListener('click',async()=>{const em=b.dataset.p,u=admRows.find(x=>x.email===em);try{await api('/api/admin/promote',{email:em,admin:!u.admin});loadAdmin()}catch(e){toast(e.message)}}));
+  $$('[data-b]').forEach(b=>b.addEventListener('click',async()=>{try{await api('/api/admin/block',{email:b.dataset.b,blocked:b.dataset.v==='1'});loadAdmin()}catch(e){toast(e.message)}}));
+  $$('[data-d]').forEach(b=>b.addEventListener('click',async()=>{if(!confirm('Excluir '+b.dataset.d+'?'))return;try{await api('/api/admin/delete',{email:b.dataset.d});loadAdmin()}catch(e){toast(e.message)}}));
 }
 async function loadAdmin(){
   if(!isAdminUser())return;
-  try{
-    const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);
-    adminOwner=!!ov.you.owner;$('#aOwnerBox').hidden=!adminOwner;
-    $('#aTotal').textContent=ov.total;$('#aOnline').textContent=ov.online;$('#aOper').textContent=ov.operando;
-    adminUsers=us.users||[];renderAdminUsers();
-  }catch(e){if(view==='admin')$('#aList').innerHTML='<p class="empty">'+esc(e.message)+'</p>'}
+  try{const [ov,us]=await Promise.all([api('/api/admin/overview'),api('/api/admin/users')]);$('#aTotal').textContent=ov.total;$('#aOnline').textContent=ov.online;$('#aOper').textContent=ov.operando;$('#aOwnerBox').hidden=!ov.you.owner;admRows=us.users||[];renderAdmin()}catch(e){if(String(e.message).includes('admin'))return}
 }
-function renderAdminUsers(){
-  const q=$('#aSearch').value.trim().toLowerCase();
-  const L=adminUsers.filter(u=>!q||((u.name+' '+u.email).toLowerCase().includes(q)));
-  if(!L.length){$('#aList').innerHTML='<p class="empty">Ninguém encontrado.</p>';return}
-  $('#aList').innerHTML=L.map(u=>{
-    const ini=esc((u.name||'?').trim()[0].toUpperCase());
-    const pills=[u.owner?'<span class="apill adm">DONO</span>':u.admin?'<span class="apill adm">ADMIN</span>':'',u.blocked?'<span class="apill blk">BLOQUEADO</span>':'',u.operando?'<span class="apill ope">OPERANDO '+u.abertas+'</span>':'',u.verified?'<span class="apill ok">e-mail ✓</span>':'<span class="apill no">sem confirmar</span>'].filter(Boolean).join(' ');
-    let acts='';
-    if(!u.owner){
-      if(adminOwner)acts+=`<button class="atog" data-${u.admin?'demote':'promote'}="${esc(u.email)}">${u.admin?'Remover admin':'Tornar admin'}</button>`;
-      acts+=`<button class="atog ${u.blocked?'':'warn'}" data-${u.blocked?'unblock':'block'}="${esc(u.email)}">${u.blocked?'Desbloquear':'Bloquear'}</button>`;
-      acts+=`<button class="atog red" data-del="${esc(u.email)}">Excluir</button>`;
-    }
-    return `<div class="au${u.blocked?' blocked':''}"><div class="aav">${ini}<span class="d ${u.online?'on':''}"></span></div>
-      <div><div class="nm">${esc(u.name)} ${pills}</div><div class="em">${esc(u.email)}</div><div class="meta">Cadastro ${dt(u.created)} · ${u.n} operações</div>${acts?'<div class="aacts">'+acts+'</div>':''}</div>
-      <div class="r"><b>${brl(u.saldo)}</b><small>${u.online?'<span class="u">online</span>':'offline'}</small></div></div>`;
-  }).join('');
-  $$('[data-promote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.promote,true,b)));
-  $$('[data-demote]').forEach(b=>b.addEventListener('click',()=>adminPromote(b.dataset.demote,false,b)));
-  $$('[data-block]').forEach(b=>b.addEventListener('click',()=>adminBlock(b.dataset.block,true,b)));
-  $$('[data-unblock]').forEach(b=>b.addEventListener('click',()=>adminBlock(b.dataset.unblock,false,b)));
-  $$('[data-del]').forEach(b=>b.addEventListener('click',()=>adminDeleteConfirm(b.dataset.del)));
-}
-async function adminBlock(email,blk,btn){if(btn)btn.disabled=true;try{await api('/api/admin/block',{email,blocked:blk});toast(blk?'Conta bloqueada':'Conta desbloqueada','w');await loadAdmin()}catch(e){toast(e.message)}if(btn)btn.disabled=false}
-function adminDeleteConfirm(email){
-  sheet('Excluir conta?',`<p>Você vai apagar <b>${esc(email)}</b> para sempre, com saldo e histórico. Isso não dá para desfazer.</p><button class="obtn sfull" id="delYes" style="border-color:#ff5b5b;color:#ff8a8a">Sim, excluir conta</button>`);
-  $('#delYes').addEventListener('click',async e=>{e.currentTarget.disabled=true;try{await api('/api/admin/delete',{email});closeAll();toast('Conta excluída');await loadAdmin()}catch(err){toast(err.message)}});
-}
+$('#aSearch').addEventListener('input',renderAdmin);
+$('#aAdd').addEventListener('click',async()=>{const e=$('#aEmail').value.trim();if(!e)return toast('Digite um e-mail');try{await api('/api/admin/promote',{email:e,admin:true});$('#aEmail').value='';toast('Agora é administrador ✓');loadAdmin()}catch(err){toast(err.message)}});
+$('#mAdmin').addEventListener('click',()=>go('admin'));
 
-/* ======== gráfico (TradingView Lightweight Charts) ======== */
-let chart=null,series=null,shown={},lines=new Map();
-const TZ=-new Date().getTimezoneOffset()*60;
-const toBar=c=>({time:Math.floor(c.t/1000)+TZ,open:c.o,high:c.h,low:c.l,close:c.c});
-function initChart(){
+let chart=null,candle=null,vol=null;
+function mkChart(){
   if(chart||!window.LightweightCharts)return;
-  chart=LightweightCharts.createChart($('#tv'),{autoSize:true,
-    layout:{background:{type:'solid',color:'#070605'},textColor:'#d9d2c2',fontFamily:'Roboto Condensed, sans-serif',fontSize:12},
-    grid:{vertLines:{color:'rgba(255,220,140,.05)'},horzLines:{color:'rgba(255,220,140,.07)'}},
-    rightPriceScale:{borderColor:'rgba(255,220,140,.18)',scaleMargins:{top:.2,bottom:.08}},
-    timeScale:{borderColor:'rgba(255,220,140,.18)',timeVisible:true,secondsVisible:false,rightOffset:4,barSpacing:9},
-    crosshair:{mode:1},localization:{locale:'pt-BR',priceFormatter:p=>cur?fp(cur,p):String(p)}});
-  series=chart.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',borderUpColor:'#1fd15a',borderDownColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',priceLineColor:'#f6c343'});
+  const el=$('#tv');if(!el)return;
+  chart=LightweightCharts.createChart(el,{layout:{background:{color:'#070605'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed'},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)'},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,secondsVisible:false},crosshair:{mode:1}});
+  candle=chart.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',borderVisible:false});
+  vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol'});
+  chart.priceScale('vol').applyOptions({scaleMargins:{top:.85,bottom:0}});
+  window.addEventListener('resize',()=>{if(chart&&el)chart.resize(el.clientWidth,el.clientHeight)});
 }
-function candles(a,t){if(t===1)return a.m;if(LIVE){if(a.hk[t])return a.hk[t];loadHigher(a,t)}return agg(a,t,120)}
-function draw(full){
-  if(!ready||!cur||view!=='home'||$('#main').hidden)return;
-  initChart();if(!series)return;
-  const cd=candles(cur,tf);if(!cd.length)return;
-  const src=cd===cur.m?'m':cd===cur.hk?.[tf]?'h':'a';
-  if(full||shown.k!==cur.k||shown.tf!==tf||shown.src!==src){
-    series.applyOptions({priceFormat:{type:'price',precision:cur.d,minMove:Math.pow(10,-cur.d)}});
-    series.setData(cd.map(toBar));chart.timeScale().scrollToRealTime();
-    if(shown.k!==cur.k){lines.forEach(l=>series.removePriceLine(l));lines.clear()}
-    shown={k:cur.k,tf,src};
-  }else series.update(toBar(cd[cd.length-1]));
-  const t=Date.now();
-  open.forEach(o=>{if(o.a!==cur)return;const xw=+cur.p.toFixed(cur.d),wn=xw===o.entry?0:((xw>o.entry)===(o.dir>0)?1:-1);
-    const title=(o.dir>0?'↑ ':'↓ ')+brl(o.amt)+' '+hms(Math.max(0,Math.ceil((o.end-t)/1000))).slice(3)+(wn>0?' +'+brl(o.amt*o.pay):wn<0?' -'+brl(o.amt):'');
-    if(!lines.has(o))lines.set(o,series.createPriceLine({price:o.entry,color:o.dir>0?'#1fd15a':'#ff3b3b',lineWidth:1,lineStyle:2,axisLabelVisible:true,title}));else lines.get(o).applyOptions({title})});
-  lines.forEach((l,o)=>{if(!open.includes(o)||o.a!==cur){series.removePriceLine(l);lines.delete(o)}});
-  $('#cvLab').innerHTML=esc(cur.k)+'/BRL · '+tf+'m '+(LIVE?'<i>● AO VIVO</i>':'●')+(cur.pay<85?'<b>⚡ ALTA VOLATILIDADE · RETORNO '+cur.pay+'%</b>':'');
+function draw(){
+  if(!ready||!cur)return;
+  mkChart();if(!chart||!candle)return;
+  const K=tf,MN=80,rows=agg(cur,K,MN);
+  candle.setData(rows.map(c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c})));
+  vol.setData(rows.map(c=>({time:c.t/1000,value:0,color:c.c>=c.o?'rgba(31,209,90,.35)':'rgba(255,59,59,.35)'})));
+  const last=cur.m[cur.m.length-1],up=last.c>=last.o;
+  const lab=$('#cvLab');if(lab)lab.innerHTML=`${cur.k} · <b>${fp(cur,cur.p)}</b> · <i>${pct(ch24(cur))}</i>`;
+  chart.timeScale().fitContent();
 }
 
-/* ======== mercado ao vivo (Binance, grátis) ======== */
-const APIS=['https://data-api.binance.vision/api/v3','https://api.binance.com/api/v3'],WSSS=['wss://data-stream.binance.vision/stream?streams=','wss://stream.binance.com:9443/stream?streams='];
-let API=APIS[0],WSS=WSSS[0];
-let rate=5.1,ws=null,lastMsg=0,wsTry=0;
-async function getJSON(u,ms=8000){const c=new AbortController(),tm=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(tm)}}
-const kl=(k,f)=>({t:k[0],o:+k[1]*f,h:+k[2]*f,l:+k[3]*f,c:+k[4]*f});
-async function bootLive(){
-  let all=null;
-  for(let i=0;i<APIS.length&&!all;i++){try{all=await getJSON(APIS[i]+'/ticker/price',6000);API=APIS[i];WSS=WSSS[i]}catch(e){}}
-  if(!all)throw new Error('sem mercado');const px={};all.forEach(x=>px[x.symbol]=+x.price);
-  rate=px.USDTBRL||rate;
-  const list=CANDS.filter(c=>px[c.k+'USDT']).slice(0,24);if(list.length<8)throw new Error('poucos pares');
-  const syms=list.map(c=>c.k+'USDT');
-  const [t24,...kls]=await Promise.all([getJSON(API+'/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(syms))),...syms.map(x=>getJSON(API+'/klines?symbol='+x+'&interval=1m&limit=120'))]);
-  const o24={};t24.forEach(x=>o24[x.symbol]={o:+x.openPrice,c:+x.lastPrice});
-  A=list.map((c,i)=>{const a=Object.assign({},c,{sym:syms[i],hk:{},m:kls[i].map(k=>kl(k,rate))});a.p=a.m[a.m.length-1].c;a.pu=(o24[a.sym]||{}).c||px[a.sym];a.o24=(o24[a.sym]||{}).o||a.pu;a.d=dec(a.p);a.v=estV(a);a.pay=payOf(a);return a});
-  LIVE=true;
+function bootMarket(){
+  A=CANDS.map(c=>Object.assign({},c,{p:c.u,m:[],d:dec(c.u),pay:85}));
+  BYS={};A.forEach(a=>BYS[a.k]=a);
+  const make=(a,t,o,h,l,c)=>{a.m.push({t,o,h,l,c});if(a.m.length>1440)a.m.shift()};
+  const now=Date.now(),base=now-1440*M;
+  A.forEach(a=>{let p=a.u;for(let i=0;i<1440;i++){const o=p,n=o*(1+randn()*a.v0*Math.sqrt(60)),h=Math.max(o,n)*(1+Math.abs(randn())*a.v0*30),l=Math.min(o,n)*(1-Math.abs(randn())*a.v0*30);p=n;make(a,base+i*M,o,h,l,n)}a.p=p;a.d=dec(p);a.v=estV(a);a.pay=payOf(a)});
+  ready=true;cur=A[0];renderChips();live();draw();renderMkt();
+  const syms=A.map(a=>a.k+'USDT');let ws=null;
+  try{ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+syms.map(s=>s.toLowerCase()+'@ticker').join('/'));
+    ws.onmessage=ev=>{try{const d=JSON.parse(ev.data).data;const k=d.s.replace('USDT','');const a=BYS[k];if(!a)return;const p=+d.c,a1=+d.o;a.pu=p;a.o24=a1;a.p=p;a.d=dec(p);const now2=Date.now();const lastM=a.m[a.m.length-1];if(now2-lastM.t>=M)make(a,now2,p,p,p,p);else{lastM.c=p;lastM.h=Math.max(lastM.h,p);lastM.l=Math.min(lastM.l,p)}a.v=estV(a);a.pay=payOf(a);LIVE=true}catch(e){}};
+    ws.onerror=()=>{};ws.onclose=()=>{LIVE=false};
+  }catch(e){}
+  setInterval(()=>{A.forEach(a=>{if(!LIVE){const p=a.p*(1+randn()*a.v0*Math.sqrt(TICK/1000));a.p=p;a.d=dec(p);const now3=Date.now(),lastM=a.m[a.m.length-1];if(now3-lastM.t>=M)make(a,now3,p,p,p,p);else{lastM.c=p;lastM.h=Math.max(lastM.h,p);lastM.l=Math.min(lastM.l,p)}a.v=estV(a);a.pay=payOf(a)}});live();if(view==='home')draw();if(view==='mkt')renderMkt()},TICK*4);
+  setInterval(settle,500);
+  setInterval(()=>{if(view==='home')draw();live()},1000);
+  if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
 }
-function connect(){
-  try{ws&&ws.close()}catch(e){}
-  const st=A.flatMap(a=>{const x=a.sym.toLowerCase();return [x+'@kline_1m',x+'@miniTicker']}).concat('usdtbrl@miniTicker').join('/');
-  try{ws=new WebSocket(WSS+st)}catch(e){return}
-  lastMsg=Date.now();
-  ws.onopen=()=>{wsTry=0};
-  ws.onmessage=ev=>{lastMsg=Date.now();let m;try{m=JSON.parse(ev.data)}catch(e){return}const d=m.data;if(!d)return;
-    if(d.e==='24hrMiniTicker'){if(d.s==='USDTBRL'){rate=+d.c||rate;return}const a=BYS[d.s];if(a){a.pu=+d.c;a.o24=+d.o}return}
-    if(d.e==='kline'){const a=BYS[d.s];if(!a)return;const k=d.k,c={t:k.t,o:+k.o*rate,h:+k.h*rate,l:+k.l*rate,c:+k.c*rate},L=a.m[a.m.length-1];
-      if(L&&L.t===c.t)a.m[a.m.length-1]=c;else if(!L||c.t>L.t){a.m.push(c);if(a.m.length>240)a.m.shift()}
-      a.p=c.c;a.pu=+k.c;updHigher(a)}};
-  ws.onerror=()=>{if(wsTry>2)WSS=WSSS[(WSSS.indexOf(WSS)+1)%WSSS.length]};
-  ws.onclose=()=>{if(LIVE)setTimeout(()=>{if(Date.now()-lastMsg>3000)connect()},Math.min(15000,1000*(++wsTry)))};
-}
-function updHigher(a){for(const t in a.hk){const arr=a.hk[t];if(!arr||!arr.length)continue;const T=t*M,bt=Math.floor(Date.now()/T)*T,L=arr[arr.length-1];
-  if(L.t===bt){L.c=a.p;L.h=Math.max(L.h,a.p);L.l=Math.min(L.l,a.p)}else if(bt>L.t){arr.push({t:bt,o:L.c,h:Math.max(L.c,a.p),l:Math.min(L.c,a.p),c:a.p});if(arr.length>200)arr.shift()}}}
-async function loadHigher(a,t){if(a.hkLoading)return;a.hkLoading=true;
-  try{const k=await getJSON(API+'/klines?symbol='+a.sym+'&interval='+t+'m&limit=120');a.hk[t]=k.map(x=>kl(x,rate));if(cur===a&&tf===t)draw(true)}catch(e){}
-  a.hkLoading=false}
-async function resync(){if(!LIVE)return;
-  await Promise.all(A.map(async a=>{try{const k=await getJSON(API+'/klines?symbol='+a.sym+'&interval=1m&limit=30');const neu=k.map(x=>kl(x,rate)),first=neu[0].t;
-    a.m=a.m.filter(c=>c.t<first).concat(neu);a.p=a.m[a.m.length-1].c;a.hk={}}catch(e){}}));
-  draw(true);
-}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&LIVE&&Date.now()-lastMsg>8000){connect();resync()}});
-
-/* ======== simulação de reserva (quando o mercado ao vivo não responde) ======== */
-function bootSim(){
-  const NOW=Date.now(),START=Math.floor(NOW/M)*M,HN=4800;
-  A=CANDS.slice(0,24).map(c=>{const a=Object.assign({},c,{sym:c.k+'USDT',hk:{},v:c.v0,rg:null});a.p=c.u*rate;a.d=dec(a.p);
-    a.m=new Array(HN+1);let cc=a.p;const sd=a.v*Math.sqrt(60);let o=cc/Math.exp(sd*Math.sqrt(Math.max(.05,(NOW-START)/M))*randn());
-    a.m[HN]={t:START,o,h:Math.max(o,cc),l:Math.min(o,cc),c:cc};cc=o;
-    for(let i=HN-1;i>=0;i--){o=cc/Math.exp(sd*randn());const e=sd*.45;a.m[i]={t:START-(HN-i)*M,o,h:Math.max(o,cc)*Math.exp(Math.abs(randn())*e),l:Math.min(o,cc)/Math.exp(Math.abs(randn())*e),c:cc};cc=o}
-    return a});
-  A.slice(4).sort(()=>Math.random()-.5).slice(0,2+Math.floor(Math.random()*2)).forEach(a=>{const dir=Math.random()<.5?-1:1,L=a.m.length,N=12,st=dir*a.v*Math.sqrt(60)*1.1;
-    for(let j=0;j<N;j++){const c=a.m[L-N+j],f=Math.exp(st*(j+1));c.o*=j?Math.exp(st*j):1;c.c*=f;c.h=Math.max(c.h*f,c.o,c.c);c.l=Math.min(c.l*f,c.o,c.c)}
-    a.p=a.m[L-1].c;a.rg={dir,until:Date.now()+(90+Math.random()*200)*1000}});
-  A.forEach(a=>a.pay=payOf(a));LIVE=false;
-}
-function simStep(t){const dt=TICK/1000;
-  A.forEach(a=>{
-    if(!a.rg&&Math.random()<dt/(60*70))a.rg={dir:Math.random()<.5?-1:1,until:t+(150+Math.random()*270)*1000};
-    if(a.rg&&t>a.rg.until)a.rg=null;
-    a.p*=Math.exp(a.v*(a.rg?2:1)*Math.sqrt(dt)*randn()+(a.rg?a.rg.dir*a.v*.35*dt:0));
-    let c=a.m[a.m.length-1];const km=Math.floor(t/M)*M;
-    if(km>c.t){a.m.push({t:km,o:c.c,h:Math.max(c.c,a.p),l:Math.min(c.c,a.p),c:a.p});if(a.m.length>5100)a.m.shift()}else{c.c=a.p;c.h=Math.max(c.h,a.p);c.l=Math.min(c.l,a.p)}})}
-
-/* ======== relógio do jogo ======== */
-let k=0;
-function tick(){
-  if(!ready)return;const t=Date.now();
-  if(!LIVE)simStep(t);else if(t-lastMsg>25000){lastMsg=t;connect();resync()}
-  A.forEach(a=>a.pay=payOf(a));
-  open.forEach(o=>{const left=Math.ceil((o.end-t)/1000);if(left<=5&&left>0&&o.lb!==left){o.lb=left;snd('t')}});
-  settle();k++;if(view==='ops'&&ok==='open'&&open.length&&k%2===0)renderOps();if(k%4===0){live();if(view==='mkt'&&document.activeElement!==$('#msearch'))renderMkt()}draw();
-  if(LIVE&&k%1200===0)A.forEach(a=>a.v=estV(a));
-}
-async function boot(){
-  try{if(!apiMode)throw new Error('prévia');await Promise.race([bootLive(),new Promise((_,r)=>setTimeout(()=>r(new Error('tempo')),10000))])}
-  catch(e){LIVE=false;bootSim()}
-  BYS={};A.forEach(a=>BYS[a.sym]=a);
-  cur=A[0];ready=true;renderChips();live();if(view==='mkt')renderMkt();draw(true);
-  if(LIVE)connect();
-}
-
-/* ======== início ======== */
-if(S.user&&(S.token||!apiMode))enter();else screen('s-login');
-boot();
-setInterval(tick,TICK);
-/* presença: avisa o painel do dono que está ativo e quantas operações abertas */
-function ping(){if(apiMode&&S.token&&S.user)fetch('/api/ping',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.token},body:JSON.stringify({open:open.length})}).catch(()=>{})}
-setInterval(ping,25000);
-const _enter=enter;enter=function(){_enter();ping()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+bootMarket();
+if(apiMode&&S.token){refreshMe()}
+if(S.user){enter()}else{screen('s-login')}
 }
 </script>
 </body>
