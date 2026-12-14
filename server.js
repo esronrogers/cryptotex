@@ -1,4 +1,4 @@
-// Cryptotex — servidor (versão com campos ZPIX corretos)
+// Cryptotex — servidor (versão final corrigida: carteira antes da ZPIX)
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
@@ -451,17 +451,20 @@ async function zpixRequest(endpoint, body) {
     },
     body: payload
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.message || 'Erro na ZPIX');
+  let data = {};
+  try { data = await res.json(); } catch (e) { data = {}; }
+  if (!res.ok) {
+    console.error('ZPIX respondeu', res.status, JSON.stringify(data));
+    throw new Error(data.message || data.erro || ('Erro na ZPIX (' + res.status + ')'));
+  }
   return data;
 }
 
 app.get('/api/wallet', auth, async (req, res) => {
   try {
-    if (!req.user.wallet) {
-      req.user.wallet = { saldo: 0, transactions: [] };
-      await store.set('users', req.user.id, req.user);
-    }
+    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
+    if (!req.user.wallet.transactions) req.user.wallet.transactions = [];
+    await store.set('users', req.user.id, req.user);
     res.json({ wallet: req.user.wallet });
   } catch (e) {
     res.status(500).json({ erro: 'Erro ao buscar carteira' });
@@ -475,9 +478,12 @@ app.post('/api/deposit', auth, async (req, res) => {
     if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 20,00' });
     if (valor > 5000) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
 
+    // 🔒 CORREÇÃO: cria a carteira ANTES de chamar a ZPIX (evita o erro do unshift)
+    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
+    if (!req.user.wallet.transactions) req.user.wallet.transactions = [];
+
     const txid = crypto.randomBytes(16).toString('hex');
 
-    // ✅ CORRIGIDO: campos conforme a documentação da ZPIX
     const zpixData = await zpixRequest('/v3/pix/qrcode', {
       client_id: process.env.ZPIX_CLIENT_ID,
       client_secret: process.env.ZPIX_CLIENT_SECRET,
@@ -488,8 +494,6 @@ app.post('/api/deposit', auth, async (req, res) => {
       urlnoty: baseOf(req) + '/api/webhook/pix'
     });
 
-    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
-    
     req.user.wallet.transactions.unshift({
       id: txid,
       tipo: 'deposito',
@@ -526,12 +530,13 @@ app.post('/api/withdraw', auth, async (req, res) => {
     if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
     if (!req.user.cpf || cpf !== req.user.cpf) return res.status(400).json({ erro: 'O CPF informado não é o mesmo do cadastro' });
 
+    // 🔒 CORREÇÃO: garante a carteira antes de qualquer coisa
     if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
+    if (!req.user.wallet.transactions) req.user.wallet.transactions = [];
     if (valor > req.user.wallet.saldo) return res.status(400).json({ erro: 'Saldo insuficiente' });
 
     const txid = crypto.randomBytes(16).toString('hex');
 
-    // ✅ CORRIGIDO: campos conforme a documentação da ZPIX
     const zpixData = await zpixRequest('/v3/pix/withdraw', {
       client_id: process.env.ZPIX_CLIENT_ID,
       client_secret: process.env.ZPIX_CLIENT_SECRET,
