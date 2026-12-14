@@ -14,11 +14,6 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 const SECRET = process.env.SESSION_SECRET || 'cryptotex-troque-este-segredo';
 
-/* ---------- e-mail ----------
-   O plano GRÁTIS do Render bloqueia SMTP (Gmail) — por isso o envio dá "Connection timeout".
-   Solução grátis: Brevo, que envia por HTTPS. Defina BREVO_API_KEY e EMAIL_FROM (ou EMAIL_USER)
-   com o e-mail remetente verificado no Brevo. O Gmail (EMAIL_USER + EMAIL_PASS) continua
-   funcionando como reserva, em plano pago do Render ou rodando localmente. */
 const EMAIL_USER = (process.env.EMAIL_USER || '').trim();
 const EMAIL_PASS = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
 const BREVO_KEY  = (process.env.BREVO_API_KEY || '').trim();
@@ -85,9 +80,9 @@ function page(title, msg, ok) {
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '80kb' }));
+app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
 
-/* ---------- armazenamento ---------- */
 let store;
 (function initStore() {
   const url = process.env.FIREBASE_DATABASE_URL;
@@ -111,7 +106,7 @@ let store;
   }
   const file = path.join(__dirname, 'data', 'cryptotex.json');
   let mem = { users: {}, emails: {}, ranking: {} };
-  try { mem = Object.assign(mem, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (e) { /* vazio */ }
+  try { mem = Object.assign(mem, JSON.parse(fs.readFileSync(file, 'utf8'))); } catch (e) { }
   let t = null;
   const flush = () => { clearTimeout(t); t = setTimeout(() => {
     try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(mem)); }
@@ -127,7 +122,6 @@ let store;
   console.log('Armazenamento: arquivo local (data/cryptotex.json)');
 })();
 
-/* ---------- ajudantes ---------- */
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest('hex');
 const rand = (n = 16) => crypto.randomBytes(n).toString('hex');
 const hashPass = (pass, salt) => crypto.scryptSync(String(pass), salt, 32).toString('hex');
@@ -144,11 +138,10 @@ function verify(token) {
   if (mac.length !== good.length || !crypto.timingSafeEqual(Buffer.from(mac), Buffer.from(good))) return null;
   return id;
 }
-/* ---------- admin + presença (quem está online/operando) ---------- */
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
 const isAdmin = (u) => !!u && (ADMIN_EMAILS.includes((u.email || '').toLowerCase()) || !!u.admin);
 const isOwner = (u) => !!u && ADMIN_EMAILS.includes((u.email || '').toLowerCase());
-const presence = new Map(); // uid -> { t: últimoSinal, open: operações abertas }
+const presence = new Map();
 const ONLINE_MS = 90000;
 
 async function auth(req, res, next) {
@@ -181,7 +174,6 @@ async function saveRanking(u) {
 }
 let cache = { at: 0, rows: [] };
 
-/* ---------- rotas ---------- */
 app.get('/health', (req, res) => res.json({ ok: true, armazenamento: store.kind }));
 
 app.post('/api/register', limit(8), async (req, res) => {
@@ -268,7 +260,6 @@ app.get('/api/ranking', async (req, res) => {
 
 app.get('/api/me', auth, (req, res) => res.json({ user: userOut(req.user), me: sha(req.user.id).slice(0, 12) }));
 
-/* ---------- confirmar e-mail ---------- */
 app.get('/verify', async (req, res) => {
   try {
     const tok = String(req.query.token || '');
@@ -295,7 +286,6 @@ app.post('/api/resend', auth, limit(4), async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra reenviar' }); }
 });
 
-/* ---------- esqueci a senha ---------- */
 app.post('/api/forgot', limit(5), async (req, res) => {
   try {
     const email = clean(req.body.email, 120).toLowerCase();
@@ -312,7 +302,7 @@ app.post('/api/forgot', limit(5), async (req, res) => {
            <p style="color:#9a9284;font-size:14px">Se não foi você, ignore este e-mail.</p>`));
       }
     }
-    res.json({ ok: true }); // nunca revela se o e-mail existe
+    res.json({ ok: true });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra enviar agora' }); }
 });
 
@@ -342,13 +332,11 @@ app.post('/reset', express.urlencoded({ extended: false }), async (req, res) => 
   } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra trocar a senha agora.</p><a href="/">Voltar</a>', false)); }
 });
 
-/* ---------- presença: o app avisa que está ativo (e quantas operações abertas) ---------- */
 app.post('/api/ping', auth, (req, res) => {
   presence.set(req.user.id, { t: Date.now(), open: int(req.body && req.body.open) });
   res.json({ ok: true });
 });
 
-/* ---------- painel do administrador ---------- */
 function countLive() {
   const now = Date.now(); let online = 0, operando = 0;
   presence.forEach((p) => { if (now - p.t < ONLINE_MS) { online++; if (p.open > 0) operando++; } });
@@ -426,6 +414,124 @@ app.post('/api/admin/promote', adminAuth, async (req, res) => {
     await store.set('users', id, user);
     res.json({ ok: true, admin: isAdmin(user) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
+});
+
+/* =========================================
+   INTEGRAÇÃO ZPIX - CARTEIRA REAL E DEPÓSITO
+   ========================================= */
+
+async function zpixRequest(endpoint, body) {
+  const payload = new URLSearchParams(body).toString();
+  const res = await fetch('https://zpix.app' + endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+      'Accept': 'application/json'
+    },
+    body: payload
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Erro na ZPIX');
+  return data;
+}
+
+app.get('/api/wallet', auth, async (req, res) => {
+  try {
+    if (!req.user.wallet) {
+      req.user.wallet = { saldo: 0, transactions: [] };
+      await store.set('users', req.user.id, req.user);
+    }
+    res.json({ wallet: req.user.wallet });
+  } catch (e) {
+    res.status(500).json({ erro: 'Erro ao buscar carteira' });
+  }
+});
+
+app.post('/api/deposit', auth, async (req, res) => {
+  try {
+    const valor = Number(req.body.valor);
+    
+    if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 20,00' });
+    if (valor > 5000) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
+
+    const txid = crypto.randomBytes(16).toString('hex');
+
+    const zpixData = await zpixRequest('/v3/pix/qrcode', {
+      client_id: process.env.ZPIX_CLIENT_ID,
+      client_secret: process.env.ZPIX_CLIENT_SECRET,
+      amount: valor.toFixed(2),
+      external_id: txid,
+      description: 'Deposito Cryptotex'
+    });
+
+    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
+    
+    req.user.wallet.transactions.unshift({
+      id: txid,
+      tipo: 'deposito',
+      valor: valor,
+      status: 'pendente',
+      data: Date.now(),
+      qrcode: zpixData.qrcode || zpixData.qr_code || zpixData.pix_code || '',
+      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
+    });
+
+    await store.set('users', req.user.id, req.user);
+
+    res.json({
+      sucesso: true,
+      txid: txid,
+      qrcode: zpixData.qrcode || '',
+      copiaecola: zpixData.copia_e_cola || zpixData.pix_copia_e_cola || ''
+    });
+
+  } catch (e) {
+    console.error('Erro no depósito ZPIX:', e.message);
+    res.status(500).json({ erro: 'Não foi possível gerar o Pix. Tente novamente.' });
+  }
+});
+
+app.post('/api/withdraw', auth, async (req, res) => {
+  try {
+    const valor = Number(req.body.valor);
+    const cpf = String(req.body.cpf || '').replace(/\D/g, '');
+    const chave = String(req.body.chave || '').replace(/\D/g, '');
+
+    if (isNaN(valor) || valor < 20) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 20,00' });
+    if (cpf.length !== 11) return res.status(400).json({ erro: 'CPF inválido' });
+    if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
+
+    if (!req.user.wallet) req.user.wallet = { saldo: 0, transactions: [] };
+    if (valor > req.user.wallet.saldo) return res.status(400).json({ erro: 'Saldo insuficiente' });
+
+    const txid = crypto.randomBytes(16).toString('hex');
+
+    const zpixData = await zpixRequest('/v3/pix/withdraw', {
+      client_id: process.env.ZPIX_CLIENT_ID,
+      client_secret: process.env.ZPIX_CLIENT_SECRET,
+      amount: valor.toFixed(2),
+      external_id: txid,
+      pix_key: chave,
+      description: 'Saque Cryptotex'
+    });
+
+    req.user.wallet.saldo -= valor;
+    req.user.wallet.transactions.unshift({
+      id: txid,
+      tipo: 'saque',
+      valor: valor,
+      status: 'pendente',
+      data: Date.now()
+    });
+
+    await store.set('users', req.user.id, req.user);
+
+    res.json({ sucesso: true, txid: txid });
+
+  } catch (e) {
+    console.error('Erro no saque ZPIX:', e.message);
+    res.status(500).json({ erro: 'Não foi possível processar o saque. Tente novamente.' });
+  }
 });
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));
