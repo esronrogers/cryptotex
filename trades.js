@@ -14,13 +14,18 @@ let exchangeInfoCache = { at: 0, symbols: new Set() };
 let processing = false;
 
 async function binance(path) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 7000);
-  try {
-    const r = await fetch(API + path, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
-    if (!r.ok) throw new Error('Binance indisponível (HTTP ' + r.status + ')');
-    return await r.json();
-  } finally { clearTimeout(timer); }
+  let lastError;
+  for (const host of [API, 'https://data-api.binance.vision']) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 7000);
+    try {
+      const r = await fetch(host + path, { headers: { Accept: 'application/json' }, signal: ctrl.signal, cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { lastError = e; }
+    finally { clearTimeout(timer); }
+  }
+  throw new Error('Binance indisponível: ' + (lastError && lastError.message || 'sem resposta'));
 }
 async function allowedSymbol(asset) {
   if (now() - exchangeInfoCache.at > 10 * 60 * 1000) {
