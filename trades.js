@@ -2,7 +2,6 @@
 // A carteira e as operações ficam no MESMO documento transacional usado pelo ZPIX.
 const crypto = require('crypto');
 const API = 'https://api.binance.com';
-const PAYOUT = 85;
 const MIN_AMOUNT = 1;
 const MAX_AMOUNT = 5000;
 const DURATIONS = new Set([60, 300, 900]);
