@@ -243,15 +243,8 @@ img.ic.sv{background:#fff}
 
 #up{background:linear-gradient(180deg,#3df07a,#0ea43f);box-shadow:0 0 18px rgba(31,209,90,.4),inset 0 1px 0 rgba(255,255,255,.35)}
 #dn{background:linear-gradient(180deg,#ff5b5b,#cc1414);box-shadow:0 0 18px rgba(255,59,59,.4),inset 0 1px 0 rgba(255,255,255,.35)}
-
-.live-demo-btn{position:absolute;left:10px;bottom:10px;z-index:5;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#050505;border:2px solid var(--gold);color:var(--gold2);font-size:12px;font-weight:900;letter-spacing:.04em;box-shadow:0 0 12px rgba(246,195,67,.24)}
-.live-demo-btn:disabled{opacity:.45;cursor:not-allowed}
-.live-demo-note{position:absolute;left:62px;right:10px;bottom:12px;z-index:5;padding:8px 10px;border:1px solid rgba(246,195,67,.65);border-radius:9px;background:rgba(5,5,5,.94);color:#ffe8a0;font-size:12px;text-align:left;pointer-events:none}
-.live-demo-note b{display:block;color:var(--gold);font-size:11px;letter-spacing:.08em}
-.live-demo-note.flash{animation:liveDemoFlash .55s ease-in-out 3}
-@keyframes liveDemoFlash{50%{box-shadow:0 0 18px rgba(246,195,67,.8);border-color:#fff0a0}}
 </style>
-<div id="main hidden>
+<div id="main" hidden>
 <header>
   <button class="ib" id="hL" aria-label="Abrir menu"></button>
   <div class="hl" id="hT"></div>
@@ -266,7 +259,7 @@ img.ic.sv{background:#fff}
   </div>
   <div class="assets" id="chips"><div class="m" style="padding:14px 6px;font-size:15px">Conectando ao mercado…</div></div>
 
-  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div><button id="liveDemoBtn" class="live-demo-btn" hidden type="button" aria-label="LIVE — demonstração visual">LIVE</button><div id="liveDemoNote" class="live-demo-note" hidden role="status"><b>SIMULAÇÃO VISUAL · NÃO ALTERA A OPERAÇÃO</b><span id="liveDemoText">Cenário ilustrativo de reversão.</span></div></div>
+  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
   <div class="tfs" id="tfs"></div>
   <div class="card amt">
     <span>Valor</span>
@@ -775,34 +768,6 @@ $('#res').addEventListener('click',()=>$('#res').hidden=true);
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.asset,.act'))snd('c')},true);
 let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color=r==='w'?'var(--up)':r==='l'?'var(--dn)':'var(--ink)';t.className='show';clearTimeout(tt);tt=setTimeout(()=>t.className='',2400)}
 
-
-/* ======== LIVE: demonstração visual exclusiva para admin ======== */
-let liveDemoUntil=0;
-function updateLiveDemo(){
-  const btn=$('#liveDemoBtn'),note=$('#liveDemoNote');
-  if(!btn||!note)return;
-  const allowed=!!(S.user&&S.user.admin),active=Array.isArray(open)&&open.length>0;
-  btn.hidden=!(allowed&&view==='home'&&active);
-  if(!allowed||!active){note.hidden=true;liveDemoUntil=0;return}
-  const now=Date.now(),tradeNow=open.slice().sort((a,b)=>a.end-b.end)[0],left=Math.max(0,Math.ceil((tradeNow.end-now)/1000));
-  btn.disabled=left>10||left<8;
-  btn.title=btn.disabled?'Disponível somente entre 10 e 8 segundos finais':'Exibir demonstração visual';
-  if(liveDemoUntil>now){
-    note.hidden=false;
-    $('#liveDemoText').textContent='Efeito ilustrativo: o cenário visual mostra uma possível reversão. Resultado real, direção, saldo e liquidação permanecem inalterados.';
-    note.classList.add('flash');
-  }else{
-    note.hidden=true;note.classList.remove('flash');
-  }
-}
-$('#liveDemoBtn').addEventListener('click',()=>{
-  if(!(S.user&&S.user.admin))return;
-  const now=Date.now(),candidate=open.filter(o=>o.end-now>=8000&&o.end-now<=10000).sort((a,b)=>a.end-b.end)[0];
-  if(!candidate)return toast('O LIVE fica disponível apenas entre 10 e 8 segundos finais.');
-  liveDemoUntil=now+3500;
-  updateLiveDemo();
-});
-
 /* ======== operar ======== */
 let tradeSyncBusy=false,tradeSyncAt=0;
 async function syncTrades(force){
@@ -1245,7 +1210,7 @@ async function bootMarket(){
   };
   await pollPrices();
   setInterval(pollPrices,5000);
-  setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live();updateLiveDemo()},1000);
+  setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
 }
