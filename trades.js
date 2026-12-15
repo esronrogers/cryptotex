@@ -44,6 +44,31 @@ async function ticker(symbol) {
   if (!Number.isFinite(p) || p <= 0) throw new Error('Cotação inválida recebida da Binance.');
   return p;
 }
+
+// Replica no servidor a regra original do aplicativo (candles de 1 minuto).
+async function payoutQuote(asset) {
+  const symbol = await allowedSymbol(asset);
+  const rows = await binance('/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=1m&limit=200');
+  if (!Array.isArray(rows) || rows.length < 17) throw new Error('Histórico insuficiente para calcular a volatilidade.');
+  const candles = rows.map(x => ({ c: Number(x[4]) }));
+  if (candles.some(x => !Number.isFinite(x.c) || x.c <= 0)) throw new Error('Histórico inválido recebido da Binance.');
+  const price = await ticker(symbol);
+  const returns = [];
+  for (let i = Math.max(1, candles.length - 90); i < candles.length; i++) {
+    const value = Math.log(candles[i].c / candles[i - 1].c);
+    if (Number.isFinite(value)) returns.push(value);
+  }
+  if (returns.length < 10) throw new Error('Histórico insuficiente para calcular a volatilidade.');
+  const mean = returns.reduce((sum, value) => sum + value, 0) / returns.length;
+  const variance = returns.reduce((sum, value) => sum + (value - mean) ** 2, 0) / returns.length;
+  const volatility = Math.max(Math.sqrt(variance) / Math.sqrt(60), 0.00002);
+  const length = candles.length;
+  const z5 = Math.abs(Math.log(price / candles[length - 6].c)) / (volatility * Math.sqrt(300));
+  const z15 = Math.abs(Math.log(price / candles[length - 16].c)) / (volatility * Math.sqrt(900));
+  const z = Math.max(z5, z15);
+  const payout = z >= 3.6 ? 25 : z >= 2.6 ? 28 : 85;
+  return { symbol, price, payout, quoteAt: now() };
+}
 async function expiryClose(symbol, expiresAt) {
   // A expiração é alinhada ao segundo; usamos o fechamento do candle Binance de 1 segundo.
   const start = Math.floor(expiresAt / 1000) * 1000;
@@ -73,6 +98,18 @@ function register(app, { store, auth }) {
     return { committed: r.committed, wallet: r.value, result };
   };
 
+  app.get('/api/trades/quote', auth, async (req, res) => {
+    try {
+      const asset = String(req.query.asset || '').toUpperCase();
+      const quote = await payoutQuote(asset);
+      res.set('Cache-Control', 'no-store').json({ asset, ...quote });
+    } catch (e) {
+      const msg = String(e.message || '');
+      const client = /ativo não possui|Histórico|inválido/.test(msg);
+      res.status(client ? 400 : 503).json({ erro: client ? msg : 'Não foi possível calcular o retorno com a Binance. Tente novamente.' });
+    }
+  });
+
   app.get('/api/trades', auth, async (req, res) => {
     try {
       if (store.kind !== 'firebase') return res.status(503).json({ erro: 'Operações indisponíveis: armazenamento transacional Firebase obrigatório.' });
@@ -97,13 +134,22 @@ function register(app, { store, auth }) {
       if (!Number.isFinite(amount) || amount < MIN_AMOUNT || amount > MAX_AMOUNT) return res.status(400).json({ erro: 'Valor da operação inválido.' });
       if (!DURATIONS.has(duration)) return res.status(400).json({ erro: 'Tempo de operação inválido.' });
 
-      const symbol = await allowedSymbol(asset);
-      const entryPrice = await ticker(symbol);
+      const quotedPayout = Number(req.body.quotedPayout);
+      const quoteAt = Number(req.body.quoteAt);
+      if (![25, 28, 85].includes(quotedPayout) || !Number.isFinite(quoteAt) || now() - quoteAt < 0 || now() - quoteAt > 10000) {
+        return res.status(409).json({ erro: 'A cotação do retorno expirou. Confira o percentual atualizado antes de operar.', refreshQuote: true });
+      }
+      const quote = await payoutQuote(asset);
+      if (quote.payout !== quotedPayout) {
+        return res.status(200).json({ changed: true, asset, payout: quote.payout, quoteAt: quote.quoteAt, price: quote.price });
+      }
+      const symbol = quote.symbol;
+      const entryPrice = quote.price;
       const createdAt = now();
       const expiresAt = Math.ceil((createdAt + duration * 1000) / 1000) * 1000;
       const operation = {
         id: id(), asset, symbol, direction, amount, entryPrice,
-        createdAt, expiresAt, payout: PAYOUT, status: 'open'
+        createdAt, expiresAt, payout: quote.payout, status: 'open'
       };
       const r = await withWallet(req.user.id, (w) => {
         if (w.saldo < amount) return { abort: true, result: 'insufficient' };
