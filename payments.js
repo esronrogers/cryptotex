@@ -92,7 +92,7 @@ async function zpixRequest(endpoint, fields, { timeoutMs = 20000 } = {}) {
 
 // A ZPIX às vezes devolve os dados na raiz e às vezes dentro de "data" / "qrCodeResponse".
 function pick(obj, ...names) {
-  const layers = [obj, obj && obj.data, obj && obj.qrCodeResponse, obj && obj.payload].filter((x) => x && typeof x === 'object');
+  const layers = [obj, obj && obj.data, obj && obj.qrCodeResponse, obj && obj.withdrawal, obj && obj.payload].filter((x) => x && typeof x === 'object');
   for (const name of names) for (const l of layers) if (l[name] !== undefined && l[name] !== null && l[name] !== '') return l[name];
   return undefined;
 }
@@ -240,12 +240,13 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
       await getWallet(req.user); // garante a carteira migrada antes de criar a transação
 
+      const urlnoty = baseOf(req) + '/api/webhook/pix';
       const zp = await zpixRequest('/v3/pix/qrcode', {
         nome: req.user.name,
         cpf: onlyDigits(req.user.cpf),
         valor: valor.toFixed(2),
         descricao: 'Deposito Cryptotex',
-        urlnoty: baseOf(req) + '/api/webhook/pix',
+        urlnoty,
       });
 
       const zpixId = String(pick(zp, 'transactionId', 'transaction_id', 'id') || '');
@@ -264,7 +265,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       });
       await indexTx(zpixId, req.user.id, txid);
       if (externalId) await indexTx(externalId, req.user.id, txid);
-      console.log('[zpix] QR Code criado', { userId: req.user.id, txid, zpixId, valor });
+      console.log('[zpix] QR Code criado', { userId: req.user.id, txid, zpixId, valor, urlnoty });
 
       res.json({ sucesso: true, txid, qrcode: img, copiaecola: copia });
     } catch (e) {
