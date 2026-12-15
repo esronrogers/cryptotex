@@ -1218,12 +1218,14 @@ async function makeCard(h,phrase){
   chip(c1,c1w,up?'#1fd15a':'#ff3b3b',up?'rgba(31,209,90,.5)':'rgba(255,59,59,.5)');if(c2)chip(c2,c2w,'#ffdf7a','#3a3020');
   x.textAlign='center';
   // lucro
-  x.font='700 26px '+F;x.fillStyle='#cfc8b8';spaced(x,'LUCRO',W/2,442,14);
-  const big='+'+brl(h.pnl).replace(/\s/g,' ');let fs=152;x.font='900 '+fs+'px '+F;while(x.measureText(big).width>960&&fs>80){fs-=6;x.font='900 '+fs+'px '+F}
+  x.font='700 26px '+F;x.fillStyle='#cfc8b8';spaced(x,'VOCÊ RECEBEU',W/2,442,10);
+  const big=brl(h.amt+h.pnl).replace(/\s/g,' ');let fs=152;x.font='900 '+fs+'px '+F;while(x.measureText(big).width>960&&fs>80){fs-=6;x.font='900 '+fs+'px '+F}
   x.save();x.shadowColor='rgba(31,209,90,.55)';x.shadowBlur=56;x.fillStyle='#2bea6b';x.fillText(big,W/2,590);x.restore();
   const pay=h.pay||Math.round(h.pnl/h.amt*100);
-  x.font='400 32px '+F;const s1='Retorno de ',s2=pay+'%',s3=' sobre '+brl(h.amt);const w1=x.measureText(s1).width;x.font='700 32px '+F;const w2=x.measureText(s2).width;x.font='400 32px '+F;const w3=x.measureText(s3).width;
-  let sx=(W-w1-w2-w3)/2;x.textAlign='left';x.fillStyle='#e9dfc6';x.fillText(s1,sx,650);x.font='700 32px '+F;x.fillStyle='#ffd75a';x.fillText(s2,sx+w1,650);x.font='400 32px '+F;x.fillStyle='#e9dfc6';x.fillText(s3,sx+w1+w2,650);x.textAlign='center';
+  const segs=[['Investiu '+brl(h.amt)+' · lucro de ','400','#e9dfc6'],['+'+brl(h.pnl)+' ('+pay+'%)','700','#ffd75a']];
+  const sw=segs.map(([t,w])=>{x.font=w+' 32px '+F;return x.measureText(t).width});let sx=(W-sw.reduce((a,b)=>a+b,0))/2;x.textAlign='left';
+  segs.forEach(([t,w,c],i)=>{x.font=w+' 32px '+F;x.fillStyle=c;x.fillText(t,sx,650);sx+=sw[i]});
+  x.textAlign='center';
   // mini gráfico com entrada e saída
   const X0=68,X1=1012,Y0=700,Y1=940,te=h.te||h.t,st=h.st||te-60000,A=BYS[h.a];
   let cs=A&&A.m?A.m.filter(c=>c.t<te).slice(-22):[];if(cs.length&&te-cs[cs.length-1].t>2*M)cs=[];
