@@ -182,11 +182,11 @@ header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;paddi
 html,body{touch-action:pan-y;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 button,a,input,select,label{touch-action:manipulation}
 #tv,#tv *{touch-action:none}
-.cbtns{position:absolute;top:6px;right:8px;z-index:4;display:flex;gap:6px}
+.cbtns{position:absolute;bottom:34px;left:8px;z-index:4;display:flex;gap:6px}
 .cbtns button{width:34px;height:34px;border-radius:9px;background:rgba(20,17,10,.85);border:1px solid #3a2f1a;color:var(--gold2);font-size:17px;display:grid;place-items:center}
 .cbtns button[hidden]{display:none}
 .chart.full{position:fixed!important;inset:0;z-index:60;border-radius:0;margin:0;padding:calc(6px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom));display:flex}
-.chart.full .cbtns{top:calc(8px + env(safe-area-inset-top))}
+.chart.full .cbtns{bottom:calc(40px + env(safe-area-inset-bottom))}
 body.chart-full{overflow:hidden}
 .asset.hot::after{content:attr(data-pay);position:absolute;top:-6px;right:-2px;background:linear-gradient(180deg,#ff9a1f,#e05a00);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px;box-shadow:0 0 8px rgba(255,120,0,.6)}
 #rtBox.hot #rtPct{color:#ff9a1f;font-weight:700}
@@ -220,9 +220,10 @@ img.ic.sv{background:#fff}
 .ic.lt{box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.3)}
 .chart{padding:4px 2px 2px;border-color:#2b2416;background:#070605}
 #tv{flex:1;width:100%;min-height:0}
-.cvlab{position:absolute;top:6px;left:10px;z-index:3;font-size:13px;font-weight:700;color:rgba(255,255,255,.6);pointer-events:none;text-shadow:0 1px 3px #000;line-height:1.35}
+.cvlab{position:absolute;top:6px;left:8px;z-index:3;font-size:13px;font-weight:700;color:rgba(255,255,255,.65);pointer-events:none;line-height:1.3;background:rgba(7,6,5,.78);border:1px solid rgba(246,195,67,.18);border-radius:8px;padding:4px 8px}
 .cvlab b{display:block;color:#ff9a1f}
-.cvlab i{font-style:normal;color:#1fd15a}
+.cvlab i{font-style:normal;color:#1fd15a}.cvlab i.d{color:#ff3b3b}
+.xline{position:absolute;top:4px;bottom:30px;width:0;border-left:2px dashed rgba(246,195,67,.75);z-index:2;pointer-events:none}.xline span{position:absolute;top:56px;right:4px;background:#f6c343;color:#211500;font-size:11px;font-weight:800;border-radius:6px;padding:1px 5px;white-space:nowrap}.xline[hidden]{display:none}
 #v-home{height:calc(100dvh - 62px - 84px - env(safe-area-inset-bottom));min-height:560px;display:flex;flex-direction:column;gap:7px;padding-top:2px;padding-bottom:8px}
 #v-home .chart{flex:1 1 auto;min-height:120px;display:flex;position:relative;overflow:hidden}
 #v-home>*{flex:none}#v-home>.chart{flex:1 1 auto}
@@ -259,7 +260,7 @@ img.ic.sv{background:#fff}
   </div>
   <div class="assets" id="chips"><div class="m" style="padding:14px 6px;font-size:15px">Conectando ao mercado…</div></div>
 
-  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
+  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div id="xLines" style="position:absolute;inset:0;pointer-events:none;z-index:2"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
   <div class="tfs" id="tfs"></div>
   <div class="card amt">
     <span>Valor</span>
@@ -720,7 +721,7 @@ $('#quick').innerHTML=[10,50,100,500].map(v=>`<button data-q="${v}">+${v}</butto
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;setAmt(q==='max'?Math.max(1,Math.floor(S.bal)):q==='clr'?10:getAmt()+(+q))});
 function renderChips(){$('#chips').innerHTML=A.map((a,i)=>`<button class="asset" data-a="${i}" aria-pressed="${a===cur}">${icon(a)}<b>${a.k}</b><small class="num"></small></button>`).join('')+'<button class="asset all" data-go="mkt"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="#ffdf7a" stroke-width="2.4" stroke-linecap="round"/></svg>Ver todas</button>';}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)pick(A[+b.dataset.a])});
-function pick(a){const ch=cur!==a;cur=a;lastCur=null;$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
+function pick(a){const ch=cur!==a;cur=a;lastCur=null;if(ch)tradeStream();$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
 let lastPay=85,lastCur=null;
 function showPay(){
   if(!cur)return;const p=cur.pay,el=$('#rtPct');if(!el)return;
@@ -1033,6 +1034,7 @@ function supportSheet(){sheet('Suporte',`<div class="faq">
 <details><summary>Por que o retorno às vezes cai?</summary><p>Quando uma moeda está subindo ou caindo muito rápido, acertar a direção fica mais fácil, então o retorno cai para 28% ou até 25% (aparece o ⚡ laranja). Quando ela volta a oscilar normal, o retorno volta para 85%. O retorno que vale é o do momento em que você entrou.</p></details>
 <details><summary>O dinheiro é real?</summary><p>Não. A Cryptotex é um simulador: o saldo é fictício, não há cobrança nem saque, e os preços são as cotações ao vivo do mercado (Binance), convertidas para real.</p></details>
 
+<details><summary>De onde vêm os gráficos?</summary><p>Os gráficos usam a biblioteca Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:var(--gold2)">TradingView</a>, com as velas e os preços ao vivo da Binance.</p></details>
 <details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). É um bom treino de disciplina e de gestão de banca.</p></details>
 </div>`+contactHtml())}
 function termsSheet(){sheet('Termos e Condições',`<p>A Cryptotex é um <b>simulador de trader</b> para diversão e treino. Todo o saldo é fictício: não há depósito real, cobrança, saque ou prêmio em dinheiro.</p><p>Os preços exibidos vêm do mercado ao vivo apenas como referência e não são recomendação de investimento.</p><p>Guardamos seu nome, e-mail e progresso no jogo apenas para o login e o Ranking. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p>`)}
@@ -1089,22 +1091,22 @@ $('#mAdmin').addEventListener('click',()=>go('admin'));
 
 
 /* ======== gráfico ======== */
-let chart=null,candle=null,vol=null;
+let chart=null,candle=null;
 function mkChart(){
   if(chart||!window.LightweightCharts)return;
   const el=$('#tv');if(!el)return;
-  chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'#070605'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed'},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)'},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,secondsVisible:false,rightOffset:4,minBarSpacing:2},crosshair:{mode:1},
+  chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{color:'#070605'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed',attributionLogo:false},localization:{locale:'pt-BR',priceFormatter:v=>v.toLocaleString('pt-BR',{minimumFractionDigits:cur?cur.d:2,maximumFractionDigits:cur?cur.d:2})},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)'},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,secondsVisible:false,rightOffset:4,minBarSpacing:2},crosshair:{mode:1},
     handleScale:{pinch:true,mouseWheel:true,axisPressedMouseMove:true,axisDoubleClickReset:true},
     handleScroll:{horzTouchDrag:true,vertTouchDrag:false,pressedMouseMove:true,mouseWheel:true},kineticScroll:{touch:true,mouse:false}});
   candle=chart.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',borderVisible:false});
-  vol=chart.addHistogramSeries({priceFormat:{type:'volume'},priceScaleId:'vol',lastValueVisible:false,priceLineVisible:false});
-  chart.priceScale('vol').applyOptions({scaleMargins:{top:.85,bottom:0}});
+  chart.priceScale('right').applyOptions({scaleMargins:{top:.12,bottom:.08}});
+  chart.timeScale().subscribeVisibleLogicalRangeChange(()=>drawExpiry());
   // Mostra o botão "voltar para agora" quando a pessoa arrasta/zoom para longe do preço atual
   try{new ResizeObserver(()=>{if(pendingReset)resetView()}).observe(el)}catch(e){}
   chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||!lastRows)return;const away=r.to<lastRows-1.5;const b=$('#cNow');if(b)b.hidden=!away});
 }
 let fitKey='',lastRows=0,entryLines=[],dataKey='',dataLastT=0;
-const SHOW_BARS=60;
+const SHOW_BARS=36;
 function resetView(){
   if(!chart||!lastRows)return;
   const w=($('#tv')||{}).clientWidth||0;
@@ -1125,26 +1127,37 @@ function drawEntries(){
       title:(up?'▲ ':'▼ ')+brl(o.amt)+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}));
   });
 }
-function draw(){
+function draw(light){
   if(!ready||!cur)return;
   mkChart();if(!chart||!candle)return;
   const K=tf,MN=200,rows=agg(cur,K,MN);if(!rows.length)return;
-  const CB=c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c}),VB=c=>({time:c.t/1000,value:0,color:c.c>=c.o?'rgba(31,209,90,.35)':'rgba(255,59,59,.35)'});
+  const CB=c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c});
   const dk=cur.k+'|'+tf,L=rows.length,tl=rows[L-1].t,prev=dataLastT;let quick=false;
   if(dk===dataKey&&tl>=prev&&tl-prev<=K*M){
     try{
-      if(tl>prev&&L>1&&rows[L-2].t===prev){candle.update(CB(rows[L-2]));vol.update(VB(rows[L-2]))}
-      candle.update(CB(rows[L-1]));vol.update(VB(rows[L-1]));quick=true;
+      if(tl>prev&&L>1&&rows[L-2].t===prev)candle.update(CB(rows[L-2]));
+      candle.update(CB(rows[L-1]));quick=true;
     }catch(e){quick=false}
   }
-  if(!quick){candle.setData(rows.map(CB));vol.setData(rows.map(VB));lastRows=L}
+  if(!quick){if(dk!==dataKey)candle.applyOptions({priceFormat:{type:'price',precision:cur.d,minMove:1/10**cur.d}});candle.setData(rows.map(CB));lastRows=L}
   else if(tl>prev)lastRows++;
   dataKey=dk;dataLastT=tl;
   const last=cur.m[cur.m.length-1],up=last.c>=last.o;
-  const lab=$('#cvLab');if(lab)lab.innerHTML=`${cur.k} · <b>${fp(cur,cur.p)}</b> · <i>${pct(ch24(cur))}</i>`;
+  const lab=$('#cvLab'),c24=ch24(cur);if(lab)lab.innerHTML=`${cur.k} · <i class="${c24<0?'d':''}">${pct(c24)}</i><b>${fp(cur,cur.p)}</b>`;
+  if(light)return;
   // Só reposiciona o gráfico quando troca a moeda ou o tempo — assim o zoom da pessoa não é desfeito a cada segundo
   const key=cur.k+'|'+tf;if(key!==fitKey){fitKey=key;resetView();requestAnimationFrame(()=>setTimeout(resetView,60))}
-  drawEntries();
+  drawEntries();drawExpiry();
+}
+// Linha vertical dourada marcando onde cada operação aberta nesta moeda termina, com o tempo correndo
+function drawExpiry(){
+  const box=$('#xLines');if(!box)return;
+  if(!chart||!cur||!lastRows){box.innerHTML='';return}
+  const t=Date.now(),K=tf*M,last=cur.m.length?Math.floor(cur.m[cur.m.length-1].t/K)*K:0,ts=chart.timeScale();
+  box.innerHTML=open.filter(o=>o.a===cur&&o.end>t).map(o=>{
+    const x0=ts.logicalToCoordinate(lastRows-1);if(x0==null)return'';const x=x0+((o.end-last)/K-.5)*ts.options().barSpacing;if(!(x>0))return'';
+    const s=Math.max(0,Math.ceil((o.end-t)/1000));
+    return `<div class="xline" style="left:${x.toFixed(1)}px"><span>⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`}).join('');
 }
 $('#cNow').addEventListener('click',()=>{resetView();vib(10)});
 $('#cFull').addEventListener('click',()=>{
@@ -1157,6 +1170,27 @@ $('#cFull').addEventListener('click',()=>{
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest||!e.target.closest('#tv'))e.preventDefault()},{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.closest&&e.target.closest('#tv')))e.preventDefault()},{passive:false});
 
+/* ======== tempo real da moeda escolhida ======== */
+let tws=null,twsSym='',twsTimer=0,twsDraw=0;
+function tradeStream(){
+  if(!cur)return;const sym=cur.k.toLowerCase()+'usdt';if(sym===twsSym&&tws&&tws.readyState<2)return;
+  try{if(tws){tws.onclose=null;tws.close()}}catch(e){}
+  twsSym=sym;clearTimeout(twsTimer);
+  try{
+    tws=new WebSocket('wss://stream.binance.com:9443/ws/'+sym+'@aggTrade');
+    tws.onmessage=ev=>{try{
+      const d=JSON.parse(ev.data),a=BYS[String(d.s||'').replace('USDT','')];if(!a||a!==cur)return;
+      const p=+d.p,ts=+d.T||Date.now();if(!(p>0))return;
+      const bar=Math.floor(ts/M)*M,last=a.m[a.m.length-1];
+      if(last&&last.t===bar){last.c=p;if(p>last.h)last.h=p;if(p<last.l)last.l=p}
+      else if(!last||bar>last.t){a.m.push({t:bar,o:last?last.c:p,h:p,l:p,c:p,v:0});if(a.m.length>1440)a.m.shift()}
+      else return;
+      a.p=p;a.d=dec(p);
+      if(!twsDraw)twsDraw=setTimeout(()=>{twsDraw=0;if(view==='home'&&ready&&a===cur)draw(true)},200);
+    }catch(e){}};
+    tws.onclose=()=>{if(twsSym===sym)twsTimer=setTimeout(()=>{twsSym='';tradeStream()},3000)};
+  }catch(e){}
+}
 /* ======== boot ======== */
 async function bootMarket(){
   // Só mostra ativos com par Spot/USDT ativo na Binance. Não cria candles ou preços fictícios.
@@ -1199,6 +1233,7 @@ async function bootMarket(){
     a.pu=p;a.o24=Number(d.openPrice||d.o)||a.o24||p;a.p=p;a.d=dec(p);a.v=estV(a);a.pay=payOf(a);
     LIVE=true;
   };
+  tradeStream();
   const symbols=A.map(a=>a.k+'USDT');
   let ws=null,wsReady=false;
   try{
