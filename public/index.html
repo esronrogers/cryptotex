@@ -258,6 +258,7 @@ img.ic.sv{background:#fff}
     <button class="gbtn dep" data-go="dep">+ Depositar</button>
   </div>
   <div class="assets" id="chips"><div class="m" style="padding:14px 6px;font-size:15px">Conectando ao mercado…</div></div>
+  <div class="live-admin-wrap" id="liveAdminWrap" hidden><button class="live-admin-btn" id="liveAdminBtn" type="button"><span class="live-dot"></span> LIVE <small>ADMIN</small></button></div>
   <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
   <div class="tfs" id="tfs"></div>
   <div class="card amt">
@@ -276,6 +277,7 @@ img.ic.sv{background:#fff}
 </section>
 
 <style>
+.live-admin-wrap{display:flex;justify-content:flex-end;margin:7px 0 9px}.live-admin-btn{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid #9c7a22;border-radius:999px;background:linear-gradient(180deg,#211906,#0d0a04);color:#ffdf7a;font:800 13px "Roboto Condensed",sans-serif;letter-spacing:.7px}.live-admin-btn small{font-size:10px;color:#c6b27b}.live-dot{width:7px;height:7px;border-radius:50%;background:#27df75;box-shadow:0 0 8px #27df75;display:inline-block}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1 0 auto;padding:6px 12px;border-radius:9px;background:linear-gradient(180deg,#17140c,#0c0a06);border:1px solid #33291a;font-size:17px;min-height:40px}
 .tabs button[aria-pressed=true]{border:2px solid var(--gold);color:var(--gold2);font-weight:700}
@@ -829,6 +831,7 @@ function ui(){
   $$('.ocount').forEach(e=>e.textContent=open.length?'('+open.length+')':'');$('#badge').textContent=open.length||'';
   updateVerify();
   $('#mAdmin').hidden=!isAdminUser();
+  $('#liveAdminWrap').hidden=!(apiMode&&S.token&&isAdminUser());
   if(view==='ops'&&ok==='open')renderOps();
 }
 const opItem=h=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div class="it"><span class="ci ${c}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${h.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Operação ${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'}</b><small class="num">${dt(h.t)} · ${fp(a,+h.en)} → ${fp(a,+h.ex)}</small></div><span class="v num ${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(h.pnl):h.r==='l'?'-'+brl(h.amt):'R$ 0,00'}</span></div>`};
@@ -1076,6 +1079,51 @@ async function loadPays(){
 $('#aSearch').addEventListener('input',renderAdmin);
 $('#aAdd').addEventListener('click',async()=>{const e=$('#aEmail').value.trim();if(!e)return toast('Digite um e-mail');try{await api('/api/admin/promote',{email:e,admin:true});$('#aEmail').value='';toast('Agora é administrador ✓');loadAdmin()}catch(err){toast(err.message)}});
 $('#mAdmin').addEventListener('click',()=>go('admin'));
+
+/* LIVE administrativo: monitoramento e contagem demonstrativa, sem interferir em operações reais. */
+let liveAdminTimer=null,liveAdminTick=10;
+async function openAdminLive(){
+  if(!apiMode||!S.token||!isAdminUser())return toast('Recurso exclusivo para administradores');
+  try{await api('/api/admin/overview')}catch(e){return toast('Acesso administrativo não confirmado')}
+  const options=A.map(a=>'<option value="'+esc(a.k)+'"'+(cur===a?' selected':'')+'>'+esc(a.k)+'/USDT</option>').join('');
+  sheet('LIVE · Monitor administrativo',`
+    <div style="border:1px solid #4c3b16;border-radius:13px;padding:12px;background:#090804">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="color:#ffdf7a">MONITORAMENTO AO VIVO</b><span style="font-size:11px;color:#42e58a">● DADOS DE MERCADO</span></div>
+      <p style="font-size:12px!important;color:#b9b1a1!important;margin:5px 0 12px">Painel administrativo de observação e simulação. Não altera operações, preços ou saldos.</p>
+      <label for="liveAdminAsset" style="display:block;margin-bottom:5px;color:#cfc8b8">Criptomoeda</label>
+      <select id="liveAdminAsset" class="sin" style="margin-bottom:10px">${options}</select>
+      <div style="font-size:13px;color:#aaa">PREÇO ATUAL (BINANCE)</div>
+      <div id="liveAdminPrice" class="num" style="font-size:30px;font-weight:800;color:#fff">—</div>
+      <div id="liveAdminStatus" style="font-size:13px;color:#42e58a;margin:3px 0 12px">Aguardando atualização de mercado…</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;border-top:1px solid #33291a;padding-top:12px">
+        <div><div style="font-size:12px;color:#aaa">CONTAGEM DEMONSTRATIVA</div><div id="liveAdminCount" class="num" style="font-size:34px;font-weight:900;color:#ffdf7a">00:10</div></div>
+        <button id="liveAdminRestart" class="gbtn" style="padding:10px 14px">Reiniciar</button>
+      </div>
+      <div id="liveAdminAlert" style="font-size:14px;color:#cfc8b8;margin-top:8px">Acompanhando o ativo selecionado.</div>
+      <div style="font-size:11px;color:#8f887b;margin-top:10px">SIMULAÇÃO • Sem previsão garantida • Sem execução financeira</div>
+    </div>`);
+  const update=()=>{
+    const a=A.find(x=>x.k===$('#liveAdminAsset')?.value);
+    const price=$('#liveAdminPrice'),status=$('#liveAdminStatus');
+    if(!a||!price)return;
+    price.textContent=Number(a.p).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:8});
+    status.textContent=LIVE?'Conexão de mercado ativa':'Última cotação recebida; aguardando fluxo ao vivo';
+  };
+  const restart=()=>{liveAdminTick=10;const el=$('#liveAdminCount');if(el)el.textContent='00:10';const al=$('#liveAdminAlert');if(al)al.textContent='Contagem reiniciada. Acompanhe os dados reais.'};
+  $('#liveAdminAsset').addEventListener('change',update);
+  $('#liveAdminRestart').addEventListener('click',restart);
+  update();restart();
+  clearInterval(liveAdminTimer);
+  liveAdminTimer=setInterval(()=>{
+    if($('#sheet').hidden){clearInterval(liveAdminTimer);return}
+    liveAdminTick--;
+    if(liveAdminTick===5){const al=$('#liveAdminAlert');if(al)al.textContent='Faltam 5 segundos — ponto de observação da simulação.'}
+    if(liveAdminTick<=0){const al=$('#liveAdminAlert');if(al)al.textContent='Ciclo demonstrativo finalizado. Nenhuma operação foi executada.';liveAdminTick=10}
+    const el=$('#liveAdminCount');if(el)el.textContent='00:'+String(liveAdminTick).padStart(2,'0');
+    update();
+  },1000);
+}
+$('#liveAdminBtn').addEventListener('click',openAdminLive);
 
 /* ======== gráfico ======== */
 let chart=null,candle=null,vol=null;
