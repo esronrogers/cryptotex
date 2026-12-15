@@ -723,7 +723,7 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
 function pick(a){const ch=cur!==a;cur=a;lastCur=null;$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
 let lastPay=85,lastCur=null;
 function showPay(){
-  if(!cur)return;const p=(apiMode&&S.token)?85:cur.pay,el=$('#rtPct');if(!el)return;
+  if(!cur)return;const p=cur.pay,el=$('#rtPct');if(!el)return;
   el.textContent=(p<85?'⚡ ':'')+'retorno '+p+'%';$('#rtBox').classList.toggle('hot',p<85);
   $('#ret').textContent=brl(getAmt()*(1+p/100));
   if(lastCur===cur&&p!==lastPay&&view==='home')toast(p<85?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno 85%',p<85?'l':'w');
@@ -787,10 +787,11 @@ async function trade(dir){
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
   if(apiMode&&S.token){
     try{
-      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur});
+      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur,quotedPayout:cur.pay});
+      if(j.changed){toast('A volatilidade mudou: o retorno de '+j.asset+' agora é '+j.payout+'%. Confira e toque de novo.','w');return}
       S.bal=Number(j.saldo)||S.bal;
       await syncTrades(true);
-      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno 85%',dir>0?'w':'l');ui();draw();
+      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+((j.operation&&j.operation.payout)||cur.pay)+'%',dir>0?'w':'l');ui();draw();
     }catch(e){toast(e.message)}
     return;
   }

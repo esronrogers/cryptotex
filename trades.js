@@ -2,7 +2,7 @@
 // A carteira e as operações ficam no MESMO documento transacional usado pelo ZPIX.
 const crypto = require('crypto');
 const API = 'https://api.binance.com';
-const PAYOUT = 85;
+const PAYOUTS = [85, 28, 25];
 const MIN_AMOUNT = 1;
 const MAX_AMOUNT = 5000;
 const DURATIONS = new Set([60, 300, 900]);
@@ -43,6 +43,25 @@ async function ticker(symbol) {
   const p = Number(d.price);
   if (!Number.isFinite(p) || p <= 0) throw new Error('Cotação inválida recebida da Binance.');
   return p;
+}
+// Mesma regra de volatilidade do app (candles de 1 minuto da Binance):
+// movimento forte em 5 ou 15 min → retorno 28% ou 25%; normal → 85%.
+// Uma única chamada à Binance por operação (não pesa o servidor).
+async function volatilityPayout(symbol, price) {
+  const rows = await binance('/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=1m&limit=200');
+  const c = Array.isArray(rows) ? rows.map(x => Number(x[4])).filter(v => Number.isFinite(v) && v > 0) : [];
+  const L = c.length;
+  if (L < 17) return 85;
+  const r = [];
+  for (let i = Math.max(1, L - 90); i < L; i++) { const x = Math.log(c[i] / c[i - 1]); if (Number.isFinite(x)) r.push(x); }
+  if (r.length < 10) return 85;
+  const mu = r.reduce((s, x) => s + x, 0) / r.length;
+  const sd = Math.sqrt(r.reduce((s, x) => s + (x - mu) ** 2, 0) / r.length);
+  const v = Math.max(sd / Math.sqrt(60), 0.00002);
+  const z5 = Math.abs(Math.log(price / c[L - 6])) / (v * Math.sqrt(300));
+  const z15 = Math.abs(Math.log(price / c[L - 16])) / (v * Math.sqrt(900));
+  const z = Math.max(z5, z15);
+  return z >= 3.6 ? 25 : z >= 2.6 ? 28 : 85;
 }
 async function expiryClose(symbol, expiresAt) {
   // A expiração é alinhada ao segundo; usamos o fechamento do candle Binance de 1 segundo.
@@ -99,11 +118,17 @@ function register(app, { store, auth }) {
 
       const symbol = await allowedSymbol(asset);
       const entryPrice = await ticker(symbol);
+      const payout = await volatilityPayout(symbol, entryPrice);
+      const quotedPayout = Number(req.body.quotedPayout);
+      // Se o retorno mudou entre a tela e o servidor, não abre: avisa o novo valor para o jogador conferir.
+      if (PAYOUTS.includes(quotedPayout) && quotedPayout !== payout) {
+        return res.set('Cache-Control', 'no-store').json({ changed: true, asset, payout });
+      }
       const createdAt = now();
       const expiresAt = Math.ceil((createdAt + duration * 1000) / 1000) * 1000;
       const operation = {
         id: id(), asset, symbol, direction, amount, entryPrice,
-        createdAt, expiresAt, payout: PAYOUT, status: 'open'
+        createdAt, expiresAt, payout, status: 'open'
       };
       const r = await withWallet(req.user.id, (w) => {
         if (w.saldo < amount) return { abort: true, result: 'insufficient' };
