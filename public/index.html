@@ -363,12 +363,6 @@ img.ic.sv{background:#fff}
     <h2 style="justify-content:center;color:var(--gold);margin-bottom:8px">Promoções</h2>
     <p class="m" style="font-size:16px;margin:0">Nenhuma promoção disponível no momento.<br>Fique de olho — novidades chegando em breve! ✨</p>
   </div>
-  <div class="card box">
-    <h2>🏆 Ranking da Galera</h2>
-    <div class="tabs" id="rTabs" style="margin:6px 0 4px"><button data-k="w" aria-pressed="true">Acertos</button><button data-k="pnl" aria-pressed="false">Lucro</button><button data-k="rate" aria-pressed="false">Taxa</button></div>
-    <div id="rList"><p class="empty">Carregando ranking…</p></div>
-    <p class="m" style="font-size:13px;margin:6px 0 0">Taxa de acerto vale para quem tem 20 operações ou mais.</p>
-  </div>
 </section>
 
 <style>
@@ -514,7 +508,7 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
   <button data-v="mkt">💹&nbsp;Mercados</button>
   <button data-v="ops">📊&nbsp;Operações</button>
   <button data-v="wallet">👛&nbsp;Carteira</button>
-  <button data-v="promo">🏆&nbsp;Promoções e Ranking</button>
+  <button data-v="promo">🎁&nbsp;Promoções</button>
   <button data-v="hist">🕘&nbsp;Histórico</button>
   <button data-v="prof">👤&nbsp;Meu Perfil</button>
   <button id="dHelp">❓&nbsp;Como funciona</button>
@@ -599,9 +593,10 @@ function syncLater(){
   },2500);
 }
 const nick=()=>S.user?(S.user.nick||S.user.name.split(/\s+/)[0]):'Trader';
-async function loadRank(){if(!apiMode)return;try{const j=await api('/api/ranking');rows=j.rows||[];if(S.token&&!meId){try{meId=(await api('/api/me')).me}catch(e){}}renderRank()}catch(e){if(!rows.length)$('#rList').innerHTML='<p class="empty">Não consegui carregar o ranking agora.</p>'}}
-function rankOff(){$('#rList').innerHTML='<p class="empty">O ranking aparece quando o jogo está no ar.</p>'}
+async function loadRank(){if(!apiMode||!$('#rList'))return;try{const j=await api('/api/ranking');rows=j.rows||[];if(S.token&&!meId){try{meId=(await api('/api/me')).me}catch(e){}}renderRank()}catch(e){if(!rows.length)$('#rList').innerHTML='<p class="empty">Não consegui carregar o ranking agora.</p>'}}
+function rankOff(){if(!$('#rList'))return;$('#rList').innerHTML='<p class="empty">O ranking aparece quando o jogo está no ar.</p>'}
 function renderRank(){
+  if(!$('#rList'))return;
   const val=r=>rk==='w'?(+r.w||0):rk==='pnl'?(+r.pnl||0):((+r.w||0)/Math.max(1,(+r.w||0)+(+r.l||0)));
   let L=rows.filter(r=>r&&r.name);if(rk==='rate')L=L.filter(r=>(+r.n||0)>=20);L.sort((a,b)=>val(b)-val(a));
   if(!L.length){$('#rList').innerHTML='<p class="empty">'+(rk==='rate'?'Ninguém com 20 operações ainda.':'Ninguém no ranking ainda. Faça a primeira operação!')+'</p>';return}
@@ -909,7 +904,7 @@ $('#saqGo').addEventListener('click', async () => {
 
 /* ======== promoções (sem bônus; só ranking) ======== */
 function renderBonus(){ /* bônus removido da tela do cliente — só no painel do dono */ }
-$('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
+if($('#rTabs'))$('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
 /* ======== perfil ======== */
 function contactHtml(){
@@ -921,7 +916,7 @@ function supportSheet(){sheet('Suporte',`<div class="faq">
 <details open><summary>Como funciona?</summary><p>Escolha uma criptomoeda, o tempo e o valor. Se acha que o preço vai subir, toque em ACIMA. Se acha que vai cair, ABAIXO. No fim do tempo, se acertou, recebe o valor + o retorno (85% normalmente).</p></details>
 <details><summary>Por que o retorno às vezes cai?</summary><p>Quando uma moeda está subindo ou caindo muito rápido, acertar a direção fica mais fácil, então o retorno cai para 28% ou até 25% (aparece o ⚡ laranja). Quando ela volta a oscilar normal, o retorno volta para 85%. O retorno que vale é o do momento em que você entrou.</p></details>
 <details><summary>O dinheiro é real?</summary><p>Não. A Cryptotex é um simulador: o saldo é fictício, não há cobrança nem saque, e os preços são as cotações ao vivo do mercado (Binance), convertidas para real.</p></details>
-<details><summary>Como subo no Ranking?</summary><p>Em Promoções você vê o Ranking da Galera: quem tem mais acertos, mais lucro e a melhor taxa de acerto (a partir de 20 operações).</p></details>
+
 <details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). É um bom treino de disciplina e de gestão de banca.</p></details>
 </div>`+contactHtml())}
 function termsSheet(){sheet('Termos e Condições',`<p>A Cryptotex é um <b>simulador de trader</b> para diversão e treino. Todo o saldo é fictício: não há depósito real, cobrança, saque ou prêmio em dinheiro.</p><p>Os preços exibidos vêm do mercado ao vivo apenas como referência e não são recomendação de investimento.</p><p>Guardamos seu nome, e-mail e progresso no jogo apenas para o login e o Ranking. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p>`)}
@@ -936,7 +931,11 @@ $('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptote
 $('#mDados').addEventListener('click',()=>{
   const u=S.user||{name:'',email:'',cpf:''};
   const cpfMask=(u.cpf||'').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');
-  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">CPF</p><input class="sin" value="${esc(cpfMask)}" disabled><p class="m">Apelido no Ranking</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
+  sheet('Meus Dados',`<p class="m">Nome</p><input class="sin" value="${esc(u.name)}" disabled><p class="m">E-mail</p><input class="sin" value="${esc(u.email)}" disabled><p class="m">CPF</p>${u.cpf?`<input class="sin" value="${esc(cpfMask)}" disabled>`:`<input class="sin" id="cpfIn" inputmode="numeric" maxlength="14" placeholder="Digite seu CPF"><button class="gbtn sfull" id="cpfSave">Salvar CPF</button>`}<p class="m">Apelido</p><input class="sin" id="nk" maxlength="18" value="${esc(nick())}"><button class="gbtn sfull" id="nkSave">Salvar apelido</button>`);
+  const ci=$('#cpfIn');
+  if(ci){ci.addEventListener('input',()=>{let v=onlyDigits(ci.value).slice(0,11);ci.value=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')});
+    $('#cpfSave').addEventListener('click',async()=>{const c=onlyDigits(ci.value);if(c.length!==11)return toast('Digite os 11 números do CPF');
+      try{const j=await api('/api/profile/cpf',{cpf:c});S.user=j.user;save();closeAll();toast('CPF salvo ✓')}catch(e){toast(e.message)}})}
   $('#nkSave').addEventListener('click',async()=>{const v=$('#nk').value.trim();if(v.length<2)return toast('Apelido muito curto');
     try{if(apiMode&&S.token){const j=await api('/api/profile',{nick:v});S.user=j.user}else{S.user=Object.assign({},S.user,{nick:v})}save();closeAll();toast('Apelido salvo');loadRank()}catch(e){toast(e.message)}});
 });

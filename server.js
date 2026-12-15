@@ -259,6 +259,20 @@ app.post('/api/state', auth, async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
 });
 
+// CPF: só pode ser cadastrado uma vez (para contas antigas que não tinham CPF). Depois fica travado.
+app.post('/api/profile/cpf', auth, limit(6), async (req, res) => {
+  try {
+    if (req.user.cpf) return res.status(400).json({ erro: 'O CPF já está cadastrado e não pode ser trocado' });
+    const cpf = onlyDigits(req.body.cpf);
+    if (!isValidCPF(cpf)) return res.status(400).json({ erro: 'CPF inválido' });
+    const all = await store.all('users');
+    for (const u of Object.values(all)) if (u && u.id !== req.user.id && u.cpf === cpf) return res.status(409).json({ erro: 'Este CPF já está em outra conta' });
+    req.user.cpf = cpf;
+    await store.set('users', req.user.id, req.user);
+    res.json({ user: userOut(req.user) });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar o CPF' }); }
+});
+
 app.post('/api/profile', auth, async (req, res) => {
   try {
     const nick = clean(req.body.nick, 18);
