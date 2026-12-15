@@ -651,6 +651,7 @@ async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{cons
 async function enter(){
   screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
   try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; save(); ui(); renderWallet(); } catch(e) {}
+  try { DEP.resume() } catch(e) {}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
 function logout(){S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib});open=[];try{localStorage.removeItem(KEY)}catch(e){};closeAll();screen('s-login')}
@@ -814,6 +815,71 @@ if($('#depAmts')){
     $('#depIn').value=b.dataset.a;
   });
 }
+/* Acompanhamento do depósito: segue funcionando mesmo se a pessoa fechar a tela ou recarregar o app. */
+const DEP = (() => {
+  const KEYP = 'ctx-dep-pending', QR_MS = 30 * 60 * 1000, MAX_MS = 40 * 60 * 1000;
+  let cur = null, timer = null;
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEYP)) || null } catch (e) { return null } };
+  const keep = (v) => { try { v ? localStorage.setItem(KEYP, JSON.stringify(v)) : localStorage.removeItem(KEYP) } catch (e) {} };
+  const mmss = (ms) => { ms = Math.max(0, ms); const m = Math.floor(ms / 60000), x = Math.floor(ms % 60000 / 1000); return m + ':' + String(x).padStart(2, '0') };
+  const box = () => document.getElementById('depStatus');
+  const pill = (bg, fg, html) => `<div style="background:${bg};color:${fg};border-radius:12px;padding:12px 14px;margin:0 0 12px;text-align:left;font-size:15px;line-height:1.45">${html}</div>`;
+  function paint() {
+    const b = box(); if (!b || !cur) return;
+    const left = cur.at + QR_MS - Date.now(), since = Date.now() - (cur.claimedAt || cur.at);
+    if (!cur.claimedAt) {
+      b.innerHTML = left > 0
+        ? pill('rgba(246,195,67,.12)', 'var(--gold2)', `<b>⏳ Aguardando pagamento</b><br><span style="color:#ddd">Pague no app do seu banco. O código vale por <b>${mmss(left)}</b>.</span>`)
+        : pill('rgba(255,107,107,.12)', '#ff9b9b', `<b>⌛ Este QR Code expirou</b><br><span style="color:#ddd">Se você já pagou, o valor entra assim que o banco confirmar. Se não pagou, feche e gere um novo.</span>`);
+    } else if (since < 5 * 60 * 1000) {
+      b.innerHTML = pill('rgba(31,209,90,.10)', '#7ee2a0', `<b><span class="spin" style="width:14px;height:14px;border-width:2px;border-color:rgba(126,226,160,.3);border-top-color:#7ee2a0;vertical-align:-2px"></span>&nbsp; Pagamento em confirmação</b><br><span style="color:#ddd">Assim que o banco confirmar, o saldo entra sozinho. Normalmente leva alguns segundos, mas pode levar <b>até 5 minutos</b>. Pode fechar esta tela tranquilo — a gente avisa quando cair.</span>`);
+    } else {
+      b.innerHTML = pill('rgba(246,195,67,.12)', 'var(--gold2)', `<b>🕐 Ainda aguardando o banco</b><br><span style="color:#ddd">Está demorando mais que o normal. Fique tranquilo: seu pagamento fica registrado e o valor entra assim que for confirmado. Se passar de 30 minutos, fale com o suporte.</span>`);
+    }
+    const pb = document.getElementById('btnPaid'); if (pb) pb.hidden = !!cur.claimedAt;
+  }
+  function success(v) {
+    const sh = $('#sheet'), b = box();
+    if (b && !sh.hidden) {
+      sh.innerHTML = `<div style="text-align:center;padding:18px 4px 6px">
+        <div style="font-size:64px;line-height:1">✅</div>
+        <h3 style="color:#1fd15a;margin:10px 0 4px">Pagamento confirmado!</h3>
+        <p style="font-size:30px;font-weight:900;margin:6px 0;color:var(--gold)">${brl(v)}</p>
+        <p class="m" style="font-size:16px;margin:0 0 14px">já está no seu saldo.</p>
+        <button class="gbtn sfull" id="depOk">Começar a operar</button></div>`;
+      $('#depOk').addEventListener('click', () => { closeAll(); go('home') });
+      try { snd('w'); confetti() } catch (e) {}
+    } else {
+      result('g', 'Depósito confirmado!', brl(v), 'O valor já está no seu saldo.');
+    }
+  }
+  async function tick() {
+    if (!cur) return stop();
+    if (Date.now() - cur.at > MAX_MS) { keep(null); cur = null; return stop() }
+    try {
+      const w = await api('/api/wallet');
+      const tx = (w.wallet.transactions || []).find(t => t.id === cur.txid);
+      if (tx && tx.status === 'pago') {
+        const v = Number(tx.valor) || cur.valor;
+        S.bal = w.wallet.saldo; save(); ui(); renderWallet();
+        keep(null); cur = null; stop(); success(v); return;
+      }
+      if (tx && tx.status === 'cancelado') { keep(null); cur = null; stop(); const b = box(); if (b) b.innerHTML = pill('rgba(255,107,107,.12)', '#ff9b9b', '<b>Depósito cancelado.</b> Gere um novo Pix se quiser tentar de novo.'); return }
+    } catch (e) {}
+    paint();
+    // Mais rápido no começo; depois mais espaçado para não gastar bateria/servidor
+    const age = Date.now() - cur.at;
+    timer = setTimeout(tick, age < 10 * 60 * 1000 ? 4000 : 15000);
+  }
+  function stop() { clearTimeout(timer); timer = null }
+  let painter = setInterval(() => { if (cur && box()) paint() }, 1000);
+  return {
+    start(txid, valor) { cur = { txid, valor, at: Date.now() }; keep(cur); stop(); paint(); timer = setTimeout(tick, 4000) },
+    claimPaid() { if (!cur) return; cur.claimedAt = Date.now(); keep(cur); paint(); stop(); tick() },
+    resume() { const p = load(); if (!p || !p.txid || Date.now() - p.at > MAX_MS) { keep(null); return } cur = p; stop(); tick() },
+  };
+})();
+
 $('#depGo').addEventListener('click', async () => {
   const valor = Number($('#depIn').value);
   if (valor < 5) return toast('O valor mínimo para depósito é R$ 5,00');
@@ -857,16 +923,16 @@ $('#depGo').addEventListener('click', async () => {
       inp.select(); inp.setSelectionRange(0, 99999);
       try { document.execCommand('copy'); toast('Código copiado!', 'w'); } catch(e) { toast('Não deu para copiar. Selecione manualmente.'); }
     });
-    let tentativas = 0;
-    const check = setInterval(async () => {
-      tentativas++;
-      if (tentativas > 60) { clearInterval(check); toast('Tempo para pagamento expirado. Tente novamente.'); return; }
-      try {
-        const w = await api('/api/wallet');
-        const tx = w.wallet.transactions.find(t => t.id === res.txid);
-        if (tx && tx.status === 'pago') { clearInterval(check); closeAll(); result('g', 'Depósito Aprovado!', brl(valor), 'Seu saldo foi atualizado.'); location.reload(); }
-      } catch (e) {}
-    }, 3000);
+    // Painel de status (aguardando → confirmando → aprovado) + acompanhamento em segundo plano
+    const box = document.createElement('div');
+    box.id = 'depStatus';
+    s.querySelector('div').prepend(box);
+    const paidBtn = document.createElement('button');
+    paidBtn.className = 'obtn sfull'; paidBtn.id = 'btnPaid'; paidBtn.style.marginTop = '8px'; paidBtn.textContent = '✅ Já paguei';
+    btnCopy && btnCopy.after(paidBtn);
+    const aviso = s.querySelector('p.m'); if (aviso) aviso.remove();
+    DEP.start(res.txid, valor);
+    paidBtn.addEventListener('click', () => DEP.claimPaid());
   } catch (e) {
     toast(e.message);
   } finally {
