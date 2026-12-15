@@ -721,7 +721,7 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
 function pick(a){const ch=cur!==a;cur=a;lastCur=null;$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
 let lastPay=85,lastCur=null;
 function showPay(){
-  if(!cur)return;const p=cur.pay,el=$('#rtPct');if(!el)return;
+  if(!cur)return;const p=(apiMode&&S.token)?85:cur.pay,el=$('#rtPct');if(!el)return;
   el.textContent=(p<85?'⚡ ':'')+'retorno '+p+'%';$('#rtBox').classList.toggle('hot',p<85);
   $('#ret').textContent=brl(getAmt()*(1+p/100));
   if(lastCur===cur&&p!==lastPay&&view==='home')toast(p<85?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno 85%',p<85?'l':'w');
@@ -840,8 +840,8 @@ $('#hTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 function renderOps(){
   if(ok==='done'){$('#opList').innerHTML=S.hist.length?S.hist.map(opItem).join(''):'<p class="empty">Nenhuma operação encerrada ainda.</p>';return}
   const t=Date.now();
-  $('#opList').innerHTML=open.length?open.map(o=>{const x=+o.a.p.toFixed(o.a.d),win=x===o.entry?null:(x>o.entry)===(o.dir>0);
-    return `<div class="it"><span class="ci ${o.dir>0?'g':'r'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${o.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${o.a.k} · ${brl(o.amt)} · ${o.dir>0?'Acima':'Abaixo'}</b><small class="num">entrada ${fp(o.a,o.entry)} · agora ${fp(o.a,x)}</small></div><span class="v num ${win===null?'m':win?'u':'d'}">${hms(Math.max(0,Math.ceil((o.end-t)/1000))).slice(3)}<small>${win===null?'empatando':win?'+'+brl(o.amt*o.pay):'-'+brl(o.amt)}</small></span></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
+  $('#opList').innerHTML=open.length?open.map(o=>{const serverTrade=apiMode&&S.token,x=serverTrade?o.entry:+o.a.p.toFixed(o.a.d),win=serverTrade?null:(x===o.entry?null:(x>o.entry)===(o.dir>0));
+    return `<div class="it"><span class="ci ${o.dir>0?'g':'r'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${o.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${o.a.k} · ${brl(o.amt)} · ${o.dir>0?'Acima':'Abaixo'}</b><small class="num">entrada ${fp(o.a,o.entry)} · ${serverTrade?'cotação conferida pelo servidor':'agora '+fp(o.a,x)}</small></div><span class="v num ${win===null?'m':win?'u':'d'}">${hms(Math.max(0,Math.ceil((o.end-t)/1000))).slice(3)}<small>${serverTrade?'liquidação automática':win===null?'empatando':win?'+'+brl(o.amt*o.pay):'-'+brl(o.amt)}</small></span></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
