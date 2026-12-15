@@ -720,14 +720,27 @@ $('#quick').innerHTML=[10,50,100,500].map(v=>`<button data-q="${v}">+${v}</butto
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;setAmt(q==='max'?Math.max(1,Math.floor(S.bal)):q==='clr'?10:getAmt()+(+q))});
 function renderChips(){$('#chips').innerHTML=A.map((a,i)=>`<button class="asset" data-a="${i}" aria-pressed="${a===cur}">${icon(a)}<b>${a.k}</b><small class="num"></small></button>`).join('')+'<button class="asset all" data-go="mkt"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="#ffdf7a" stroke-width="2.4" stroke-linecap="round"/></svg>Ver todas</button>';}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)pick(A[+b.dataset.a])});
-function pick(a){const ch=cur!==a;cur=a;lastCur=null;$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
-let lastPay=85,lastCur=null;
+function pick(a){const ch=cur!==a;cur=a;lastCur=null;if(ch&&apiMode&&S.token){quoteCache=null;refreshQuote()}$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw();showPay()}
+let lastPay=85,lastCur=null,quoteCache=null,quoteBusy=false;
 function showPay(){
-  if(!cur)return;const p=(apiMode&&S.token)?85:cur.pay,el=$('#rtPct');if(!el)return;
-  el.textContent=(p<85?'⚡ ':'')+'retorno '+p+'%';$('#rtBox').classList.toggle('hot',p<85);
-  $('#ret').textContent=brl(getAmt()*(1+p/100));
-  if(lastCur===cur&&p!==lastPay&&view==='home')toast(p<85?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno 85%',p<85?'l':'w');
-  lastPay=p;lastCur=cur;
+  if(!cur)return;
+  const authenticated=apiMode&&S.token;
+  const validQuote=quoteCache&&quoteCache.asset===cur.k&&Date.now()-quoteCache.quoteAt<10000;
+  const p=authenticated?(validQuote?quoteCache.payout:null):cur.pay,el=$('#rtPct');if(!el)return;
+  el.textContent=p===null?'calculando retorno…':(p<85?'⚡ ':'')+'retorno '+p+'%';
+  $('#rtBox').classList.toggle('hot',p!==null&&p<85);
+  $('#ret').textContent=p===null?'—':brl(getAmt()*(1+p/100));
+  if(p!==null&&lastCur===cur&&p!==lastPay&&view==='home')toast(p<85?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno 85%',p<85?'l':'w');
+  if(p!==null){lastPay=p;lastCur=cur}
+}
+async function refreshQuote(){
+  if(!(apiMode&&S.token)||!cur||quoteBusy)return;
+  const asset=cur.k;quoteBusy=true;
+  try{
+    const q=await api('/api/trades/quote?asset='+encodeURIComponent(asset));
+    if(cur&&cur.k===asset){quoteCache={asset,payout:Number(q.payout),quoteAt:Number(q.quoteAt)};showPay()}
+  }catch(e){if(cur&&cur.k===asset){quoteCache=null;showPay()}}
+  finally{quoteBusy=false}
 }
 function live(){$$('.asset[data-a] small').forEach(s=>{const a=A[+s.parentNode.dataset.a],v=ch24(a);s.textContent=pct(v);s.className='num '+(v>=0?'u':'d');s.parentNode.classList.toggle('hot',a.pay<85);s.parentNode.dataset.pay=a.pay<85?'⚡'+a.pay+'%':''});showPay()}
 $('#up').addEventListener('click',()=>trade(1));$('#dn').addEventListener('click',()=>trade(-1));
@@ -787,11 +800,18 @@ async function trade(dir){
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
   if(apiMode&&S.token){
     try{
-      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur});
+      const asset=cur.k;
+      const q=await api('/api/trades/quote?asset='+encodeURIComponent(asset));
+      const previous=quoteCache&&quoteCache.asset===asset&&Date.now()-quoteCache.quoteAt<10000?quoteCache.payout:null;
+      quoteCache={asset,payout:Number(q.payout),quoteAt:Number(q.quoteAt)};showPay();
+      if(previous!==quoteCache.payout){toast('O retorno foi atualizado para '+quoteCache.payout+'%. Confira e toque novamente para operar.','w');return}
+      const j=await api('/api/trades/open',{asset,direction:dir,amount:amt,duration:dur,quotedPayout:quoteCache.payout,quoteAt:quoteCache.quoteAt});
+      if(j.changed){quoteCache={asset,payout:Number(j.payout),quoteAt:Number(j.quoteAt)};showPay();toast('A volatilidade mudou. Novo retorno: '+j.payout+'%. Confira antes de operar.','w');return}
       S.bal=Number(j.saldo)||S.bal;
       await syncTrades(true);
-      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno 85%',dir>0?'w':'l');ui();draw();
-    }catch(e){toast(e.message)}
+      const payout=Number(j.operation&&j.operation.payout)||quoteCache.payout;
+      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+asset+' · retorno '+payout+'%',dir>0?'w':'l');ui();draw();
+    }catch(e){toast(e.message);refreshQuote()}
     return;
   }
   if(amt>S.bal)return toast('Saldo insuficiente. Toque em Depositar');
@@ -1210,6 +1230,7 @@ async function bootMarket(){
   };
   await pollPrices();
   setInterval(pollPrices,5000);
+  if(apiMode&&S.token){refreshQuote();setInterval(()=>{if(view==='home'&&ready)refreshQuote()},5000)}
   setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
