@@ -671,6 +671,7 @@ $('#rgGo').addEventListener('click',async()=>{
 async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{const j=await api('/api/me');if(j.user){S.user=Object.assign({},S.user,j.user);save();updateVerify()}}catch(e){}}
 async function enter(){
   screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
+  if(apiMode&&S.token)refreshAllQuotes(true);
   try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; save(); ui(); renderWallet(); } catch(e) {}
   try { await syncTrades(true) } catch(e) {}
   try { DEP.resume() } catch(e) {}
@@ -1265,7 +1266,8 @@ async function bootMarket(){
   };
   await pollPrices();
   setInterval(pollPrices,5000);
-  if(apiMode&&S.token){refreshAllQuotes(true);setInterval(()=>{if((view==='home'||view==='mkt')&&ready)refreshAllQuotes()},8000)}
+  if(apiMode&&S.token)refreshAllQuotes(true);
+  setInterval(()=>{if((view==='home'||view==='mkt')&&ready&&apiMode&&S.token)refreshAllQuotes()},8000)
   setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
