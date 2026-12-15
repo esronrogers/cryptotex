@@ -804,7 +804,8 @@ function snd(t){if(!S.snd)return;try{
   else if(t==='w'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.32,{type:'triangle',vol:.19}));[988,1319,1047,1568].forEach((f,i)=>tone(f,.42+i*.06,.2,{type:'square',vol:.12}));shine(.42,.5,.05,9000)}
   else if(t==='l'){tone(420,0,.18,{type:'sine',vol:.13,f2:250});tone(250,.16,.22,{type:'sine',vol:.11})}
   else if(t==='t'){tone(1250,0,.06,{type:'square',vol:.09})}
-  else if(t==='c'){tone(740,0,.045,{type:'triangle',vol:.075});tone(990,.025,.065,{type:'sine',vol:.055})}\n  else{tone(680,0,.05,{type:'sine',vol:.07})}
+  else if(t==='c'){tone(740,0,.045,{type:'triangle',vol:.075});tone(990,.025,.065,{type:'sine',vol:.055})}
+  else{tone(680,0,.05,{type:'sine',vol:.07})}
 }catch(e){}}
 const vib=p=>{if(S.vib)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const fx=$('#fx'),fctx=fx.getContext('2d');let parts=[],fxOn=false;
