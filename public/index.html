@@ -1200,12 +1200,19 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.clos
 
 /* ======== boot ======== */
 async function bootMarket(){
-  // Só mostra ativos com par Spot/USDT ativo na Binance. Não cria candles ou preços fictícios.
+  // Inicialização tolerante: uma moeda com histórico indisponível não derruba o mercado inteiro.
   ready=false;LIVE=false;
   const marketFetch=async(path)=>{
     let error;
     for(const host of ['https://api.binance.com','https://data-api.binance.vision']){
-      try{const r=await fetch(host+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r}catch(e){error=e}
+      const ctrl=new AbortController();
+      const timer=setTimeout(()=>ctrl.abort(),5000);
+      try{
+        const r=await fetch(host+path,{cache:'no-store',signal:ctrl.signal});
+        if(!r.ok)throw Error('HTTP '+r.status);
+        return r;
+      }catch(e){error=e}
+      finally{clearTimeout(timer)}
     }
     throw error||Error('Binance indisponível');
   };
@@ -1216,20 +1223,40 @@ async function bootMarket(){
     if(!A.length)throw Error('Nenhum par USDT disponível');
     BYS={};A.forEach(a=>BYS[a.k]=a);
     const loadHistory=async(a)=>{
-      const r=await marketFetch('/api/v3/klines?symbol='+a.k+'USDT&interval=1m&limit=200');
-      if(!r.ok)throw Error('Histórico indisponível para '+a.k);
-      const rows=await r.json();
-      if(!Array.isArray(rows)||!rows.length)throw Error('Histórico vazio para '+a.k);
-      a.m=rows.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}));
-      a.p=+rows[rows.length-1][4];a.d=dec(a.p);a.v=estV(a);a.pay=payOf(a);
+      try{
+        const r=await marketFetch('/api/v3/klines?symbol='+a.k+'USDT&interval=1m&limit=200');
+        const rows=await r.json();
+        if(!Array.isArray(rows)||rows.length<2)throw Error('Histórico vazio');
+        a.m=rows.map(x=>({t:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}))
+          .filter(x=>Number.isFinite(x.t)&&Number.isFinite(x.o)&&Number.isFinite(x.h)&&Number.isFinite(x.l)&&Number.isFinite(x.c)&&x.c>0);
+        if(a.m.length<2)throw Error('Candles inválidos');
+        a.p=a.m[a.m.length-1].c;a.d=dec(a.p);a.v=estV(a);a.pay=payOf(a);
+        return true;
+      }catch(e){console.warn('[market:history]',a.k,e);return false}
     };
-    for(let i=0;i<A.length;i+=5)await Promise.all(A.slice(i,i+5).map(loadHistory));
+    for(let i=0;i<A.length;i+=4)await Promise.all(A.slice(i,i+4).map(loadHistory));
+    A=A.filter(a=>a.m.length>=2);
+    BYS={};A.forEach(a=>BYS[a.k]=a);
+    if(!A.length)throw Error('Não foi possível carregar o histórico de nenhuma moeda');
     ready=true;cur=A[0];renderChips();live();draw();renderMkt();
   }catch(e){
     console.error('[market:init]',e);
-    ready=false;toast('Não foi possível carregar cotações reais da Binance. Tente atualizar.');
+    ready=false;toast('Não foi possível conectar ao mercado agora. Toque em atualizar para tentar novamente.');
     return;
   }
+
+  // Agrupa atualizações de preço para não redesenhar a tela a cada mensagem da Binance.
+  let uiTimer=null;
+  const scheduleMarketUI=()=>{
+    if(uiTimer!==null)return;
+    uiTimer=setTimeout(()=>{
+      uiTimer=null;
+      if(!ready)return;
+      if(view==='home'&&cur)draw();
+      if(view==='mkt')renderMkt();
+      live();
+    },350);
+  };
   const applyTicker=(d)=>{
     const a=BYS[String(d.symbol||d.s||'').replace('USDT','')];if(!a)return;
     const p=Number(d.price||d.c);if(!Number.isFinite(p)||p<=0)return;
@@ -1237,39 +1264,55 @@ async function bootMarket(){
     if(last&&last.t===bar){last.c=p;last.h=Math.max(last.h,p);last.l=Math.min(last.l,p)}
     else a.m.push({t:bar,o:last?last.c:p,h:p,l:p,c:p,v:0});
     if(a.m.length>1440)a.m.shift();
-    a.pu=p;a.o24=Number(d.openPrice||d.o)||a.o24||p;a.p=p;a.d=dec(p);a.v=estV(a);a.pay=payOf(a);
-    LIVE=true;
-    if(view==='home'&&cur===a)draw();if(view==='mkt')renderMkt();live();
+    a.pu=p;a.o24=Number(d.openPrice||d.o)||a.o24||p;a.p=p;a.d=dec(p);
+    LIVE=true;scheduleMarketUI();
   };
+
   const symbols=A.map(a=>a.k+'USDT');
-  let ws=null,wsReady=false;
-  try{
-    ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
-    ws.onopen=()=>{wsReady=true};
-    ws.onmessage=ev=>{try{const msg=JSON.parse(ev.data);if(msg.data)applyTicker(msg.data)}catch(e){}};
-    ws.onerror=()=>{wsReady=false};
-    ws.onclose=()=>{wsReady=false};
-  }catch(e){console.warn('[market:websocket]',e)}
-  // Fallback REST: busca preço atual verdadeiro periodicamente, inclusive quando WebSocket falhar.
+  let ws=null,wsReady=false,reconnectTimer=null,reconnectDelay=3000;
+  const connectSocket=()=>{
+    if(reconnectTimer){clearTimeout(reconnectTimer);reconnectTimer=null}
+    try{
+      ws=new WebSocket('wss://stream.binance.com:9443/stream?streams='+symbols.map(s=>s.toLowerCase()+'@ticker').join('/'));
+      ws.onopen=()=>{wsReady=true;reconnectDelay=3000;LIVE=true};
+      ws.onmessage=ev=>{try{const msg=JSON.parse(ev.data);if(msg.data)applyTicker(msg.data)}catch(e){}};
+      ws.onerror=()=>{wsReady=false;try{ws.close()}catch(e){}};
+      ws.onclose=()=>{
+        wsReady=false;
+        reconnectTimer=setTimeout(connectSocket,reconnectDelay);
+        reconnectDelay=Math.min(reconnectDelay*2,30000);
+      };
+    }catch(e){
+      wsReady=false;
+      reconnectTimer=setTimeout(connectSocket,reconnectDelay);
+      reconnectDelay=Math.min(reconnectDelay*2,30000);
+    }
+  };
+  connectSocket();
+
+  // REST continua como alternativa caso o WebSocket não conecte ou caia.
+  let pollBusy=false;
   const pollPrices=async()=>{
+    if(pollBusy)return;
+    pollBusy=true;
     try{
       const qs=encodeURIComponent(JSON.stringify(symbols));
       const r=await marketFetch('/api/v3/ticker/price?symbols='+qs);
-      if(!r.ok)throw Error('ticker HTTP '+r.status);
-      const data=await r.json();if(!Array.isArray(data))throw Error('ticker inválido');
-      data.forEach(x=>applyTicker(x));
-      if(!data.length)throw Error('ticker vazio');
+      const data=await r.json();
+      if(!Array.isArray(data)||!data.length)throw Error('Resposta de preços inválida');
+      data.forEach(applyTicker);
     }catch(e){
       console.warn('[market:rest-fallback]',e);
       if(!wsReady)LIVE=false;
-      const b=$('#cvLab');if(b)b.innerHTML='COTAÇÃO INDISPONÍVEL · aguardando Binance';
-    }
+      const b=$('#cvLab');if(b)b.textContent='COTAÇÃO INDISPONÍVEL · reconectando à Binance';
+    }finally{pollBusy=false}
   };
   await pollPrices();
   setInterval(pollPrices,5000);
   if(apiMode&&S.token)refreshAllQuotes(true);
-  setInterval(()=>{if((view==='home'||view==='mkt')&&ready&&apiMode&&S.token)refreshAllQuotes()},8000)
-  setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live()},1000);
+  setInterval(()=>{if((view==='home'||view==='mkt')&&ready&&apiMode&&S.token)refreshAllQuotes()},8000);
+  // Atualiza apenas relógios/contagem regressiva; preços e gráfico são redesenhados sob demanda.
+  setInterval(()=>{if(ready)live()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
 }
