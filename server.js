@@ -101,7 +101,16 @@ let store;
         all: async (col) => (await ref(col).once('value')).val() || {},
         // Atualização atômica: fn recebe o valor atual e devolve o novo (ou undefined para não mudar nada).
         update: async (col, id, fn) => {
-          const r = await ref(col, id).transaction((cur) => fn(cur === undefined ? null : cur));
+          // Atenção: na 1ª tentativa o Firebase pode passar null mesmo havendo dado no servidor.
+          // Se abortarmos nesse null, ele nunca tenta de novo com o valor real. Por isso, quando
+          // cur é null e a função quer abortar, devolvemos null: o servidor recusa (dado diferente)
+          // e o Firebase roda a função de novo com o valor verdadeiro.
+          const r = await ref(col, id).transaction((cur) => {
+            const c = cur === undefined ? null : cur;
+            const out = fn(c);
+            if (out === undefined && c === null) return null;
+            return out;
+          });
           return { committed: r.committed, value: r.snapshot.val() };
         },
       };

@@ -471,6 +471,11 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       else if (event === 'cashout.failed') result = (await finishWithdraw(ref.userId, ref.txid, false, 'webhook')).result;
       else console.warn('[webhook] evento não tratado:', event);
 
+      if (result === 'not_found') {
+        await store.del('webhooks', key); // deixa a ZPIX tentar de novo
+        console.error('[webhook] transação indexada mas não achada na carteira', { event, userId: ref.userId, txid: ref.txid });
+        return res.status(404).json({ error: 'transaction_not_found' });
+      }
       await store.set('webhooks', key, { status: 'done', result, event, zpixId, userId: ref.userId, txid: ref.txid, at: now() });
       console.log('[webhook] processado', { event, result, userId: ref.userId, txid: ref.txid });
       return res.status(200).json({ received: true, result });
