@@ -322,7 +322,7 @@ img.ic.sv{background:#fff}
 <section class="view" id="v-dep" hidden>
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p>Adicione saldo e comece a operar agora!</p></div>
   <div class="amts" id="depAmts"></div>
-  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="20" max="5000" value="20" aria-label="Valor do depósito">
+  <input class="depin num" id="depIn" type="number" inputmode="numeric" min="5" max="5000" value="5" aria-label="Valor do depósito">
   <button class="gbtn wbtn" id="depGo">Depositar</button>
   <div class="info"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Saldo real: o depósito cai na hora via Pix.</div>
 </section>
@@ -330,7 +330,7 @@ img.ic.sv{background:#fff}
 <section class="view" id="v-saq" hidden>
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p style="font-size:22px;font-weight:700">Solicitar Saque</p><p class="m" style="font-size:17px">O valor será enviado para sua chave Pix.</p></div>
   
-  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="20" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
+  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="5" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
   
   <div class="fld" style="margin-bottom:10px"><input id="saqCPF" type="text" inputmode="numeric" placeholder="Seu CPF (só números)" style="font-size:18px"></div>
   
@@ -821,7 +821,7 @@ if($('#depAmts')){
 }
 $('#depGo').addEventListener('click', async () => {
   const valor = Number($('#depIn').value);
-  if (valor < 20) return toast('O valor mínimo para depósito é R$ 20,00');
+  if (valor < 5) return toast('O valor mínimo para depósito é R$ 5,00');
   if (valor > 5000) return toast('O valor máximo por depósito é R$ 5.000,00');
   const btn = $('#depGo');
   const textoOriginal = btn.innerHTML;
@@ -885,7 +885,7 @@ $('#saqGo').addEventListener('click', async () => {
   const valor = Number($('#saqVal').value);
   const cpf = onlyDigits($('#saqCPF').value);
   const chave = onlyDigits($('#saqChave').value);
-  if (valor < 20) return toast('O valor mínimo para saque é R$ 20,00');
+  if (valor < 5) return toast('O valor mínimo para saque é R$ 5,00');
   if (valor > S.bal) return toast('Saldo insuficiente.');
   if (cpf.length !== 11) return toast('CPF inválido.');
   if (chave !== cpf) return toast('A chave Pix deve ser o seu CPF.');
