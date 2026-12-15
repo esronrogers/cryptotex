@@ -1142,14 +1142,21 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&!(e.target.clos
 async function bootMarket(){
   // Só mostra ativos com par Spot/USDT ativo na Binance. Não cria candles ou preços fictícios.
   ready=false;LIVE=false;
+  const marketFetch=async(path)=>{
+    let error;
+    for(const host of ['https://api.binance.com','https://data-api.binance.vision']){
+      try{const r=await fetch(host+path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r}catch(e){error=e}
+    }
+    throw error||Error('Binance indisponível');
+  };
   try{
-    const info=await fetch('https://api.binance.com/api/v3/exchangeInfo',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('exchangeInfo');return r.json()});
+    const info=await marketFetch('/api/v3/exchangeInfo').then(r=>r.json());
     const valid=new Set((info.symbols||[]).filter(s=>s.status==='TRADING'&&s.quoteAsset==='USDT'&&s.isSpotTradingAllowed!==false).map(s=>s.symbol));
     A=CANDS.filter(c=>valid.has(c.k+'USDT')).map(c=>Object.assign({},c,{p:0,m:[],d:dec(c.u),pay:85}));
     if(!A.length)throw Error('Nenhum par USDT disponível');
     BYS={};A.forEach(a=>BYS[a.k]=a);
     const loadHistory=async(a)=>{
-      const r=await fetch('https://api.binance.com/api/v3/klines?symbol='+a.k+'USDT&interval=1m&limit=200',{cache:'no-store'});
+      const r=await marketFetch('/api/v3/klines?symbol='+a.k+'USDT&interval=1m&limit=200');
       if(!r.ok)throw Error('Histórico indisponível para '+a.k);
       const rows=await r.json();
       if(!Array.isArray(rows)||!rows.length)throw Error('Histórico vazio para '+a.k);
@@ -1187,7 +1194,7 @@ async function bootMarket(){
   const pollPrices=async()=>{
     try{
       const qs=encodeURIComponent(JSON.stringify(symbols));
-      const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbols='+qs,{cache:'no-store'});
+      const r=await marketFetch('/api/v3/ticker/price?symbols='+qs);
       if(!r.ok)throw Error('ticker HTTP '+r.status);
       const data=await r.json();if(!Array.isArray(data))throw Error('ticker inválido');
       data.forEach(x=>applyTicker(x));
