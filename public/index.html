@@ -188,7 +188,10 @@ button,a,input,select,label{touch-action:manipulation}
 .chart.full{position:fixed!important;inset:0;z-index:60;border-radius:0;margin:0;padding:calc(6px + env(safe-area-inset-top)) 4px calc(6px + env(safe-area-inset-bottom));display:flex}
 .chart.full .cbtns{top:calc(8px + env(safe-area-inset-top))}
 body.chart-full{overflow:hidden}
-.asset.hot::after{content:attr(data-pay);position:absolute;top:-6px;right:-2px;background:linear-gradient(180deg,#ff9a1f,#e05a00);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:1px 6px;box-shadow:0 0 8px rgba(255,120,0,.6)}
+.asset.has-pay::after{content:attr(data-pay);position:absolute;top:-6px;right:-2px;background:linear-gradient(180deg,#ffe68a,#f6c343);color:#211500;font-size:11px;font-weight:900;border-radius:999px;padding:1px 6px;box-shadow:0 0 8px rgba(246,195,67,.5)}
+.asset.hot::after{background:linear-gradient(180deg,#ff9a1f,#e05a00);color:#fff;box-shadow:0 0 8px rgba(255,120,0,.6)}
+@keyframes coinFlip{0%{transform:perspective(180px) rotateY(0) scale(1)}45%{transform:perspective(180px) rotateY(180deg) scale(1.22)}100%{transform:perspective(180px) rotateY(360deg) scale(1)}}
+.asset.coin-pop .ic{animation:coinFlip .58s cubic-bezier(.2,.8,.2,1)}
 #rtBox.hot #rtPct{color:#ff9a1f;font-weight:700}
 #rtBox.hot b{color:#ff9a1f!important}
 .asset.all{justify-content:center;color:var(--gold2);font-size:16px;font-weight:700;gap:6px}
@@ -720,8 +723,16 @@ $('#quick').innerHTML=[10,50,100,500].map(v=>`<button data-q="${v}">+${v}</butto
 $('#quick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const q=b.dataset.q;setAmt(q==='max'?Math.max(1,Math.floor(S.bal)):q==='clr'?10:getAmt()+(+q))});
 function renderChips(){$('#chips').innerHTML=A.map((a,i)=>`<button class="asset" data-a="${i}" aria-pressed="${a===cur}">${icon(a)}<b>${a.k}</b><small class="num"></small></button>`).join('')+'<button class="asset all" data-go="mkt"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="#ffdf7a" stroke-width="2.4" stroke-linecap="round"/></svg>Ver todas</button>';}
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)pick(A[+b.dataset.a])});
-function pick(a){const ch=cur!==a;cur=a;lastCur=null;if(ch&&apiMode&&S.token){quoteCache=null;refreshQuote()}$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw();showPay()}
-let lastPay=85,lastCur=null,quoteCache=null,quoteBusy=false;
+$('#chips').addEventListener('animationend',e=>{const b=e.target.closest('.coin-pop');if(b)b.classList.remove('coin-pop')});
+function pick(a){const ch=cur!==a;cur=a;lastCur=null;if(ch&&apiMode&&S.token){quoteCache=null;refreshQuote()}$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){const chip=$('.asset[data-a="'+A.indexOf(a)+'"]');if(chip){chip.classList.remove('coin-pop');void chip.offsetWidth;chip.classList.add('coin-pop')}snd('coin');vib(10)}draw();showPay()}
+let lastPay=85,lastCur=null,quoteCache=null,quoteBusy=false,quotesBusy=false,quotesAt=0;
+function assetPay(a){
+  if(apiMode&&S.token){
+    const p=Number(a.serverPay),at=Number(a.serverQuoteAt);
+    return [25,28,85].includes(p)&&Date.now()-at<15000?p:null;
+  }
+  return Number.isFinite(a.pay)?a.pay:null;
+}
 function showPay(){
   if(!cur)return;
   const authenticated=apiMode&&S.token;
@@ -738,11 +749,35 @@ async function refreshQuote(){
   const asset=cur.k;quoteBusy=true;
   try{
     const q=await api('/api/trades/quote?asset='+encodeURIComponent(asset));
-    if(cur&&cur.k===asset){quoteCache={asset,payout:Number(q.payout),quoteAt:Number(q.quoteAt)};showPay()}
+    if(cur&&cur.k===asset){
+      cur.serverPay=Number(q.payout);cur.serverQuoteAt=Number(q.quoteAt);
+      quoteCache={asset,payout:cur.serverPay,quoteAt:cur.serverQuoteAt};live();showPay();
+    }
   }catch(e){if(cur&&cur.k===asset){quoteCache=null;showPay()}}
   finally{quoteBusy=false}
 }
-function live(){$$('.asset[data-a] small').forEach(s=>{const a=A[+s.parentNode.dataset.a],v=ch24(a);s.textContent=pct(v);s.className='num '+(v>=0?'u':'d');s.parentNode.classList.toggle('hot',a.pay<85);s.parentNode.dataset.pay=a.pay<85?'⚡'+a.pay+'%':''});showPay()}
+async function refreshAllQuotes(force=false){
+  if(!(apiMode&&S.token)||!A.length||quotesBusy||(!force&&Date.now()-quotesAt<7000))return;
+  quotesBusy=true;
+  try{
+    const j=await api('/api/trades/quotes?assets='+encodeURIComponent(A.map(a=>a.k).join(',')));
+    quotesAt=Date.now();
+    A.forEach(a=>{
+      const q=j.quotes&&j.quotes[a.k],p=Number(q&&q.payout),at=Number(q&&q.quoteAt);
+      if([25,28,85].includes(p)&&Number.isFinite(at)){a.serverPay=p;a.serverQuoteAt=at}
+      else{a.serverPay=null;a.serverQuoteAt=0}
+    });
+    if(cur){const p=assetPay(cur);quoteCache=p===null?null:{asset:cur.k,payout:p,quoteAt:cur.serverQuoteAt}}
+    live();if(view==='mkt')renderMkt();showPay();
+  }catch(e){console.warn('[payout:refresh]',e)}
+  finally{quotesBusy=false}
+}
+function live(){$('.asset[data-a] small').forEach(s=>{
+  const a=A[+s.parentNode.dataset.a],v=ch24(a),p=assetPay(a),chip=s.parentNode;
+  s.textContent=pct(v);s.className='num '+(v>=0?'u':'d');
+  chip.classList.toggle('hot',p!==null&&p<85);chip.classList.toggle('has-pay',p!==null);
+  chip.dataset.pay=p===null?'':p+'%';
+});showPay()}
 $('#up').addEventListener('click',()=>trade(1));$('#dn').addEventListener('click',()=>trade(-1));
 $$('[data-eye]').forEach(b=>b.addEventListener('click',()=>{S.hide=!S.hide;save();ui()}));
 let mg='all';
@@ -750,7 +785,7 @@ function spark(a){const pts=[];for(let i=Math.max(0,a.m.length-120);i<a.m.length
   const lo=Math.min(...pts),hi=Math.max(...pts),r=hi-lo||1,col=ch24(a)>=0?'#1fd15a':'#ff3b3b';
   return `<svg width="70" height="36" viewBox="0 0 70 36" aria-hidden="true"><path d="${pts.map((v,i)=>(i?'L':'M')+(i/(pts.length-1)*66+2).toFixed(1)+' '+(31-(v-lo)/r*26).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px ${col})"/></svg>`}
 function renderMkt(){if(!ready)return;const q=$('#msearch').value.trim().toLowerCase();
-  $('#mList').innerHTML=A.map((a,i)=>(q?!(a.n+a.k).toLowerCase().includes(q):(mg==='up'&&ch24(a)<0)||(mg==='dn'&&ch24(a)>=0))?'':`<button class="mrow" data-a="${i}">${icon(a)}<div><b>${a.n}</b><small>${a.k}</small></div><div class="p num">R$ ${fp(a,a.p)}<span class="${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</span>${a.pay<85?`<span style="color:#ff9a1f">⚡ retorno ${a.pay}%</span>`:''}</div>${spark(a)}</button>`).join('')||'<p class="empty">Nenhuma criptomoeda encontrada.</p>'}
+  $('#mList').innerHTML=A.map((a,i)=>{const pay=assetPay(a);return (q?!(a.n+a.k).toLowerCase().includes(q):(mg==='up'&&ch24(a)<0)||(mg==='dn'&&ch24(a)>=0))?'':`<button class="mrow" data-a="${i}">${icon(a)}<div><b>${a.n}</b><small>${a.k}</small></div><div class="p num">R$ ${fp(a,a.p)}<span class="${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</span>${pay!==null?`<span style="color:${pay<85?'#ff9a1f':'#f6c343'}">${pay<85?'⚡ ':''}retorno ${pay}%</span>`:''}</div>${spark(a)}</button>`}).join('')||'<p class="empty">Nenhuma criptomoeda encontrada.</p>'}
 $('#msearch').addEventListener('input',renderMkt);
 $('#mTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mg=b.dataset.g;$$('#mTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMkt()});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;const i=+b.dataset.a;go('home');pick(A[i]);const c=$(`.asset[data-a="${i}"]`);c&&c.scrollIntoView({inline:'center',block:'nearest'})});
@@ -1050,7 +1085,7 @@ function supportSheet(){sheet('Suporte',`<div class="faq">
 function termsSheet(){sheet('Termos e Condições',`<p>A Cryptotex é um <b>simulador de trader</b> para diversão e treino. Todo o saldo é fictício: não há depósito real, cobrança, saque ou prêmio em dinheiro.</p><p>Os preços exibidos vêm do mercado ao vivo apenas como referência e não são recomendação de investimento.</p><p>Guardamos seu nome, e-mail e progresso no jogo apenas para o login e o Ranking. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p>`)}
 function notifSheet(){
   const s=sheet('Notificações',`<button class="tg" id="tSnd" aria-pressed="${S.snd}">Sons do app<i></i></button><button class="tg" id="tVib" aria-pressed="${S.vib}">Vibração<i></i></button>`);
-  $('#tSnd').addEventListener('click',e=>{S.snd=!S.snd;e.currentTarget.setAttribute('aria-pressed',S.snd);save()});
+  $('#tSnd').addEventListener('click',e=>{S.snd=!S.snd;e.currentTarget.setAttribute('aria-pressed',S.snd);save();if(S.snd)snd('coin')});
   $('#tVib').addEventListener('click',e=>{S.vib=!S.vib;e.currentTarget.setAttribute('aria-pressed',S.vib);save()});
 }
 $('#mNot').addEventListener('click',notifSheet);$('#mSup').addEventListener('click',supportSheet);$('#dHelp').addEventListener('click',supportSheet);
@@ -1230,7 +1265,7 @@ async function bootMarket(){
   };
   await pollPrices();
   setInterval(pollPrices,5000);
-  if(apiMode&&S.token){refreshQuote();setInterval(()=>{if(view==='home'&&ready)refreshQuote()},5000)}
+  if(apiMode&&S.token){refreshAllQuotes(true);setInterval(()=>{if((view==='home'||view==='mkt')&&ready)refreshAllQuotes()},8000)}
   setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
