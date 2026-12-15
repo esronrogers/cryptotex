@@ -167,7 +167,7 @@ header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;paddi
 .wal{flex:none;filter:drop-shadow(0 0 8px rgba(246,195,67,.4))}
 .assets{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:7px 2px 2px}
 .asset{flex:none;width:calc((100% - 24px)/4);min-width:74px;padding:6px 4px 6px;border-radius:12px;background:linear-gradient(180deg,#17140c,#0b0906);border:1px solid #33291a;display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1}
-.asset[aria-pressed=true]{border-color:var(--gold);box-shadow:0 0 14px rgba(246,195,67,.35),inset 0 0 0 1px var(--gold)}
+.asset[aria-pressed=true]{border:1.5px solid #ffdf70;background:linear-gradient(145deg,rgba(246,195,67,.28),rgba(30,22,7,.98) 68%);box-shadow:0 0 0 1px rgba(255,223,112,.35),0 0 18px rgba(246,195,67,.48),inset 0 0 16px rgba(246,195,67,.18);transform:translateY(-1px);transition:background .18s,border-color .18s,box-shadow .18s,transform .18s}
 .asset .ic{width:30px;height:30px}
 .asset b{font-size:17px;font-weight:700;margin-top:1px}
 .asset small{font-size:13px;font-weight:700}
@@ -799,12 +799,12 @@ function snd(t){if(!S.snd)return;try{
   const T=AC.currentTime;
   const tone=(f,st,dur,o={})=>{const O=AC.createOscillator(),g=AC.createGain();O.type=o.type||'sine';O.frequency.setValueAtTime(f,T+st);if(o.f2)O.frequency.exponentialRampToValueAtTime(o.f2,T+st+dur);g.gain.setValueAtTime(.0001,T+st);g.gain.exponentialRampToValueAtTime(o.vol||.18,T+st+.012);g.gain.exponentialRampToValueAtTime(.0001,T+st+dur);O.connect(g);g.connect(MASTER);O.start(T+st);O.stop(T+st+dur+.05)};
   const shine=(st,dur,vol,freq)=>{const n=Math.ceil(AC.sampleRate*dur),b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=freq||7000;bp.Q.value=.8;const g=AC.createGain();g.gain.setValueAtTime(vol||.06,T+st);g.gain.exponentialRampToValueAtTime(.0001,T+st+dur);s.connect(bp);bp.connect(g);g.connect(MASTER);s.start(T+st);s.stop(T+st+dur+.02)};
-  if(t==='coin'){tone(988,0,.09,{type:'square',vol:.15});tone(1319,.07,.2,{type:'square',vol:.16});shine(0,.12,.04,8000)}
+  if(t==='coin'){tone(880,0,.08,{type:'triangle',vol:.13,f2:1180});tone(1480,.055,.16,{type:'sine',vol:.19,f2:1760});tone(2093,.13,.12,{type:'sine',vol:.09,f2:1660});shine(.035,.16,.045,8200)}
   else if(t==='o'){tone(300,0,.16,{type:'sawtooth',vol:.12,f2:720});tone(760,.12,.14,{type:'sine',vol:.15});shine(0,.1,.03,5000)}
   else if(t==='w'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.32,{type:'triangle',vol:.19}));[988,1319,1047,1568].forEach((f,i)=>tone(f,.42+i*.06,.2,{type:'square',vol:.12}));shine(.42,.5,.05,9000)}
   else if(t==='l'){tone(420,0,.18,{type:'sine',vol:.13,f2:250});tone(250,.16,.22,{type:'sine',vol:.11})}
   else if(t==='t'){tone(1250,0,.06,{type:'square',vol:.09})}
-  else{tone(680,0,.05,{type:'sine',vol:.07})}
+  else if(t==='c'){tone(740,0,.045,{type:'triangle',vol:.075});tone(990,.025,.065,{type:'sine',vol:.055})}\n  else{tone(680,0,.05,{type:'sine',vol:.07})}
 }catch(e){}}
 const vib=p=>{if(S.vib)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
 const fx=$('#fx'),fctx=fx.getContext('2d');let parts=[],fxOn=false;
