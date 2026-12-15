@@ -10,7 +10,8 @@
 //  - client_secret só existe no servidor (variável ZPIX_CLIENT_SECRET no Render). Nunca vai para o app.
 //  - O saldo fica numa coleção própria ("wallets") e SÓ muda por transação atômica. Assim, uma tela
 //    salvando o perfil ao mesmo tempo que o webhook credita não apaga o depósito.
-//  - Webhook sem assinatura válida é recusado (a não ser que ZPIX_ALLOW_UNSIGNED=true, só para teste).
+//  - Webhook com assinatura errada é recusado. Sem assinatura (formato antigo da ZPIX) só credita depósito
+//    pendente com o valor exato; estorno de saque sem assinatura fica para o dono. ZPIX_REQUIRE_SIGNATURE=true exige assinatura.
 //  - Cada webhook é processado uma única vez (idempotência) e um depósito nunca é creditado duas vezes.
 
 const crypto = require('crypto');
@@ -18,7 +19,7 @@ const crypto = require('crypto');
 const ZPIX_BASE = (process.env.ZPIX_BASE_URL || 'https://zpix.app').replace(/\/$/, '');
 const ZPIX_ID = (process.env.ZPIX_CLIENT_ID || '').trim();
 const ZPIX_SECRET = (process.env.ZPIX_CLIENT_SECRET || '').trim();
-const ALLOW_UNSIGNED = process.env.ZPIX_ALLOW_UNSIGNED === 'true';
+const REQUIRE_SIGNATURE = process.env.ZPIX_REQUIRE_SIGNATURE === 'true';
 const ZPIX_ON = !!(ZPIX_ID && ZPIX_SECRET);
 
 const DEP_MIN = 5, DEP_MAX = 5000;
@@ -127,7 +128,6 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
   if (typeof store.update !== 'function') throw new Error('payments.js precisa de store.update (transação atômica)');
 
   if (!ZPIX_ON) console.warn('[zpix] ZPIX_CLIENT_ID / ZPIX_CLIENT_SECRET não configurados — depósitos e saques desligados');
-  if (ALLOW_UNSIGNED) console.warn('[zpix] ATENÇÃO: ZPIX_ALLOW_UNSIGNED=true — webhooks sem assinatura estão sendo aceitos. Desligue depois do teste!');
 
   const emptyWallet = () => ({ saldo: 0, transactions: [] });
   const normWallet = (w) => {
@@ -187,13 +187,14 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
   // ---- operações de saldo (usadas pelo webhook e pelo painel do dono) ----
 
-  async function creditDeposit(userId, txid, paidAmount, source) {
+  async function creditDeposit(userId, txid, paidAmount, source, strict) {
     return changeWallet(userId, (w) => {
       const t = w.transactions.find((x) => x.id === txid);
       if (!t || t.tipo !== 'deposito') return { abort: true, result: 'not_found' };
       if (t.status === 'pago') return { abort: true, result: 'already_paid' };
       const expected = money(t.valor);
       const paid = Number(paidAmount) > 0 ? money(paidAmount) : expected;
+      if (strict && Math.abs(paid - expected) >= 0.01) return { abort: true, result: 'amount_mismatch_manual' };
       if (Math.abs(paid - expected) >= 0.01) {
         console.warn('[zpix] valor pago diferente do pedido', { userId, txid, expected, paid });
         t.valor_pedido = expected;
@@ -224,7 +225,9 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
   app.get('/api/wallet', auth, async (req, res) => {
     try {
       const w = await getWallet(req.user);
-      res.set('Cache-Control', 'no-store').json({ wallet: { saldo: w.saldo, transactions: w.transactions } });
+      // Não mostra os códigos da ZPIX para o jogador (eles servem para conferir o aviso de pagamento).
+      const txs = w.transactions.map(({ zpix_txid, external_id, ...t }) => t);
+      res.set('Cache-Control', 'no-store').json({ wallet: { saldo: w.saldo, transactions: txs } });
     } catch (e) {
       console.error('[wallet]', e);
       res.status(500).json({ erro: 'Erro ao buscar carteira' });
@@ -368,10 +371,20 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     console.log('[webhook] recebido', { id: hookId, event: h['x-webhook-event'] || '', assinado: !!h['x-webhook-signature'], bytes: raw.length });
     console.log('[webhook] corpo:', raw.toString('utf8').slice(0, 800));
 
-    // 1) Assinatura
+    // 1) Lê o conteúdo (JSON; se vier como formulário também funciona)
+    let payload = {};
+    const text = raw.toString('utf8');
+    try { payload = JSON.parse(text); }
+    catch (e) { payload = Object.fromEntries(new URLSearchParams(text)); }
+    if (!payload || typeof payload !== 'object') payload = {};
+    // Formato antigo (V1) às vezes vem dentro de "requestBody"
+    if (payload.requestBody && typeof payload.requestBody === 'object') payload = Object.assign({}, payload.requestBody, payload);
+
+    // 2) Assinatura
     const sig = h['x-webhook-signature'];
-    const ts = parseInt(h['x-webhook-timestamp'] || '0', 10);
-    if (sig) {
+    const signed = !!sig;
+    if (signed) {
+      const ts = parseInt(h['x-webhook-timestamp'] || '0', 10);
       if (ts > 0) {
         const tsSec = ts > 1e12 ? Math.floor(ts / 1000) : ts; // aceita segundos ou milissegundos
         if (Math.abs(Math.floor(now() / 1000) - tsSec) > SIG_TOLERANCE_S) {
@@ -383,8 +396,8 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         console.error('[webhook] assinatura inválida');
         return res.status(401).json({ error: 'invalid_signature' });
       }
-    } else if (!ALLOW_UNSIGNED) {
-      console.error('[webhook] sem assinatura — recusado (para testar, ZPIX_ALLOW_UNSIGNED=true)');
+    } else if (REQUIRE_SIGNATURE) {
+      console.error('[webhook] sem assinatura — recusado (ZPIX_REQUIRE_SIGNATURE=true)');
       return res.status(401).json({ error: 'missing_signature' });
     }
 
@@ -394,20 +407,42 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       return res.status(200).json({ received: true, sandbox: true });
     }
 
-    // 2) Lê o conteúdo
-    let payload = {};
-    const text = raw.toString('utf8');
-    try { payload = JSON.parse(text); }
-    catch (e) { payload = Object.fromEntries(new URLSearchParams(text)); } // caso venha como formulário
-    const data = (payload && typeof payload.data === 'object' && payload.data) || {};
-    const event = String(h['x-webhook-event'] || payload.event || payload.type || '').toLowerCase().trim();
-    const zpixId = String(pick(payload, 'transaction_id', 'transactionId', 'id') || '');
+    const zpixId = String(pick(payload, 'transaction_id', 'transactionId', 'idTransaction', 'id_transaction', 'txid') || '');
     const extId = String(pick(payload, 'external_id', 'externalId') || '');
     const amount = pick(payload, 'amount', 'valor', 'value');
 
-    if (!event || (!zpixId && !extId)) {
-      console.error('[webhook] sem evento ou sem id da transação', { event, zpixId, extId });
+    // Nome do evento: V2 manda "event"; o formato antigo manda status + type (ex.: PAID + DEPOSIT).
+    let event = String(h['x-webhook-event'] || payload.event || (/^[a-z]+\.[a-z]+$/i.test(String(payload.type || '')) ? payload.type : '') || '').toLowerCase().trim();
+    if (!event) {
+      const st = String(pick(payload, 'status') || '').toUpperCase();
+      const tp = String(pick(payload, 'type', 'transactionType', 'tipo') || '').toUpperCase();
+      const isIn = /DEPOSIT|CASHIN|CASH_IN|RECEIVE/.test(tp);
+      const isOut = /WITHDRAW|CASHOUT|CASH_OUT|PAYMENT|TRANSFER/.test(tp);
+      const ok = /^(PAID|COMPLETED|CONFIRMED|APPROVED|SUCCESS)$/.test(st);
+      const bad = /^(FAILED|ERROR|REJECTED|CANCELED|CANCELLED|REFUNDED)$/.test(st);
+      if (isIn && ok) event = 'cashin.confirmed';
+      else if (isOut && ok) event = 'cashout.confirmed';
+      else if (isOut && bad) event = 'cashout.failed';
+      else event = 'legacy:' + (tp || '?') + ':' + (st || '?');
+    }
+
+    if (!zpixId && !extId) {
+      console.error('[webhook] sem id da transação', { event });
       return res.status(400).json({ error: 'bad_payload' });
+    }
+
+    // Aviso SEM assinatura (formato antigo da ZPIX): só aceita o que não dá prejuízo se for falsificado.
+    //  - depósito: credita só se o id bater com um depósito pendente nosso E o valor for exatamente o pedido
+    //  - saque falhou: NÃO devolve saldo sozinho (fica para o dono conferir no painel)
+    if (!signed) {
+      console.warn('[webhook] sem assinatura (formato antigo) — aplicando checagens extras', { event, zpixId, extId });
+      if (event === 'cashout.failed') {
+        console.warn('[webhook] saque falhou sem assinatura — resolva no Painel do Dono');
+        return res.status(200).json({ received: true, manual: true });
+      }
+      if (!['cashin.confirmed', 'cashout.confirmed'].includes(event)) {
+        return res.status(200).json({ received: true, ignored: event });
+      }
     }
 
     // 3) Idempotência: "reserva" o processamento deste aviso. Se já foi feito, só confirma.
@@ -431,7 +466,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       }
 
       let result = 'ignored';
-      if (event === 'cashin.confirmed') result = (await creditDeposit(ref.userId, ref.txid, amount, 'webhook')).result;
+      if (event === 'cashin.confirmed') result = (await creditDeposit(ref.userId, ref.txid, amount, signed ? 'webhook' : 'webhook-v1', !signed)).result;
       else if (event === 'cashout.confirmed') result = (await finishWithdraw(ref.userId, ref.txid, true, 'webhook')).result;
       else if (event === 'cashout.failed') result = (await finishWithdraw(ref.userId, ref.txid, false, 'webhook')).result;
       else console.warn('[webhook] evento não tratado:', event);

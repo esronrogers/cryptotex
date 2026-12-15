@@ -32,6 +32,6 @@ services:
         sync: false
       - key: ZPIX_CLIENT_SECRET
         sync: false
-      # Só para teste: "true" aceita webhook sem assinatura. Deixe vazio/false em produção.
-      - key: ZPIX_ALLOW_UNSIGNED
+      # "true" passa a recusar avisos da ZPIX sem assinatura (use quando a ZPIX mandar o formato V2 assinado)
+      - key: ZPIX_REQUIRE_SIGNATURE
         sync: false
