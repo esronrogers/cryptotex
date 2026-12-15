@@ -257,15 +257,9 @@ app.post('/api/login', limit(10), async (req, res) => {
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra entrar agora' }); }
 });
 
+// Estado enviado pelo navegador nunca é autoridade para saldo, operações ou ranking.
 app.post('/api/state', auth, async (req, res) => {
-  try {
-    const st = req.body.state;
-    if (!st || typeof st !== 'object' || JSON.stringify(st).length > 70000) return res.status(400).json({ erro: 'Dados inválidos' });
-    req.user.state = st;
-    await store.set('users', req.user.id, req.user);
-    await saveRanking(req.user);
-    res.json({ ok: true });
-  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar' }); }
+  res.set('Cache-Control', 'no-store').json({ ok: true, financial_state: 'server_only' });
 });
 
 // CPF: só pode ser cadastrado uma vez (para contas antigas que não tinham CPF). Depois fica travado.
