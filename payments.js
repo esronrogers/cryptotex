@@ -75,6 +75,7 @@ async function zpixRequest(endpoint, fields, { timeoutMs = 20000 } = {}) {
 
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { raw: text.slice(0, 300) }; }
+  if (Array.isArray(data)) data = data[0] || {}; // o saque às vezes responde [ { statusCode, message } ]
 
   // Formatos de erro da ZPIX: { statusCode, message }  ou  { success: false, error: { code, message } }
   const statusCode = Number(data.statusCode) || 0;
@@ -313,6 +314,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
           cpf,
           valor: valor.toFixed(2),
           chave_pix: chave,
+          pix_key_type: 'cpf',
           descricao: 'Saque Cryptotex',
           urlnoty: baseOf(req) + '/api/webhook/pix',
         });
@@ -384,6 +386,12 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     } else if (!ALLOW_UNSIGNED) {
       console.error('[webhook] sem assinatura — recusado (para testar, ZPIX_ALLOW_UNSIGNED=true)');
       return res.status(401).json({ error: 'missing_signature' });
+    }
+
+    // Aviso de teste (sandbox) não mexe em saldo, a não ser que ZPIX_ACCEPT_SANDBOX=true.
+    if (String(h['x-sandbox'] || '') === '1' && process.env.ZPIX_ACCEPT_SANDBOX !== 'true') {
+      console.log('[webhook] sandbox — ignorado (não financeiro)');
+      return res.status(200).json({ received: true, sandbox: true });
     }
 
     // 2) Lê o conteúdo
