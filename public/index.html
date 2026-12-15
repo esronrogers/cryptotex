@@ -587,8 +587,8 @@ let S=Object.assign({},BLANK);
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s.bal==='number')S=Object.assign(S,s)}catch(e){}
 let open=[],cur=null,tf=1,dur=60,view='home',hk='all',ok='open',rk='w',notifs=[],unseen=0;
 const apiMode=!(window.claude&&window.claude.use)&&/^https?:/.test(location.protocol);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{bal:S.bal+open.reduce((s,o)=>s+o.amt,0)})))}catch(e){};syncLater()};
-const progress=()=>({bal:S.bal+open.reduce((s,o)=>s+o.amt,0),hist:S.hist,n:S.n,w:S.w,l:S.l,e:S.e,pnl:S.pnl,tx:S.tx,bonus:S.bonus});
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(Object.assign({},S,{bal:S.bal})))}catch(e){};syncLater()};
+const progress=()=>({hist:S.hist,n:S.n,w:S.w,l:S.l,e:S.e,pnl:S.pnl,tx:S.tx,bonus:S.bonus});
 
 async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},S.token?{Authorization:'Bearer '+S.token}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});
@@ -667,6 +667,7 @@ async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{cons
 async function enter(){
   screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
   try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; save(); ui(); renderWallet(); } catch(e) {}
+  try { await syncTrades(true) } catch(e) {}
   try { DEP.resume() } catch(e) {}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
@@ -766,15 +767,37 @@ document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.c
 let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color=r==='w'?'var(--up)':r==='l'?'var(--dn)':'var(--ink)';t.className='show';clearTimeout(tt);tt=setTimeout(()=>t.className='',2400)}
 
 /* ======== operar ======== */
-function trade(dir){
-  if(apiMode&&S.token)return toast('Operações temporariamente pausadas: estamos protegendo o saldo. Depósitos e saques continuam disponíveis.');
+let tradeSyncBusy=false,tradeSyncAt=0;
+async function syncTrades(force){
+  if(!apiMode||!S.token||tradeSyncBusy||(!force&&Date.now()-tradeSyncAt<1400))return;
+  tradeSyncBusy=true;tradeSyncAt=Date.now();
+  try{
+    const j=await api('/api/trades');
+    S.bal=Number(j.saldo)||0;
+    open=(j.open||[]).map(o=>{const a=BYS[o.asset]||{k:o.asset,p:o.entryPrice,d:6};return {id:o.id,pay:(o.payout||85)/100,a,dir:o.direction,amt:o.amount,entry:o.entryPrice,start:o.createdAt,end:o.expiresAt}});
+    S.hist=(j.recent||[]).map(o=>({id:o.id,a:o.asset,dir:o.direction,amt:o.amount,en:o.entryPrice,ex:o.exitPrice,r:o.result,pnl:o.profit,d:(BYS[o.asset]||{}).d||6,t:o.settledAt}));
+    save();ui();if(view==='ops')renderOps();if(view==='wallet')renderWallet();if(view==='hist')renderHist();
+  }catch(e){if(!String(e.message).includes('armazenamento transacional'))toast(e.message)}
+  finally{tradeSyncBusy=false}
+}
+async function trade(dir){
   if(!ready||!cur)return toast('Conectando ao mercado…');
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
+  if(apiMode&&S.token){
+    try{
+      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur});
+      S.bal=Number(j.saldo)||S.bal;
+      await syncTrades(true);
+      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno 85%',dir>0?'w':'l');ui();draw();
+    }catch(e){toast(e.message)}
+    return;
+  }
   if(amt>S.bal)return toast('Saldo insuficiente. Toque em Depositar');
   S.bal-=amt;open.push({pay:cur.pay/100,a:cur,dir,amt,entry:+cur.p.toFixed(cur.d),start:Date.now(),end:Date.now()+dur*1000});
   vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+cur.pay+'%',dir>0?'w':'l');save();ui();draw();
 }
 function settle(){
+  if(apiMode&&S.token){syncTrades(false);return}
   const t=Date.now();let ch=false;
   open=open.filter(o=>{
     if(t<o.end)return true;
