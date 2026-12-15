@@ -1182,6 +1182,21 @@ function logoSrc(){const sym=document.getElementById('cmark');if(!sym)return'';c
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="240" height="240" viewBox="0 0 120 120"><defs>${d.innerHTML}</defs><use href="#cmark" xlink:href="#cmark"/></svg>`)}
 function spaced(x,t,cx,y,sp){const w=[...t].reduce((s,ch)=>s+x.measureText(ch).width+sp,-sp);let px=cx-w/2;x.textAlign='left';for(const ch of t){x.fillText(ch,px,y);px+=x.measureText(ch).width+sp}x.textAlign='center';return w}
 function rrect(x,X,Y,w,h,r){x.beginPath();x.moveTo(X+r,Y);x.arcTo(X+w,Y,X+w,Y+h,r);x.arcTo(X+w,Y+h,X,Y+h,r);x.arcTo(X,Y+h,X,Y,r);x.arcTo(X,Y,X+w,Y,r);x.closePath()}
+async function tradeCandles(asset,st,te){
+  const dur=Math.max(60000,te-st),g=Math.max(1000,Math.round(dur/12/1000)*1000),from=Math.floor((st-dur*.4)/g)*g,end=Math.floor(te/1000)*1000+999,sym=asset+'USDT';
+  const rows=[];let t0=from;
+  for(let n=0;n<3&&t0<=end;n++){
+    let got=null;
+    for(const host of ['https://api.binance.com','https://data-api.binance.vision']){
+      try{const r=await fetch(host+'/api/v3/klines?symbol='+sym+'&interval=1s&startTime='+t0+'&endTime='+end+'&limit=1000',{cache:'no-store'});if(!r.ok)continue;const j=await r.json();if(Array.isArray(j)){got=j;break}}catch(e){}
+    }
+    if(!got||!got.length)break;rows.push(...got);t0=+got[got.length-1][0]+1000;if(got.length<1000)break;
+  }
+  if(rows.length<10)return null;
+  const out=[];for(const k of rows){const t=+k[0],b=from+Math.floor((t-from)/g)*g;let c=out[out.length-1];
+    if(!c||c.t!==b){c={t:b,o:+k[1],h:+k[2],l:+k[3],c:+k[4]};out.push(c)}else{c.h=Math.max(c.h,+k[2]);c.l=Math.min(c.l,+k[3]);c.c=+k[4]}}
+  return out.length>=4?{cs:out,g}:null;
+}
 async function makeCard(h,phrase){
   const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const F='"Roboto Condensed","Roboto",sans-serif',FX='"Exo 2","Roboto Condensed",sans-serif';
@@ -1228,11 +1243,13 @@ async function makeCard(h,phrase){
   x.textAlign='center';
   // mini gráfico com entrada e saída
   const X0=68,X1=1012,Y0=700,Y1=940,te=h.te||h.t,st=h.st||te-60000,A=BYS[h.a];
-  let cs=A&&A.m?A.m.filter(c=>c.t<te).slice(-22):[];if(cs.length&&te-cs[cs.length-1].t>2*M)cs=[];
+  // Foco na própria operação: velas curtas (de segundos) da Binance, do pouco antes da entrada até a saída
+  let U=M,cs=[];const tc=h.st?await tradeCandles(h.a,st,te):null;
+  if(tc){cs=tc.cs;U=tc.g}else{cs=A&&A.m?A.m.filter(c=>c.t<te).slice(-22):[];if(cs.length&&te-cs[cs.length-1].t>2*M)cs=[]}
   if(cs.length>=4){
     let lo=Math.min(h.en,h.ex,...cs.map(c=>c.l)),hi=Math.max(h.en,h.ex,...cs.map(c=>c.h));const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
     const Y=v=>Y1-(v-lo)/(hi-lo)*(Y1-Y0),bw=(X1-X0)/cs.length;
-    const TX=t=>Math.min(X1-6,Math.max(X0+6,X0+(t-cs[0].t)/M*bw)),ex0=TX(st);
+    const TX=t=>Math.min(X1-6,Math.max(X0+6,X0+(t-cs[0].t)/U*bw)),ex0=TX(st);
     x.fillStyle='rgba(246,195,67,.07)';x.fillRect(ex0,Y0-10,X1-ex0,Y1-Y0+20);
     cs.forEach((c,i)=>{const cx=X0+i*bw+bw/2,col=c.c>=c.o?'#1fd15a':'#ff3b3b';x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(cx,Y(c.h));x.lineTo(cx,Y(c.l));x.stroke();x.fillStyle=col;const yt=Y(Math.max(c.o,c.c));x.fillRect(cx-bw*.32,yt,bw*.64,Math.max(3,Math.abs(Y(c.o)-Y(c.c))))});
     x.setLineDash([10,8]);x.strokeStyle='rgba(255,215,90,.85)';x.lineWidth=2.8;x.beginPath();x.moveTo(X0,Y(h.en));x.lineTo(X1,Y(h.en));x.stroke();x.setLineDash([]);
