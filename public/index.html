@@ -767,6 +767,7 @@ let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color
 
 /* ======== operar ======== */
 function trade(dir){
+  if(apiMode&&S.token)return toast('Operações temporariamente pausadas: estamos protegendo o saldo. Depósitos e saques continuam disponíveis.');
   if(!ready||!cur)return toast('Conectando ao mercado…');
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
   if(amt>S.bal)return toast('Saldo insuficiente. Toque em Depositar');
