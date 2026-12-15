@@ -771,7 +771,7 @@ let tt;function toast(msg,r){const t=$('#toast');t.textContent=msg;t.style.color
 /* ======== operar ======== */
 let tradeSyncBusy=false,tradeSyncAt=0;
 async function syncTrades(force){
-  if(!apiMode||!S.token||tradeSyncBusy||(!force&&Date.now()-tradeSyncAt<1400))return;
+  if(!apiMode||!S.token||tradeSyncBusy||(!force&&Date.now()-tradeSyncAt<(open.length?1400:8000)))return;
   tradeSyncBusy=true;tradeSyncAt=Date.now();
   try{
     const j=await api('/api/trades');
@@ -782,17 +782,24 @@ async function syncTrades(force){
   }catch(e){if(!String(e.message).includes('armazenamento transacional'))toast(e.message)}
   finally{tradeSyncBusy=false}
 }
+let tradeBusy=false;
+function tradeLock(on){tradeBusy=on;['#up','#dn'].forEach(q=>{const b=$(q);if(b){b.disabled=on;b.style.opacity=on?'.6':''}})}
 async function trade(dir){
   if(!ready||!cur)return toast('Conectando ao mercado…');
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
   if(apiMode&&S.token){
+    if(tradeBusy)return;
+    tradeLock(true);vib(10);
     try{
       const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur,quotedPayout:cur.pay});
       if(j.changed){toast('A volatilidade mudou: o retorno de '+j.asset+' agora é '+j.payout+'%. Confira e toque de novo.','w');return}
       S.bal=Number(j.saldo)||S.bal;
-      await syncTrades(true);
+      const o=j.operation;
+      if(o&&!open.some(x=>x.id===o.id)){const a=BYS[o.asset]||{k:o.asset,p:o.entryPrice,d:6};open.push({id:o.id,pay:(o.payout||85)/100,a,dir:o.direction,amt:o.amount,entry:o.entryPrice,start:o.createdAt,end:o.expiresAt})}
+      setTimeout(()=>syncTrades(true),1500);
       vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+((j.operation&&j.operation.payout)||cur.pay)+'%',dir>0?'w':'l');ui();draw();
     }catch(e){toast(e.message)}
+    finally{tradeLock(false)}
     return;
   }
   if(amt>S.bal)return toast('Saldo insuficiente. Toque em Depositar');
@@ -1096,7 +1103,7 @@ function mkChart(){
   try{new ResizeObserver(()=>{if(pendingReset)resetView()}).observe(el)}catch(e){}
   chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||!lastRows)return;const away=r.to<lastRows-1.5;const b=$('#cNow');if(b)b.hidden=!away});
 }
-let fitKey='',lastRows=0,entryLines=[];
+let fitKey='',lastRows=0,entryLines=[],dataKey='',dataLastT=0;
 const SHOW_BARS=60;
 function resetView(){
   if(!chart||!lastRows)return;
@@ -1121,10 +1128,18 @@ function drawEntries(){
 function draw(){
   if(!ready||!cur)return;
   mkChart();if(!chart||!candle)return;
-  const K=tf,MN=200,rows=agg(cur,K,MN);
-  candle.setData(rows.map(c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c})));
-  vol.setData(rows.map(c=>({time:c.t/1000,value:0,color:c.c>=c.o?'rgba(31,209,90,.35)':'rgba(255,59,59,.35)'})));
-  lastRows=rows.length;
+  const K=tf,MN=200,rows=agg(cur,K,MN);if(!rows.length)return;
+  const CB=c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c}),VB=c=>({time:c.t/1000,value:0,color:c.c>=c.o?'rgba(31,209,90,.35)':'rgba(255,59,59,.35)'});
+  const dk=cur.k+'|'+tf,L=rows.length,tl=rows[L-1].t,prev=dataLastT;let quick=false;
+  if(dk===dataKey&&tl>=prev&&tl-prev<=K*M){
+    try{
+      if(tl>prev&&L>1&&rows[L-2].t===prev){candle.update(CB(rows[L-2]));vol.update(VB(rows[L-2]))}
+      candle.update(CB(rows[L-1]));vol.update(VB(rows[L-1]));quick=true;
+    }catch(e){quick=false}
+  }
+  if(!quick){candle.setData(rows.map(CB));vol.setData(rows.map(VB));lastRows=L}
+  else if(tl>prev)lastRows++;
+  dataKey=dk;dataLastT=tl;
   const last=cur.m[cur.m.length-1],up=last.c>=last.o;
   const lab=$('#cvLab');if(lab)lab.innerHTML=`${cur.k} · <b>${fp(cur,cur.p)}</b> · <i>${pct(ch24(cur))}</i>`;
   // Só reposiciona o gráfico quando troca a moeda ou o tempo — assim o zoom da pessoa não é desfeito a cada segundo
@@ -1183,7 +1198,6 @@ async function bootMarket(){
     if(a.m.length>1440)a.m.shift();
     a.pu=p;a.o24=Number(d.openPrice||d.o)||a.o24||p;a.p=p;a.d=dec(p);a.v=estV(a);a.pay=payOf(a);
     LIVE=true;
-    if(view==='home'&&cur===a)draw();if(view==='mkt')renderMkt();live();
   };
   const symbols=A.map(a=>a.k+'USDT');
   let ws=null,wsReady=false;

@@ -12,28 +12,42 @@ const now = () => Date.now();
 const id = () => crypto.randomBytes(16).toString('hex');
 let exchangeInfoCache = { at: 0, symbols: new Set() };
 let processing = false;
+const HOSTS = [API, 'https://data-api.binance.vision'];
+let goodHost = null; // lembra qual endereço da Binance respondeu, para não perder tempo com o que bloqueia
 
 async function binance(path) {
   let lastError;
-  for (const host of [API, 'https://data-api.binance.vision']) {
+  const order = goodHost ? [goodHost, ...HOSTS.filter(h => h !== goodHost)] : HOSTS;
+  for (const host of order) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 7000);
     try {
       const r = await fetch(host + path, { headers: { Accept: 'application/json' }, signal: ctrl.signal, cache: 'no-store' });
       if (!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
+      const data = await r.json();
+      goodHost = host;
+      return data;
     } catch (e) { lastError = e; }
     finally { clearTimeout(timer); }
   }
   throw new Error('Binance indisponível: ' + (lastError && lastError.message || 'sem resposta'));
 }
-async function allowedSymbol(asset) {
-  if (now() - exchangeInfoCache.at > 10 * 60 * 1000) {
-    const data = await binance('/api/v3/exchangeInfo');
-    exchangeInfoCache = { at: now(), symbols: new Set((data.symbols || [])
-      .filter(s => s.status === 'TRADING' && s.isSpotTradingAllowed !== false && s.quoteAsset === 'USDT')
-      .map(s => s.symbol)) };
+// A lista de pares é grande: carrega uma vez e depois atualiza em segundo plano,
+// sem fazer nenhuma entrada esperar por ela.
+let exchangeInfoLoading = null;
+function refreshExchangeInfo() {
+  if (!exchangeInfoLoading) {
+    exchangeInfoLoading = binance('/api/v3/exchangeInfo').then(data => {
+      exchangeInfoCache = { at: now(), symbols: new Set((data.symbols || [])
+        .filter(s => s.status === 'TRADING' && s.isSpotTradingAllowed !== false && s.quoteAsset === 'USDT')
+        .map(s => s.symbol)) };
+    }).finally(() => { exchangeInfoLoading = null; });
   }
+  return exchangeInfoLoading;
+}
+async function allowedSymbol(asset) {
+  if (!exchangeInfoCache.at) await refreshExchangeInfo();
+  else if (now() - exchangeInfoCache.at > 10 * 60 * 1000) refreshExchangeInfo().catch(e => console.warn('[trades:exchangeInfo]', e.message));
   const symbol = String(asset || '').toUpperCase() + 'USDT';
   if (!/^[A-Z0-9]{2,20}USDT$/.test(symbol) || !exchangeInfoCache.symbols.has(symbol)) throw new Error('Este ativo não possui par USDT ativo na Binance.');
   return symbol;
@@ -47,9 +61,11 @@ async function ticker(symbol) {
 // Mesma regra de volatilidade do app (candles de 1 minuto da Binance):
 // movimento forte em 5 ou 15 min → retorno 28% ou 25%; normal → 85%.
 // Uma única chamada à Binance por operação (não pesa o servidor).
-async function volatilityPayout(symbol, price) {
+async function minuteCloses(symbol) {
   const rows = await binance('/api/v3/klines?symbol=' + encodeURIComponent(symbol) + '&interval=1m&limit=200');
-  const c = Array.isArray(rows) ? rows.map(x => Number(x[4])).filter(v => Number.isFinite(v) && v > 0) : [];
+  return Array.isArray(rows) ? rows.map(x => Number(x[4])).filter(v => Number.isFinite(v) && v > 0) : [];
+}
+function volatilityPayout(c, price) {
   const L = c.length;
   if (L < 17) return 85;
   const r = [];
@@ -117,8 +133,9 @@ function register(app, { store, auth }) {
       if (!DURATIONS.has(duration)) return res.status(400).json({ erro: 'Tempo de operação inválido.' });
 
       const symbol = await allowedSymbol(asset);
-      const entryPrice = await ticker(symbol);
-      const payout = await volatilityPayout(symbol, entryPrice);
+      // Preço e velas buscados ao mesmo tempo (antes era um depois do outro).
+      const [entryPrice, closes] = await Promise.all([ticker(symbol), minuteCloses(symbol)]);
+      const payout = volatilityPayout(closes, entryPrice);
       const quotedPayout = Number(req.body.quotedPayout);
       // Se o retorno mudou entre a tela e o servidor, não abre: avisa o novo valor para o jogador conferir.
       if (PAYOUTS.includes(quotedPayout) && quotedPayout !== payout) {
@@ -181,6 +198,7 @@ function register(app, { store, auth }) {
     } catch (e) { console.error('[trades:worker]', e); }
     finally { processing = false; }
   }
+  refreshExchangeInfo().catch(e => console.warn('[trades:exchangeInfo]', e.message));
   const timer = setInterval(processDue, 1000);
   if (timer.unref) timer.unref();
   processDue();
