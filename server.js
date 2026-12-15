@@ -472,5 +472,6 @@ app.post('/api/admin/promote', adminAuth, async (req, res) => {
    PAGAMENTOS ZPIX (depósito, saque e webhook) — ver payments.js
    ========================================= */
 require('./payments').register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits });
+require('./trades').register(app, { store, auth });
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));
