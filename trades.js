@@ -10,6 +10,7 @@ const key = (s) => String(s || '').replace(/[.#$\[\]\/]/g, '_').slice(0, 200);
 const now = () => Date.now();
 const id = () => crypto.randomBytes(16).toString('hex');
 let exchangeInfoCache = { at: 0, symbols: new Set() };
+const displayQuoteCache = new Map();
 let processing = false;
 
 async function binance(path) {
@@ -68,6 +69,20 @@ async function payoutQuote(asset) {
   const payout = z >= 3.6 ? 25 : z >= 2.6 ? 28 : 85;
   return { symbol, price, payout, quoteAt: now() };
 }
+
+// Cotação curta apenas para os selos visuais; a abertura da operação sempre recalcula sem cache.
+async function displayPayoutQuote(asset) {
+  const symbol = await allowedSymbol(asset);
+  const cached = displayQuoteCache.get(symbol);
+  if (cached && now() - cached.quoteAt < 6000) return cached;
+  const quote = await payoutQuote(asset);
+  displayQuoteCache.set(symbol, quote);
+  if (displayQuoteCache.size > 100) {
+    for (const [key, value] of displayQuoteCache) if (now() - value.quoteAt > 30000) displayQuoteCache.delete(key);
+  }
+  return quote;
+}
+
 async function expiryClose(symbol, expiresAt) {
   // A expiração é alinhada ao segundo; usamos o fechamento do candle Binance de 1 segundo.
   const start = Math.floor(expiresAt / 1000) * 1000;
@@ -106,6 +121,31 @@ function register(app, { store, auth }) {
       const msg = String(e.message || '');
       const client = /ativo não possui|Histórico|inválido/.test(msg);
       res.status(client ? 400 : 503).json({ erro: client ? msg : 'Não foi possível calcular o retorno com a Binance. Tente novamente.' });
+    }
+  });
+
+  app.get('/api/trades/quotes', auth, async (req, res) => {
+    try {
+      const assets = [...new Set(String(req.query.assets || '').toUpperCase().split(',').map(x => x.trim()).filter(Boolean))];
+      if (!assets.length || assets.length > 40 || assets.some(x => !/^[A-Z0-9]{2,20}$/.test(x))) {
+        return res.status(400).json({ erro: 'Lista de moedas inválida.' });
+      }
+      const quotes = {};
+      // Limita a concorrência para não sobrecarregar a Binance nem o servidor.
+      for (let i = 0; i < assets.length; i += 10) {
+        await Promise.all(assets.slice(i, i + 10).map(async asset => {
+          try {
+            const q = await displayPayoutQuote(asset);
+            quotes[asset] = { payout: q.payout, quoteAt: q.quoteAt };
+          } catch (e) {
+            quotes[asset] = { error: true };
+          }
+        }));
+      }
+      res.set('Cache-Control', 'no-store').json({ quotes, quoteAt: now() });
+    } catch (e) {
+      console.error('[trades:quotes]', e);
+      res.status(503).json({ erro: 'Não foi possível atualizar os retornos das moedas.' });
     }
   });
 
