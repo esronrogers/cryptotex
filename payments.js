@@ -24,6 +24,8 @@ const ZPIX_ON = !!(ZPIX_ID && ZPIX_SECRET);
 
 const DEP_MIN = 5, DEP_MAX = 5000;
 const SAQ_MIN = 5, SAQ_MAX = 5000;
+const SAQ_AUTO_MAX = 50;                 // até R$ 50: saque sai na hora
+const SAQ_HOLD_MS = 24 * 60 * 60 * 1000; // acima de R$ 50: espera 24 h (o dono pode liberar, bloquear +24 h ou excluir)
 const MAX_TX_LIST = 200;             // quantas transações guardar no histórico de cada carteira
 const SIG_TOLERANCE_S = 300;         // webhook com mais de 5 min de diferença é recusado
 const CLAIM_STALE_MS = 5 * 60 * 1000; // processamento travado há mais de 5 min pode ser refeito
@@ -279,6 +281,40 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     }
   });
 
+  // Envia o Pix de um saque já reservado (usado na hora, para saques pequenos, e pelo agendador, para os maiores).
+  async function sendWithdraw(userId, txid, d) {
+    let zp;
+    try {
+      zp = await zpixRequest('/v3/pix/withdraw', {
+        nome: d.nome, cpf: d.cpf, valor: money(d.valor).toFixed(2), chave_pix: d.chave,
+        pix_key_type: 'cpf', descricao: 'Saque Cryptotex', urlnoty: d.urlnoty,
+      });
+    } catch (e) {
+      if (e instanceof ZpixError && e.uncertain) {
+        // Não dá pra saber se o Pix saiu: NÃO devolve o saldo sozinho. Fica para conferir no painel.
+        await changeWallet(userId, (w) => {
+          const t = w.transactions.find((x) => x.id === txid);
+          if (t) { t.status = 'verificar'; t.erro = e.code; }
+          return {};
+        });
+        console.error('[withdraw] resultado incerto, marcado para verificar', { userId, txid, code: e.code });
+        return { uncertain: true };
+      }
+      // Recusado com certeza (dado inválido, sem saldo na conta da ZPIX etc.): devolve o valor.
+      await finishWithdraw(userId, txid, false, 'recusado:' + (e.code || 'erro'));
+      return { refused: true, message: e.message };
+    }
+    const zpixId = String(pick(zp, 'transactionId', 'transaction_id', 'id') || '');
+    await changeWallet(userId, (w) => {
+      const t = w.transactions.find((x) => x.id === txid);
+      if (t) { t.zpix_txid = zpixId; if (t.status === 'processando') t.status = 'pendente'; }
+      return {};
+    });
+    await indexTx(zpixId, userId, txid);
+    console.log('[zpix] saque enviado', { userId, txid, zpixId, valor: d.valor });
+    return { ok: true };
+  }
+
   app.post('/api/withdraw', auth, async (req, res) => {
     let reserved = null;
     try {
@@ -295,57 +331,36 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
       await getWallet(req.user);
       const txid = crypto.randomBytes(16).toString('hex');
+      const agendar = valor > SAQ_AUTO_MAX;
+      const dados = { nome: req.user.name, cpf, chave, valor, urlnoty: baseOf(req) + '/api/webhook/pix' };
 
       // 1) Reserva o valor de forma atômica (ninguém consegue sacar o mesmo saldo duas vezes).
       const r = await changeWallet(req.user.id, (w) => {
-        if (w.transactions.some((t) => t.tipo === 'saque' && (t.status === 'processando' || t.status === 'verificar')))
+        if (w.transactions.some((t) => t.tipo === 'saque' && ['processando', 'verificar', 'agendado'].includes(t.status)))
           return { abort: true, result: 'busy' };
         if (valor > w.saldo) return { abort: true, result: 'insufficient' };
         w.saldo -= valor;
-        w.transactions.unshift({ id: txid, tipo: 'saque', valor, status: 'processando', data: now(), chave_pix: chave });
+        const t = { id: txid, tipo: 'saque', valor, status: agendar ? 'agendado' : 'processando', data: now(), chave_pix: chave };
+        if (agendar) { t.libera_em = now() + SAQ_HOLD_MS; t.bloqueios = 0; t.envio = dados; }
+        w.transactions.unshift(t);
         return { result: 'ok' };
       });
       if (r.result === 'busy') return res.status(409).json({ erro: 'Você já tem um saque em andamento. Aguarde ele terminar.' });
       if (r.result !== 'ok') return res.status(400).json({ erro: 'Saldo insuficiente' });
       reserved = txid;
 
-      // 2) Pede o Pix para a ZPIX.
-      let zp;
-      try {
-        zp = await zpixRequest('/v3/pix/withdraw', {
-          nome: req.user.name,
-          cpf,
-          valor: valor.toFixed(2),
-          chave_pix: chave,
-          pix_key_type: 'cpf',
-          descricao: 'Saque Cryptotex',
-          urlnoty: baseOf(req) + '/api/webhook/pix',
-        });
-      } catch (e) {
-        if (e instanceof ZpixError && e.uncertain) {
-          // Não dá pra saber se o Pix saiu: NÃO devolve o saldo sozinho. Fica para conferir no painel.
-          await changeWallet(req.user.id, (w) => {
-            const t = w.transactions.find((x) => x.id === txid);
-            if (t) { t.status = 'verificar'; t.erro = e.code; }
-            return {};
-          });
-          console.error('[withdraw] resultado incerto, marcado para verificar', { userId: req.user.id, txid, code: e.code });
-          return res.status(202).json({ sucesso: true, txid, aviso: 'Saque em análise. Se não cair, o valor volta para o seu saldo.' });
-        }
-        // Recusado com certeza (dado inválido, sem saldo na conta da ZPIX etc.): devolve o valor.
-        await finishWithdraw(req.user.id, txid, false, 'recusado:' + (e.code || 'erro'));
-        reserved = null;
-        return res.status(400).json({ erro: 'Saque recusado: ' + e.message });
+      // 2a) Acima de R$ 50: fica agendado por 24 h (aparece no Painel do Dono).
+      if (agendar) {
+        const t = r.wallet.transactions.find((x) => x.id === txid);
+        console.log('[zpix] saque agendado', { userId: req.user.id, txid, valor, libera_em: t && t.libera_em });
+        return res.json({ sucesso: true, txid, agendado: true, libera_em: t && t.libera_em });
       }
 
-      const zpixId = String(pick(zp, 'transactionId', 'transaction_id', 'id') || '');
-      await changeWallet(req.user.id, (w) => {
-        const t = w.transactions.find((x) => x.id === txid);
-        if (t) { t.zpix_txid = zpixId; if (t.status === 'processando') t.status = 'pendente'; }
-        return {};
-      });
-      await indexTx(zpixId, req.user.id, txid);
-      console.log('[zpix] saque solicitado', { userId: req.user.id, txid, zpixId, valor });
+      // 2b) Até R$ 50: pede o Pix para a ZPIX na hora.
+      const out = await sendWithdraw(req.user.id, txid, dados);
+      reserved = null;
+      if (out.uncertain) return res.status(202).json({ sucesso: true, txid, aviso: 'Saque em análise. Se não cair, o valor volta para o seu saldo.' });
+      if (out.refused) return res.status(400).json({ erro: 'Saque recusado: ' + out.message });
       res.json({ sucesso: true, txid });
     } catch (e) {
       console.error('[withdraw]', e);
@@ -359,6 +374,38 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       res.status(500).json({ erro: 'Não foi possível processar o saque. Tente novamente.' });
     }
   });
+
+  // Agendador: a cada minuto, envia os saques agendados cujo prazo de 24 h já venceu.
+  let saqBusy = false;
+  async function releaseDue() {
+    if (saqBusy || !ZPIX_ON || store.kind !== 'firebase') return;
+    saqBusy = true;
+    try {
+      const wallets = await store.all('wallets');
+      for (const userId of Object.keys(wallets || {})) {
+        const due = normWallet(wallets[userId]).transactions.filter((t) => t.tipo === 'saque' && t.status === 'agendado' && t.libera_em <= now());
+        for (const t0 of due) {
+          let dados = null;
+          // Trava atômica: só envia se continua agendado e vencido (se o dono bloqueou ou excluiu agora, não envia).
+          const c = await changeWallet(userId, (w) => {
+            const t = w.transactions.find((x) => x.id === t0.id);
+            if (!t || t.status !== 'agendado' || !(t.libera_em <= now()) || !t.envio) return { abort: true, result: 'skip' };
+            t.status = 'processando'; t.liberado_em = now(); dados = t.envio;
+            return { result: 'claimed' };
+          });
+          if (c.result !== 'claimed' || !dados) continue;
+          try { await sendWithdraw(userId, t0.id, dados); }
+          catch (e) {
+            console.error('[withdraw:agendado]', t0.id, e.message);
+            await changeWallet(userId, (w) => { const t = w.transactions.find((x) => x.id === t0.id); if (t && t.status === 'processando') t.status = 'verificar'; return {}; }).catch(() => {});
+          }
+        }
+      }
+    } catch (e) { console.error('[withdraw:agendador]', e.message); }
+    finally { saqBusy = false; }
+  }
+  setInterval(releaseDue, 60 * 1000);
+  setTimeout(releaseDue, 15 * 1000);
 
   /* ---------- webhook ---------- */
 
@@ -496,8 +543,8 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         const w = normWallet(wallets[uid]);
         const u = users[uid] || {};
         for (const t of w.transactions) {
-          if (['pendente', 'processando', 'verificar'].includes(t.status)) {
-            out.push({ userId: uid, name: u.name || '?', email: u.email || '', txid: t.id, zpix_txid: t.zpix_txid || '', tipo: t.tipo, valor: t.valor, status: t.status, data: t.data });
+          if (['pendente', 'processando', 'verificar', 'agendado'].includes(t.status)) {
+            out.push({ userId: uid, name: u.name || '?', email: u.email || '', txid: t.id, zpix_txid: t.zpix_txid || '', tipo: t.tipo, valor: t.valor, status: t.status, data: t.data, libera_em: t.libera_em || 0, bloqueios: t.bloqueios || 0 });
           }
         }
       }
@@ -515,13 +562,26 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     try {
       const userId = String(req.body.userId || ''), txid = String(req.body.txid || ''), acao = String(req.body.acao || '');
       if (isOwner && !isOwner(req.user)) return res.status(403).json({ erro: 'Só o dono pode resolver pagamentos' });
-      if (!userId || !txid || !['confirmar', 'falhou'].includes(acao)) return res.status(400).json({ erro: 'Dados inválidos' });
+      if (!userId || !txid || !['confirmar', 'falhou', 'liberar', 'bloquear', 'excluir'].includes(acao)) return res.status(400).json({ erro: 'Dados inválidos' });
       const w = normWallet(await store.get('wallets', userId));
       const t = w.transactions.find((x) => x.id === txid);
       if (!t) return res.status(404).json({ erro: 'Transação não encontrada' });
       const quem = 'admin:' + (req.user.email || req.user.id);
       let r;
-      if (t.tipo === 'deposito') {
+      if (t.tipo === 'saque' && t.status === 'agendado') {
+        // Saque agendado: liberar agora, bloquear (+24 h a partir de agora) ou excluir (devolve o valor ao saldo do jogador).
+        if (acao === 'excluir' || acao === 'falhou') r = await finishWithdraw(userId, txid, false, quem + ':excluido');
+        else r = await changeWallet(userId, (ww) => {
+          const x = ww.transactions.find((y) => y.id === txid);
+          if (!x || x.status !== 'agendado') return { abort: true, result: 'not_scheduled' };
+          if (acao === 'bloquear') { x.libera_em = Math.max(x.libera_em || 0, now()) + SAQ_HOLD_MS; x.bloqueios = (x.bloqueios || 0) + 1; x.bloqueado_por = quem; return { result: 'blocked' }; }
+          if (acao === 'liberar') { x.libera_em = now(); x.liberado_por = quem; return { result: 'released' }; }
+          return { abort: true, result: 'invalid_action' }; // "confirmar" não vale aqui: o Pix ainda não foi enviado
+        });
+        if (r.result === 'released') setTimeout(releaseDue, 500);
+      } else if (['liberar', 'bloquear', 'excluir'].includes(acao)) {
+        return res.status(400).json({ erro: 'Essa ação só vale para saques agendados.' });
+      } else if (t.tipo === 'deposito') {
         if (acao === 'confirmar') r = await creditDeposit(userId, txid, 0, quem);
         else r = await changeWallet(userId, (ww) => {
           const x = ww.transactions.find((y) => y.id === txid);

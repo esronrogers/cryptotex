@@ -357,7 +357,7 @@ img.ic.sv{background:#fff}
   <div class="fld" style="margin-bottom:10px"><input id="saqChave" type="text" placeholder="Sua chave Pix (CPF)" style="font-size:18px"></div>
 
   <button class="gbtn wbtn" id="saqGo">Enviar Saque</button>
-  <div class="info" style="margin-top:10px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Por segurança, a chave Pix deve ser do tipo <b>CPF</b> e o número deve ser igual ao CPF digitado acima.</div>
+  <div class="info" style="margin-top:10px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Por segurança, a chave Pix deve ser do tipo <b>CPF</b> e o número deve ser igual ao CPF digitado acima.<br>Saques de até <b>R$ 50,00</b> saem na hora. Acima disso, são liberados em até <b>24 horas</b>.</div>
 </section>
 
 <section class="view" id="v-hist" hidden>
@@ -464,7 +464,7 @@ img.ic.sv{background:#fff}
   </div>
   <div class="card box" id="aPayBox" hidden>
     <h2>Pagamentos pendentes</h2>
-    <p class="m" style="font-size:14px;margin:0 0 8px">Confira no painel da ZPIX antes de resolver. "Confirmar" credita o depósito (ou marca o saque como pago). "Falhou" cancela o depósito (ou devolve o valor do saque).</p>
+    <p class="m" style="font-size:14px;margin:0 0 8px">Saques <b>AGENDADOS</b> (acima de R$ 50) saem sozinhos quando o prazo vence: "Liberar agora" envia já, "Bloquear +24h" segura por mais 24 horas e "Excluir" cancela e devolve o valor ao saldo do jogador. Nos demais, confira no painel da ZPIX antes de resolver. "Confirmar" credita o depósito (ou marca o saque como pago). "Falhou" cancela o depósito (ou devolve o valor do saque).</p>
     <div id="aPays"><p class="empty">Carregando…</p></div>
   </div>
   <input class="sin" id="aSearch" placeholder="Buscar por nome ou e-mail" style="margin:2px 0">
@@ -1053,7 +1053,8 @@ $('#saqGo').addEventListener('click', async () => {
   btn.innerHTML = '<span class="spin"></span> Solicitando...';
   try {
     const res = await api('/api/withdraw', { valor: valor, cpf: cpf, chave: chave });
-    result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
+    if (res && res.agendado) result('g', 'Saque Agendado!', brl(valor), 'Saques acima de R$ 50,00 são liberados em até 24 horas, após a análise de segurança.');
+    else result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
     S.bal -= valor;
     save(); ui(); renderWallet();
     go('wallet');
@@ -1127,8 +1128,8 @@ async function loadAdmin(){
 }
 async function loadPays(){
   try{const r=await api('/api/admin/payments');const L=r.pagamentos||[];
-    $('#aPays').innerHTML=L.length?L.map(p=>`<div class="au"><div><div class="nm">${p.tipo==='deposito'?'⬇️ Depósito':'⬆️ Saque'} · ${brl(Number(p.valor)||0)} <span class="apill ${p.status==='verificar'?'blk':'no'}">${esc(p.status.toUpperCase())}</span></div><div class="em">${esc(p.name)} · ${esc(p.email)}</div><div class="meta">${dt(p.data)}${p.zpix_txid?' · ZPIX '+esc(p.zpix_txid.slice(0,8)):''}</div><div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|confirmar">Confirmar</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|falhou">Falhou</button></div></div></div>`).join(''):'<p class="empty">Nenhum pagamento pendente ✓</p>';
-    $$('[data-pc]').forEach(b=>b.addEventListener('click',async()=>{const [userId,txid,acao]=b.dataset.pc.split('|');if(!confirm(acao==='confirmar'?'Confirmar este pagamento? (confira na ZPIX antes)':'Marcar como falhou?'))return;try{const r=await api('/api/admin/payments/resolve',{userId,txid,acao});toast('Feito: '+r.result);loadPays()}catch(e){toast(e.message)}}));
+    $('#aPays').innerHTML=L.length?L.map(p=>`<div class="au"><div><div class="nm">${p.tipo==='deposito'?'⬇️ Depósito':'⬆️ Saque'} · ${brl(Number(p.valor)||0)} <span class="apill ${p.status==='verificar'?'blk':'no'}">${esc(p.status.toUpperCase())}</span></div><div class="em">${esc(p.name)} · ${esc(p.email)}</div><div class="meta">${dt(p.data)}${p.zpix_txid?' · ZPIX '+esc(p.zpix_txid.slice(0,8)):''}</div>${p.status==='agendado'?`<div class="meta" style="color:var(--gold2)">⏳ Libera em ${dt(p.libera_em)}${p.bloqueios?' · bloqueado '+p.bloqueios+'x':''}</div><div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|liberar">Liberar agora</button><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|bloquear">Bloquear +24h</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|excluir">Excluir</button></div>`:`<div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|confirmar">Confirmar</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|falhou">Falhou</button></div>`}</div></div>`).join(''):'<p class="empty">Nenhum pagamento pendente ✓</p>';
+    $$('[data-pc]').forEach(b=>b.addEventListener('click',async()=>{const [userId,txid,acao]=b.dataset.pc.split('|');const Q={confirmar:'Confirmar este pagamento? (confira na ZPIX antes)',falhou:'Marcar como falhou?',liberar:'Liberar este saque agora? O Pix será enviado em instantes.',bloquear:'Bloquear este saque por mais 24 horas?',excluir:'Excluir este saque? O valor volta para o saldo do jogador.'};if(!confirm(Q[acao]||'Confirmar?'))return;try{const r=await api('/api/admin/payments/resolve',{userId,txid,acao});toast('Feito: '+r.result);loadPays()}catch(e){toast(e.message)}}));
   }catch(e){$('#aPays').innerHTML='<p class="empty">'+esc(e.message||'Erro')+'</p>'}
 }
 $('#aSearch').addEventListener('input',renderAdmin);
