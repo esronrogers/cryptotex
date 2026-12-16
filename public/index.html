@@ -866,24 +866,37 @@ nav .nop .badge{top:-4px;right:-4px}
   #sheet{max-width:520px;bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:20px;border-bottom:1px solid var(--line);max-height:92vh;overflow:auto}
 }
 
-/* celular: Operar enquadrado — botões aparecem sem rolar; gráfico ocupa o espaço que sobra */
+/* celular: Operar enquadrado — topo e valores compactos, gráfico grande (altura calculada pelo JS) */
 @media (max-width:999px){
-#v-home{gap:8px;padding-top:8px;padding-bottom:6px;min-height:calc(100vh - 63px - 84px);min-height:calc(100dvh - 63px - 84px)}
-#v-home .chart{height:auto;flex:1 1 0;min-height:150px}
-#v-home .qp{position:relative;padding:9px 10px;gap:6px}
-.qp .amt{grid-template-columns:42px minmax(0,1fr) 42px;gap:6px;row-gap:5px}
-.qp .amt>span{font-size:15px;line-height:18px}
+header{padding-top:3px;padding-bottom:3px}
+#main{min-height:0}
+#v-home{gap:6px;padding-top:6px;padding-bottom:6px}
+#v-home .assets{padding:2px 2px 0}
+#v-home .asset{padding:4px 4px;gap:1px}
+#v-home .asset .ic{width:26px;height:26px}
+#v-home .asset b{font-size:15.5px}
+#v-home .asset small{font-size:12px}
+#v-home .pairsel{padding:0 2px;gap:8px}
+#v-home .pairsel .ic{width:32px;height:32px}
+#v-home .pairsel .pt b{font-size:18px}
+#v-home .pairsel .pt small{font-size:13.5px}
+#v-home .prow .tfs button{min-height:36px}
+#v-home .chart{flex:none;height:var(--chH,clamp(230px,38vh,420px));min-height:0}
+#v-home .qp{position:relative;padding:8px 10px;gap:6px}
+.qp .amt{grid-template-columns:42px minmax(0,1fr) 42px 62px;gap:6px}
+.qp .amt>span{display:none}
 .qp .amt>button{height:40px;font-size:24px}
 .qp .amt input{height:40px;font-size:20px}
+.qp .payb{position:absolute;top:8px;right:10px;width:62px;height:40px;flex-direction:column;justify-content:center;gap:0;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);font-size:11px;color:var(--mut);line-height:1.1}
+.qp .payb b{font-size:17px}
 .qp .quick button{min-height:30px;font-size:14px}
-.qp .payb{position:absolute;top:9px;right:10px;gap:6px;font-size:14px;color:var(--mut);line-height:18px}
-.qp .payb b{font-size:18px}
 .qp .act{gap:6px}
-.qp .act>button{min-height:46px;padding:2px}
-.qp .act>button .t{font-size:19px}
-.qp .act>button small{font-size:12.5px}
+.qp .act>button{min-height:44px;padding:2px}
+.qp .act>button .t{font-size:18px}
+.qp .act>button small{font-size:12px}
 #v-home .chart.full{height:auto!important;min-height:0;z-index:300}
 body.chart-full nav{display:none}
+}
 }
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
@@ -1051,11 +1064,26 @@ function go(v){
   hdrTitle();$('#hS').hidden=!WIDE.matches;
   const r=V.r||(V.t&&!WIDE.matches?'':'bell');$('#hR').innerHTML=(r?ICON[r]:'')+(r==='bell'&&unseen?'<span class="dot"></span>':'');$('#hR').dataset.k=r;
   $('#hR').setAttribute('aria-label',r==='search'?'Buscar':r==='head'?'Suporte':r==='gear'?'Configurações':'Notificações');$('#hR').style.visibility=r?'visible':'hidden';
-  if(v==='dash'&&WIDE.matches)return go('home');if(v==='home'){draw();live()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist')renderHist();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
+  if(v==='dash'&&WIDE.matches)return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp)}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist')renderHist();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
   clearInterval(adminTimer);if(v==='admin'){loadAdmin();adminTimer=setInterval(loadAdmin,8000)}
   closeAll();window.scrollTo(0,0);
 }
 $('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
+// celular: o gráfico ocupa todo o espaço que sobra, com os botões ACIMA/ABAIXO sempre à vista
+function fitOp(){const v=$('#v-home'),c=$('#chartCard');if(!v||!c)return;
+  if(WIDE.matches){v.style.removeProperty('--chH');return}if(v.hidden||c.classList.contains('full'))return;
+  const cs=getComputedStyle(v),nav=$('nav');let other=0,n=0;
+  for(const k of v.children){if(k===c)continue;const h=k.getBoundingClientRect().height;if(!h)continue;other+=h;n++}
+  const navH=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect().height:0;
+  const top=v.getBoundingClientRect().top+window.scrollY,gap=parseFloat(cs.rowGap)||0;
+  const h=window.innerHeight-top-navH-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-other-n*gap-12;
+  v.style.setProperty('--chH',Math.max(200,Math.floor(h))+'px')}
+let fitW=window.innerWidth;
+window.addEventListener('resize',()=>{if(window.innerWidth!==fitW){fitW=window.innerWidth;fitOp()}});
+window.addEventListener('orientationchange',()=>setTimeout(fitOp,300));
+try{const ro=new ResizeObserver(()=>fitOp());['#chips','#qp','.prow'].forEach(q=>{const e=$(q);if(e)ro.observe(e)})}catch(e){}
+setTimeout(fitOp,300);
+
 $('#side').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-sup'))return supportSheet();go(b.dataset.v)});
 $('#hS').innerHTML=ICON.head;$('#hS').addEventListener('click',()=>supportSheet());
 // Cabeçalho: no Início mostra a saudação do trader (como na arte); nas outras telas, o título
