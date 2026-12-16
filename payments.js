@@ -229,7 +229,8 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const w = await getWallet(req.user);
       // Não mostra os códigos da ZPIX para o jogador (eles servem para conferir o aviso de pagamento).
       const txs = w.transactions.map(({ zpix_txid, external_id, ...t }) => t);
-      res.set('Cache-Control', 'no-store').json({ wallet: { saldo: w.saldo, transactions: txs } });
+      const ativo = (w.promoNeed || 0) > 0, promo = ativo ? money(Math.min(w.promo || 0, w.saldo)) : 0;
+      res.set('Cache-Control', 'no-store').json({ wallet: { saldo: w.saldo, transactions: txs, promo, promoFalta: money(w.promoNeed || 0) } });
     } catch (e) {
       console.error('[wallet]', e);
       res.status(500).json({ erro: 'Erro ao buscar carteira' });
