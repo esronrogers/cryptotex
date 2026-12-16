@@ -113,14 +113,20 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
 .fine{font-size:13px;color:#7d7566;margin-top:auto;padding-top:12px}
 
 /* login no estilo da arte: logo à esquerda, touro à direita, campos sem caixa de vidro */
-#s-login{align-items:stretch;background:linear-gradient(90deg,var(--bg) 0%,rgba(11,12,15,.55) 38%,rgba(11,12,15,0) 62%),linear-gradient(0deg,var(--bg) 52%,rgba(11,12,15,0) 66%),linear-gradient(180deg,var(--bg) 0%,rgba(11,12,15,0) 6%),url(img/bull_login.jpg) right 4% top 26px/68% auto no-repeat,var(--bg)}
+#s-login{position:relative;align-items:stretch;background:url(img/login-bg.svg) center/cover no-repeat,var(--bg)}
+#s-login::before{content:"";position:absolute;right:-4%;top:34px;width:62%;max-width:300px;aspect-ratio:212/240;background:url(img/bull_login.jpg) center/cover;pointer-events:none;
+  -webkit-mask-image:radial-gradient(closest-side,#000 55%,rgba(0,0,0,.6) 75%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,rgba(0,0,0,.6) 75%,transparent 100%);opacity:.95;filter:drop-shadow(0 0 30px rgba(245,184,31,.35))}
+#s-reg{background:url(img/login-bg.svg) center/cover no-repeat,var(--bg)}
 #s-login .fld svg rect,#s-login .fld svg path[fill]{fill:#9aa1ad}#s-login .fld svg path[stroke="#e9e3d6"]{stroke:#9aa1ad}
-#s-login .logo{align-self:flex-start;align-items:flex-start;margin:8px 0 0 4px;--mk:86px;--wm:34px;--tg:13px}
+#s-login .logo{align-self:flex-start;align-items:flex-start;margin:8px 0 0 4px;--mk:86px;--wm:34px;--tg:10.5px}
 #s-login .glass{background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none;align-items:stretch;text-align:start;padding:16px 4px 10px;gap:11px}
 #s-login h1{font-size:30px}
 #s-login .sub{margin:-4px 0 4px;font-size:17px}
 #s-login .fld{order:1}#s-login .err{order:2}#s-login #lgForgot{order:3;align-self:flex-end;font-size:15px;margin:-2px 0 0}
-#s-login #lgGo{order:4}#s-login .ou{order:5}#s-login .cta2{order:6;min-height:50px;font-size:20px}#s-login .safe{order:7}
+#s-login #lgGo{order:4}#s-login .soc{order:5}#s-login .ou{order:6}#s-login .cta2{order:7;min-height:50px;font-size:20px}#s-login .safe{order:8}
+#s-login .soc{display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:4px}
+#s-login .ou2{display:flex;align-items:center;gap:10px;width:100%;color:var(--mut);font-size:15px}#s-login .ou2::before,#s-login .ou2::after{content:"";flex:1;border-top:1px solid #3a3326}
+#s-login .socb{display:flex;gap:16px}#s-login .socb button{width:52px;height:52px;border-radius:50%;background:#16181d;border:1px solid var(--line2);display:grid;place-items:center}
 #s-login .safe{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 0;font-size:15px;color:#e8e2d4}
 </style>
 <section id="s-login" class="screen auth bullbg" hidden>
@@ -135,6 +141,12 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <button class="link" id="lgForgot">Esqueceu sua senha?</button>
   <div class="ou"><span>Não tem uma conta?</span></div>
   <button class="obtn bigbtn cta2" data-screen="s-reg"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8" r="4.3" fill="#f6c343"/><path d="M2 21c0-4.6 3.6-7.2 8-7.2s8 2.6 8 7.2z" fill="#f6c343"/><path d="M19 7v6M16 10h6" stroke="#f6c343" stroke-width="2.4" stroke-linecap="round"/></svg>Criar conta</button>
+  <div class="soc"><span class="ou2">ou continue com</span><div class="socb">
+    <button type="button" data-soc="google" aria-label="Entrar com Google"><svg width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg></button>
+    <button type="button" data-soc="apple" aria-label="Entrar com Apple"><svg width="24" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3-1.5z"/></svg></button>
+    <button type="button" data-soc="telegram" aria-label="Grupo no Telegram"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#29a9eb"/><path fill="#fff" d="M5.4 11.8l11.4-4.4c.5-.2 1 .1.8.9l-1.9 9.1c-.1.6-.5.8-1.1.5l-3-2.2-1.4 1.4c-.2.2-.3.3-.6.3l.2-3.1 5.6-5.1c.2-.2 0-.3-.4-.1l-6.9 4.3-3-.9c-.6-.2-.7-.6.3-.8z"/></svg></button>
+    <button type="button" data-soc="email" aria-label="Entrar com e-mail"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="#dfe2e7" stroke-width="2"/><path d="M4 21c0-4.6 3.6-7.2 8-7.2s8 2.6 8 7.2" fill="none" stroke="#dfe2e7" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div></div>
   <p class="safe"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="none" stroke="#f6c343" stroke-width="2"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#f6c343" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Seus dados estão seguros conosco</p>
   </div>
   
@@ -289,7 +301,7 @@ img.ic.sv{background:#fff}
   <div class="card sbx"><div class="lb">Saldo total <button class="eye" data-eye aria-label="Mostrar ou esconder saldo"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/></svg></button></div><strong class="num sbTot">R$ 0,00</strong><div class="sb3"><div><small>Disponível</small><b class="num sbDisp">R$ 0,00</b></div><div><small>Promocional</small><b class="num sbProm">R$ 0,00</b></div><div><small>Em operação</small><b class="num sbOp">R$ 0,00</b></div></div></div>
   <div class="assets" id="chips"><div class="m" style="padding:14px 6px;font-size:15px">Conectando ao mercado…</div></div>
   <div class="prow"><button class="pairsel" id="pairSel" data-go="mkt" aria-label="Escolher criptomoeda"></button><div class="tfs tfsel" id="tfs"></div></div>
-  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div id="xLines" style="position:absolute;inset:0;pointer-events:none;z-index:2"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
+  <div class="card chart" id="chartCard"><div id="tv" aria-label="Gráfico de velas do ativo escolhido. Use dois dedos para dar zoom e um dedo para arrastar."></div><div class="cvlab" id="cvLab"></div><div class="cmode" id="cMode" role="group" aria-label="Tipo de gráfico"><button data-cm="c" aria-pressed="true">Velas</button><button data-cm="l" aria-pressed="false">Linha</button><button data-cm="ma" aria-pressed="false">Média</button></div><div id="xLines" style="position:absolute;inset:0;pointer-events:none;z-index:2"></div><div class="cbtns"><button id="cNow" hidden aria-label="Voltar para o preço atual">⟲</button><button id="cFull" aria-label="Gráfico em tela cheia">⤢</button></div></div>
   <div class="qp card" id="qp">
     <div class="qh"><h3>Operação rápida</h3><small>Escolha o valor e a direção</small></div>
     <div class="qtime"><span class="ql">Tempo</span><div class="tfs tfsel" id="tfs2"></div>
@@ -653,6 +665,10 @@ nav .nop .badge{top:-4px;right:-4px}
 .sb3 b{display:block;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sb3 .sbProm{color:var(--gold)}
 /* ===== INÍCIO (celular) ===== */
+#chartCard .cmode{position:absolute;top:8px;right:76px;z-index:4;display:flex;border:1px solid var(--line2);border-radius:9px;overflow:hidden;background:rgba(14,16,19,.9)}
+#chartCard .cmode button{padding:5px 10px;font-size:13px;font-weight:700;color:var(--mut)}
+#chartCard .cmode button+button{border-left:1px solid var(--line2)}
+#chartCard .cmode button[aria-pressed=true]{background:rgba(245,197,66,.16);color:var(--gold)}
 #v-dash{display:flex;flex-direction:column;gap:12px;padding:12px 12px 20px}
 .dgr{display:flex;align-items:center;gap:12px}
 .dav{width:46px;height:46px;border-radius:50%;background:#2a2e36;display:grid;place-items:center;color:#cfd3da;flex:none}
@@ -689,16 +705,18 @@ nav .nop .badge{top:-4px;right:-4px}
 .qp{display:flex;flex-direction:column;gap:10px;padding:12px 14px}
 .qp .amt{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:8px;padding:0;background:none;border:0}
 .qp .amt>span{grid-column:1/-1;font-size:16px;color:var(--mut)}
-.qp .amt>button{height:56px;font-size:30px;color:var(--ink);border-radius:12px}
-.qp .amt input{height:56px;font:900 28px Roboto,sans-serif;border-radius:12px}
+.qp .amt{grid-template-columns:46px minmax(0,1fr) 46px;gap:6px}
+.qp .amt>button{height:46px;font-size:26px;color:var(--ink);border-radius:10px}
+.qp .amt input{height:46px;font:800 22px Roboto,sans-serif;border-radius:10px}
 .qp .amt .rt{display:none}
-.qp .quick button{min-height:44px;font-size:16px;border-radius:10px}
+.qp .quick button{min-height:36px;font-size:15px;border-radius:9px}
+.qp{gap:8px}
 .payb{display:flex;justify-content:space-between;align-items:center;font-size:17px}
 .payb b{font-size:22px;font-weight:900;color:var(--up)}.payb b.hot{color:#ff9a3c}
-.act{grid-template-columns:1fr 1fr;gap:10px}
-.act>button{min-height:72px;border-radius:14px;gap:2px;padding:4px}
-.act>button .t{display:flex;align-items:center;gap:8px;font-size:24px;font-weight:900;letter-spacing:.02em}
-.act>button small{font-size:14px;font-weight:600;line-height:1.15}
+.act{grid-template-columns:1fr;gap:8px}
+.act>button{min-height:54px;border-radius:12px;gap:0;padding:4px}
+.act>button .t{display:flex;align-items:center;gap:8px;font-size:21px;font-weight:900;letter-spacing:.02em}
+.act>button small{font-size:13.5px;font-weight:600;line-height:1.15;opacity:.95}
 .act>button[hidden]{display:none}
 #up{background:var(--up)}#dn{background:var(--dn)}
 /* ===== INDIQUE E GANHE ===== */
@@ -774,7 +792,7 @@ nav .nop .badge{top:-4px;right:-4px}
   .tstep{display:none}
   .payb{padding:14px 16px;border-radius:12px;border:1px solid rgba(245,197,66,.6);background:rgba(245,197,66,.08)}
   .payb b{font-size:30px;color:var(--gold)}
-  .act{grid-template-columns:1fr}.act>button{min-height:66px}.act>button .t{font-size:26px}.act>button small{font-size:15px}
+  .act{grid-template-columns:1fr}.act>button{min-height:58px}.act>button .t{font-size:23px}.act>button small{font-size:14px}
   .qp .quick button{min-height:40px}
   .payb{padding:10px 16px}
   #v-home>.dops{display:block;grid-area:dops;padding:12px 18px}
@@ -885,6 +903,12 @@ function busy(btn,on,txt){btn.disabled=on;btn.innerHTML=on?'<span class="spin"><
 const rgCPF=$('#rgCPF');
 if(rgCPF)rgCPF.addEventListener('input',()=>{let v=onlyDigits(rgCPF.value).slice(0,11);v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');rgCPF.value=v});
 
+// Entrar com Google / Apple / Telegram (Google e Apple: precisam ser configurados; Telegram: link do grupo)
+const TG_URL='';
+$('#s-login .socb').addEventListener('click',e=>{const b=e.target.closest('[data-soc]');if(!b)return;const k=b.dataset.soc;vib(8);
+  if(k==='email')return $('#lgUser').focus();
+  if(k==='telegram')return TG_URL?window.open(TG_URL,'_blank','noopener'):toast('O grupo do Telegram chega em breve!');
+  toast('Entrar com '+(k==='google'?'Google':'Apple')+' chega em breve. Por enquanto, use seu e-mail.');});
 $('#lgGo').addEventListener('click',async()=>{
   const u=$('#lgUser').value.trim(),p=$('#lgPass').value;$('#lgErr').textContent='';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u))return $('#lgErr').textContent='Digite um e-mail válido';
@@ -1417,7 +1441,7 @@ $('#mAdmin').addEventListener('click',()=>go('admin'));
 
 
 /* ======== gráfico ======== */
-let chart=null,candle=null,volS=null,maS=null;
+let chart=null,candle=null,volS=null,maS=null,lineS=null;
 function mkChart(){
   if(chart||!window.LightweightCharts)return;
   const el=$('#tv');if(!el)return;
@@ -1426,13 +1450,23 @@ function mkChart(){
     handleScroll:{horzTouchDrag:true,vertTouchDrag:false,pressedMouseMove:true,mouseWheel:true},kineticScroll:{touch:true,mouse:false}});
   candle=chart.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',borderVisible:false});
   maS=chart.addAreaSeries({lineColor:'#f6c343',lineWidth:2,topColor:'rgba(246,195,67,.20)',bottomColor:'rgba(246,195,67,0)',lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});
+  lineS=chart.addAreaSeries({lineColor:'#f5c542',lineWidth:2,topColor:'rgba(245,197,66,.28)',bottomColor:'rgba(245,197,66,0)',visible:false,crosshairMarkerVisible:true});
   volS=chart.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   chart.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
   chart.priceScale('right').applyOptions({scaleMargins:{top:.1,bottom:.2}});
   chart.timeScale().subscribeVisibleLogicalRangeChange(()=>drawExpiry());
+  applyCM();
   // Mostra o botão "voltar para agora" quando a pessoa arrasta/zoom para longe do preço atual
   try{new ResizeObserver(()=>{if(pendingReset)resetView()}).observe(el)}catch(e){}
   chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||!lastRows)return;const away=r.to<lastRows-1.5;const b=$('#cNow');if(b)b.hidden=!away});
+}
+// Tipo de gráfico escolhido pela pessoa: velas ou linha; e a média (linha amarela), que vem desligada.
+$('#cMode').addEventListener('click',e=>{const b=e.target.closest('[data-cm]');if(!b)return;if(b.dataset.cm==='ma')S.ma=!S.ma;else S.cm=b.dataset.cm;save();applyCM();drawEntries();vib(8)});
+function mainS(){return S.cm==='l'&&lineS?lineS:candle}
+function applyCM(){
+  if(!chart)return;const l=S.cm==='l';
+  candle.applyOptions({visible:!l});lineS.applyOptions({visible:l});maS.applyOptions({visible:!!S.ma});
+  $$('#cMode [data-cm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cm==='ma'?!!S.ma:(b.dataset.cm==='l')===l));
 }
 let fitKey='',lastRows=0,entryLines=[],dataKey='',dataLastT=0;
 const SHOW_BARS=36;
@@ -1448,12 +1482,12 @@ function resetView(){
 let pendingReset=false;
 function drawEntries(){
   if(!candle)return;
-  entryLines.forEach(l=>{try{candle.removePriceLine(l)}catch(e){}});entryLines=[];
+  entryLines.forEach(([sr,l])=>{try{sr.removePriceLine(l)}catch(e){}});entryLines=[];const ms=mainS();
   const t=Date.now();
   open.filter(o=>o.a===cur).forEach(o=>{
     const s=Math.max(0,Math.ceil((o.end-t)/1000)),up=o.dir>0;
-    entryLines.push(candle.createPriceLine({price:o.entry,color:up?'#1fd15a':'#ff3b3b',lineWidth:2,lineStyle:2,axisLabelVisible:true,
-      title:(up?'▲ ':'▼ ')+brl(o.amt)+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}));
+    entryLines.push([ms,ms.createPriceLine({price:o.entry,color:up?'#1fd15a':'#ff3b3b',lineWidth:2,lineStyle:2,axisLabelVisible:true,
+      title:(up?'▲ ':'▼ ')+brl(o.amt)+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})]);
   });
 }
 function draw(light){
@@ -1461,16 +1495,17 @@ function draw(light){
   mkChart();if(!chart||!candle)return;
   const K=tf,MN=200,rows=agg(cur,K,MN);if(!rows.length)return;
   const CB=c=>({time:c.t/1000,open:c.o,high:c.h,low:c.l,close:c.c});
+  const LB=c=>({time:c.t/1000,value:c.c});
   const VB=c=>({time:c.t/1000,value:c.v||0,color:c.c>=c.o?'rgba(31,209,90,.55)':'rgba(255,59,59,.55)'});
   const MA=i=>{if(i<19)return null;let t=0;for(let k=i-19;k<=i;k++)t+=rows[k].c;return{time:rows[i].t/1000,value:t/20}};
   const dk=cur.k+'|'+tf,L=rows.length,tl=rows[L-1].t,prev=dataLastT;let quick=false;
   if(dk===dataKey&&tl>=prev&&tl-prev<=K*M){
     try{
-      if(tl>prev&&L>1&&rows[L-2].t===prev){candle.update(CB(rows[L-2]));volS&&volS.update(VB(rows[L-2]));const m2=MA(L-2);m2&&maS&&maS.update(m2)}
-      candle.update(CB(rows[L-1]));volS&&volS.update(VB(rows[L-1]));const m1=MA(L-1);m1&&maS&&maS.update(m1);quick=true;
+      if(tl>prev&&L>1&&rows[L-2].t===prev){candle.update(CB(rows[L-2]));lineS&&lineS.update(LB(rows[L-2]));volS&&volS.update(VB(rows[L-2]));const m2=MA(L-2);m2&&maS&&maS.update(m2)}
+      candle.update(CB(rows[L-1]));lineS&&lineS.update(LB(rows[L-1]));volS&&volS.update(VB(rows[L-1]));const m1=MA(L-1);m1&&maS&&maS.update(m1);quick=true;
     }catch(e){quick=false}
   }
-  if(!quick){if(dk!==dataKey)candle.applyOptions({priceFormat:{type:'price',precision:cur.d,minMove:1/10**cur.d}});candle.setData(rows.map(CB));volS&&volS.setData(rows.map(VB));maS&&maS.setData(rows.map((c,i)=>MA(i)).filter(Boolean));lastRows=L}
+  if(!quick){if(dk!==dataKey)candle.applyOptions({priceFormat:{type:'price',precision:cur.d,minMove:1/10**cur.d}});candle.setData(rows.map(CB));lineS&&lineS.setData(rows.map(LB));volS&&volS.setData(rows.map(VB));maS&&maS.setData(rows.map((c,i)=>MA(i)).filter(Boolean));lastRows=L}
   else if(tl>prev)lastRows++;
   dataKey=dk;dataLastT=tl;
   const last=cur.m[cur.m.length-1],up=last.c>=last.o;
