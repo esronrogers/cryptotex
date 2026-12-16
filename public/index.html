@@ -865,6 +865,26 @@ nav .nop .badge{top:-4px;right:-4px}
   .dops .m{margin:2px 0 0;color:var(--mut);font-size:15px}
   #sheet{max-width:520px;bottom:auto;top:50%;transform:translate(-50%,-50%);border-radius:20px;border-bottom:1px solid var(--line);max-height:92vh;overflow:auto}
 }
+
+/* celular: Operar enquadrado — botões aparecem sem rolar; gráfico ocupa o espaço que sobra */
+@media (max-width:999px){
+#v-home{gap:8px;padding-top:8px;padding-bottom:6px;min-height:calc(100vh - 63px - 84px);min-height:calc(100dvh - 63px - 84px)}
+#v-home .chart{height:auto;flex:1 1 0;min-height:150px}
+#v-home .qp{position:relative;padding:9px 10px;gap:6px}
+.qp .amt{grid-template-columns:42px minmax(0,1fr) 42px;gap:6px;row-gap:5px}
+.qp .amt>span{font-size:15px;line-height:18px}
+.qp .amt>button{height:40px;font-size:24px}
+.qp .amt input{height:40px;font-size:20px}
+.qp .quick button{min-height:30px;font-size:14px}
+.qp .payb{position:absolute;top:9px;right:10px;gap:6px;font-size:14px;color:var(--mut);line-height:18px}
+.qp .payb b{font-size:18px}
+.qp .act{gap:6px}
+.qp .act>button{min-height:46px;padding:2px}
+.qp .act>button .t{font-size:19px}
+.qp .act>button small{font-size:12.5px}
+#v-home .chart.full{height:auto!important;min-height:0;z-index:300}
+body.chart-full nav{display:none}
+}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
