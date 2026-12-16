@@ -89,7 +89,7 @@ async function expiryClose(symbol, expiresAt) {
   return Number.isFinite(close) && close > 0 ? close : null;
 }
 
-function register(app, { store, auth }) {
+function register(app, { store, auth, referral }) {
   const walletCopy = (w) => w && typeof w === 'object' ? JSON.parse(JSON.stringify(w)) : { saldo: 0, transactions: [] };
   const withWallet = async (userId, fn) => {
     let result;
@@ -191,8 +191,16 @@ function register(app, { store, auth }) {
             current.settledAt = now();
             current.status = 'settled';
             current.priceSource = 'binance_spot_1s_kline';
+            // Movimentação (para o Indique e Ganhe): toda operação encerrada conta, ganhando ou perdendo.
+            w.mov = money((w.mov || 0) + current.amount);
+            // Carteira promocional (bônus de indicação): libera para saque depois de movimentar 100% do bônus.
+            if (w.promoNeed > 0) {
+              w.promoNeed = money(Math.max(0, w.promoNeed - current.amount));
+              if (w.promoNeed === 0) w.promo = 0;
+            }
+            if (w.promo > 0 && w.saldo < w.promo) w.promo = money(Math.max(0, w.saldo)); // bônus perdido em operações não trava o resto
             return { result: 'settled' };
-          });
+          }).then((r) => { if (r && r.result === 'settled' && referral) referral.onActivity(userId); });
         }
       }
     } catch (e) { console.error('[trades:worker]', e); }

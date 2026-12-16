@@ -126,7 +126,7 @@ function verifySignature(raw, sigHeader, tsHeader) {
 
 /* ---------------- módulo ---------------- */
 
-function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits }) {
+function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits, referral }) {
   if (typeof store.update !== 'function') throw new Error('payments.js precisa de store.update (transação atômica)');
 
   if (!ZPIX_ON) console.warn('[zpix] ZPIX_CLIENT_ID / ZPIX_CLIENT_SECRET não configurados — depósitos e saques desligados');
@@ -335,10 +335,14 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const dados = { nome: req.user.name, cpf, chave, valor, urlnoty: baseOf(req) + '/api/webhook/pix' };
 
       // 1) Reserva o valor de forma atômica (ninguém consegue sacar o mesmo saldo duas vezes).
+      let livre = 0, promo = 0, falta = 0;
       const r = await changeWallet(req.user.id, (w) => {
         if (w.transactions.some((t) => t.tipo === 'saque' && ['processando', 'verificar', 'agendado'].includes(t.status)))
           return { abort: true, result: 'busy' };
         if (valor > w.saldo) return { abort: true, result: 'insufficient' };
+        // Carteira promocional: o bônus só pode ser sacado depois de movimentar 100% dele.
+        promo = (w.promoNeed || 0) > 0 ? Math.min(money(w.promo || 0), w.saldo) : 0; livre = money(w.saldo - promo); falta = money(w.promoNeed || 0);
+        if (valor > livre) return { abort: true, result: 'promo' };
         w.saldo -= valor;
         const t = { id: txid, tipo: 'saque', valor, status: agendar ? 'agendado' : 'processando', data: now(), chave_pix: chave };
         if (agendar) { t.libera_em = now() + SAQ_HOLD_MS; t.bloqueios = 0; t.envio = dados; }
@@ -346,6 +350,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         return { result: 'ok' };
       });
       if (r.result === 'busy') return res.status(409).json({ erro: 'Você já tem um saque em andamento. Aguarde ele terminar.' });
+      if (r.result === 'promo') return res.status(400).json({ erro: 'R$ ' + promo.toFixed(2).replace('.', ',') + ' do seu saldo está na carteira promocional. Movimente mais R$ ' + falta.toFixed(2).replace('.', ',') + ' em operações para liberar. Você pode sacar até R$ ' + Math.max(0, livre).toFixed(2).replace('.', ',') + ' agora.' });
       if (r.result !== 'ok') return res.status(400).json({ erro: 'Saldo insuficiente' });
       reserved = txid;
 
@@ -513,7 +518,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       }
 
       let result = 'ignored';
-      if (event === 'cashin.confirmed') result = (await creditDeposit(ref.userId, ref.txid, amount, signed ? 'webhook' : 'webhook-v1', !signed)).result;
+      if (event === 'cashin.confirmed') { result = (await creditDeposit(ref.userId, ref.txid, amount, signed ? 'webhook' : 'webhook-v1', !signed)).result; if (result === 'credited' && referral) { await referral.welcome(ref.userId, ref.txid); referral.onActivity(ref.userId); } }
       else if (event === 'cashout.confirmed') result = (await finishWithdraw(ref.userId, ref.txid, true, 'webhook')).result;
       else if (event === 'cashout.failed') result = (await finishWithdraw(ref.userId, ref.txid, false, 'webhook')).result;
       else console.warn('[webhook] evento não tratado:', event);
@@ -582,7 +587,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       } else if (['liberar', 'bloquear', 'excluir'].includes(acao)) {
         return res.status(400).json({ erro: 'Essa ação só vale para saques agendados.' });
       } else if (t.tipo === 'deposito') {
-        if (acao === 'confirmar') r = await creditDeposit(userId, txid, 0, quem);
+        if (acao === 'confirmar') { r = await creditDeposit(userId, txid, 0, quem); if (r.result === 'credited' && referral) { await referral.welcome(userId, txid); referral.onActivity(userId); } }
         else r = await changeWallet(userId, (ww) => {
           const x = ww.transactions.find((y) => y.id === txid);
           if (!x || x.status === 'pago') return { abort: true, result: 'already_paid' };

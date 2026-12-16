@@ -214,6 +214,9 @@ let cache = { at: 0, rows: [] };
 
 app.get('/health', (req, res) => res.json({ ok: true, armazenamento: store.kind }));
 
+// Programa de indicação (Indique e Ganhe R$ 50) — ver referral.js
+const referral = require('./referral').register(app, { store, auth, adminAuth, isOwner, baseOf });
+
 app.post('/api/register', limit(8), async (req, res) => {
   try {
     const name = clean(req.body.name, 60), email = clean(req.body.email, 120).toLowerCase(), pass = String(req.body.pass || '');
@@ -230,8 +233,11 @@ app.post('/api/register', limit(8), async (req, res) => {
     }
     const id = rand(12), salt = rand(8);
     const user = { id, name, email, cpf, salt, h: hashPass(pass, salt), created: Date.now(), promo: clean(req.body.promo, 30), state: null, verified: !EMAIL_ON };
+    referral.trace(user, req);
+    await referral.countNet(user, req);
     await store.set('users', id, user);
     await store.set('emails', eh, id);
+    if (req.body.ref) await referral.onRegister(user, req.body.ref);
     if (EMAIL_ON) {
       const tok = rand(24);
       await store.set('verify', tok, id);
@@ -253,6 +259,7 @@ app.post('/api/login', limit(10), async (req, res) => {
     const user = id && await store.get('users', id);
     if (!user || hashPass(pass, user.salt) !== user.h) return res.status(401).json({ erro: 'E-mail ou senha incorretos' });
     if (user.blocked && !isAdmin(user)) return res.status(403).json({ erro: 'Esta conta está bloqueada. Fale com o suporte.' });
+    if (referral.trace(user, req)) await store.set('users', user.id, user);
     res.json({ token: sign(user.id), user: userOut(user), state: user.state || null });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra entrar agora' }); }
 });
@@ -321,6 +328,7 @@ app.get('/verify', async (req, res) => {
     user.verified = true;
     await store.set('users', id, user);
     await store.set('verify', tok, null);
+    referral.onActivity(id);
     res.send(page('E-mail confirmado!', '<p>Sua conta está confirmada. Pode voltar ao jogo e aproveitar!</p><a href="/">Abrir o Cryptotex</a>', true));
   } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra confirmar agora. Tente de novo em instantes.</p><a href="/">Voltar</a>', false)); }
 });
@@ -471,7 +479,7 @@ app.post('/api/admin/promote', adminAuth, async (req, res) => {
 /* =========================================
    PAGAMENTOS ZPIX (depósito, saque e webhook) — ver payments.js
    ========================================= */
-require('./payments').register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits });
-require('./trades').register(app, { store, auth });
+require('./payments').register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, onlyDigits, referral });
+require('./trades').register(app, { store, auth, referral });
 
 app.listen(PORT, () => console.log('Cryptotex no ar na porta ' + PORT));

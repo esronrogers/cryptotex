@@ -678,7 +678,7 @@ $('#lgGo').addEventListener('click',async()=>{
   if(!p)return $('#lgErr').textContent='Digite sua senha';
   if(!apiMode){S.user=S.user||{name:u.split('@')[0],email:u};save();return enter()}
   busy($('#lgGo'),true);
-  try{const j=await api('/api/login',{login:u,pass:p});const st=j.state||{};S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib},st,{user:j.user,token:j.token});save();enter()}
+  try{const j=await api('/api/login',{login:u,pass:p,dev:devId()});const st=j.state||{};S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib},st,{user:j.user,token:j.token});save();enter()}
   catch(e){$('#lgErr').textContent=e.message}
   busy($('#lgGo'),false,'Entrar');
 });
@@ -700,7 +700,7 @@ $('#rgGo').addEventListener('click',async()=>{
   const start=()=>{S=Object.assign({},BLANK,{snd:S.snd,vib:S.vib,user:S.user,token:S.token});save();enter()};
   if(!apiMode){S.user={name,email,cpf};return start()}
   busy($('#rgGo'),true);
-  try{const j=await api('/api/register',{name,email,pass,promo,cpf});S.user=j.user;S.token=j.token;start()}
+  try{let ref='';try{ref=localStorage.getItem('cx.ref')||''}catch(e){}const j=await api('/api/register',{name,email,pass,promo,cpf,ref,dev:devId()});S.user=j.user;S.token=j.token;start()}
   catch(e){$('#rgErr').textContent=e.message}
   busy($('#rgGo'),false,'Cadastrar');
 });
@@ -1361,6 +1361,10 @@ function tradeStream(){
     tws.onclose=()=>{if(twsSym===sym)twsTimer=setTimeout(()=>{twsSym='';tradeStream()},3000)};
   }catch(e){}
 }
+/* ======== identificador do aparelho (antifraude do Indique e Ganhe) ======== */
+function devId(){try{let d=localStorage.getItem('cx.dev');if(!d){d=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('cx.dev',d)}return d}catch(e){return ''}}
+/* ======== link de indicação: guarda o código para usar no cadastro ======== */
+try{const rf=new URLSearchParams(location.search).get('ref');if(rf&&/^[A-Za-z0-9]{4,12}$/.test(rf)){localStorage.setItem('cx.ref',rf.toUpperCase());history.replaceState(null,'',location.pathname)}}catch(e){}
 /* ======== boot ======== */
 async function bootMarket(){
   // Só mostra ativos com par Spot/USDT ativo na Binance. Não cria candles ou preços fictícios.
