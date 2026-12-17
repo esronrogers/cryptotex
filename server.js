@@ -167,7 +167,7 @@ function isValidCPF(cpf){
   return true;
 }
 
-const userOut = (u) => ({ name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u) });
+const userOut = (u) => ({ name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u), photo: u.photo || '' });
 
 function verify(token) {
   const [id, mac] = String(token || '').split('.');
@@ -318,6 +318,17 @@ app.get('/api/ranking', async (req, res) => {
 });
 
 app.get('/api/me', auth, (req, res) => res.json({ user: userOut(req.user), me: sha(req.user.id).slice(0, 12) }));
+
+// Foto do perfil: o app já manda reduzida (quadrada, JPEG pequeno). Vazio = remover.
+app.post('/api/me/photo', auth, limit(20), async (req, res) => {
+  try {
+    const ph = String(req.body.photo || '');
+    if (ph && !(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(ph) && ph.length <= 70000)) return res.status(400).json({ erro: 'Foto inválida ou muito grande' });
+    const r = await store.update('users', req.user.id, (u) => { if (!u) return undefined; u.photo = ph; return u; });
+    if (!r.committed) return res.status(404).json({ erro: 'Conta não encontrada' });
+    res.json({ user: userOut(r.value) });
+  } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra salvar a foto agora' }); }
+});
 
 app.get('/verify', async (req, res) => {
   try {
