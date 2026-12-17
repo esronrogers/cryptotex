@@ -706,6 +706,7 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="res" hidden role="status" aria-live="assertive"><div class="rc"><div class="rt1" id="rT"></div><div class="rv num" id="rV"></div><div class="rs num" id="rS"></div></div></div>
+<div id="win" hidden role="status" aria-live="assertive"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 </div><style>
 /* ================= VISUAL DE CORRETORA (dez/2026) =================
@@ -1319,6 +1320,21 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
 
 /* bandeirinha amarela no ponto exato da entrada */
 .eflag{position:absolute;z-index:4;pointer-events:none;filter:drop-shadow(0 0 3px rgba(246,195,67,.6)) drop-shadow(0 1px 1px rgba(0,0,0,.8))}
+
+/* pontinho amarelo no ponto exato da entrada */
+.edot{position:absolute;z-index:4;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#ffd23f;box-shadow:0 0 0 2px rgba(255,210,63,.25),0 0 6px rgba(255,210,63,.8);pointer-events:none}
+/* ganho: efeito rápido de cassino */
+#win{position:fixed;inset:0;z-index:40;display:grid;place-items:center;pointer-events:none;animation:fi .15s}
+#win[hidden]{display:none}
+#win.out{opacity:0;transition:opacity .35s}
+#win .wfl{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,215,90,.38),rgba(255,215,90,.08) 35%,rgba(0,0,0,0) 65%);animation:wfl .9s ease-out}
+#win .wq{position:relative;display:flex;flex-direction:column;align-items:center;animation:wpop .45s cubic-bezier(.2,1.7,.4,1)}
+#win small{font:italic 900 28px/1 "Exo 2","Roboto Condensed",sans-serif;letter-spacing:.04em;background:linear-gradient(180deg,#fff4c2,#ffd54f 50%,#e9a41a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px rgba(0,0,0,.8))}
+#win b{font-weight:900;font-size:clamp(48px,14vw,72px);line-height:1.05;color:#3ee07a;text-shadow:0 0 18px rgba(31,209,90,.9),0 0 40px rgba(31,209,90,.5),0 3px 2px rgba(0,0,0,.8)}
+#win b.pop{animation:wbump .35s ease-out}
+@keyframes wpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes wbump{50%{transform:scale(1.18)}}
+@keyframes wfl{from{opacity:0;transform:scale(.6)}30%{opacity:1}to{opacity:1;transform:scale(1)}}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1675,6 +1691,7 @@ function snd(t){if(!S.snd)return;try{
   else if(t==='w'){[523,659,784,1047,1319].forEach((f,i)=>tone(f,i*.08,.32,{type:'triangle',vol:.19}));[988,1319,1047,1568].forEach((f,i)=>tone(f,.42+i*.06,.2,{type:'square',vol:.12}));shine(.42,.5,.05,9000)}
   else if(t==='l'){tone(420,0,.18,{type:'sine',vol:.13,f2:250});tone(250,.16,.22,{type:'sine',vol:.11})}
   else if(t==='t'){tone(1250,0,.06,{type:'square',vol:.09})}
+  else if(typeof t==='number'){tone(1100+t*90,0,.07,{type:'square',vol:.09});tone(1650+t*120,.03,.08,{type:'triangle',vol:.07})}
   else{tone(680,0,.05,{type:'sine',vol:.07})}
 }catch(e){}}
 const vib=p=>{if(S.vib)try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
@@ -1683,6 +1700,29 @@ function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)re
   for(let i=0;i<120;i++)parts.push({x:W/2,y:H*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,r:Math.random()*6+3,c:cols[i%5],a:Math.random()*6,life:90+Math.random()*40});if(!fxOn){fxOn=true;requestAnimationFrame(fxStep)}}
 function fxStep(){fctx.clearRect(0,0,fx.width,fx.height);parts=parts.filter(p=>--p.life>0);parts.forEach(p=>{p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.a+=.2;fctx.fillStyle=p.c;fctx.save();fctx.translate(p.x,p.y);fctx.rotate(p.a);fctx.fillRect(-p.r/2,-p.r/4,p.r,p.r/2);fctx.restore()});if(parts.length)requestAnimationFrame(fxStep);else{fxOn=false;fctx.clearRect(0,0,fx.width,fx.height)}}
 let rt;
+// GANHOU: efeito rápido de cassino — chuva de moedas, valor subindo com som de moedinhas (≈1,8 s, não trava a tela)
+let winT=0;
+function winShow(h,demo){
+  if(!h)return;const el=$('#win'),pnl=+h.pnl||0;
+  el.innerHTML=`<div class="wfl"></div><div class="wq"><small>${demo?'GANHOU · DEMO':'GANHOU!'}</small><b class="num" id="wV">+R$ 0,00</b></div>`;
+  el.hidden=false;el.classList.remove('out');void el.offsetWidth;clearTimeout(winT);vib([30,40,30,40,60]);coinRain();
+  const t0=performance.now(),D=1000,v=$('#wV');let step=-1;
+  (function tick(t){const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);v.textContent='+'+brl(pnl*e);const st=Math.floor(k*9);if(st>step&&k<1){step=st;snd(st)}if(k<1&&!el.hidden)requestAnimationFrame(tick);else{snd('w');v.classList.add('pop')}})(t0);
+  winT=setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.hidden=true;el.classList.remove('out')},350)},1900);
+}
+// moedas douradas caindo e girando
+function coinRain(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const W=fx.width=innerWidth,H=fx.height=innerHeight,cs=[];for(let i=0;i<46;i++)cs.push({x:Math.random()*W,y:-30-Math.random()*H*.6,vy:3+Math.random()*4,vx:(Math.random()-.5)*1.6,r:7+Math.random()*7,ph:Math.random()*6,sp:.15+Math.random()*.2});
+  const t0=performance.now();(function fr(t){fctx.clearRect(0,0,W,H);let alive=false;
+    for(const c of cs){c.y+=c.vy;c.x+=c.vx;c.vy+=.12;c.ph+=c.sp;if(c.y<H+30)alive=true;const sx=Math.abs(Math.cos(c.ph));
+      fctx.save();fctx.translate(c.x,c.y);fctx.scale(Math.max(.15,sx),1);const g=fctx.createRadialGradient(-c.r*.3,-c.r*.3,1,0,0,c.r);g.addColorStop(0,'#fff6c4');g.addColorStop(.5,'#ffc93a');g.addColorStop(1,'#c47f0a');
+      fctx.fillStyle=g;fctx.beginPath();fctx.arc(0,0,c.r,0,7);fctx.fill();fctx.strokeStyle='rgba(255,246,196,.8)';fctx.lineWidth=1.2;fctx.stroke();
+      fctx.fillStyle='rgba(140,85,5,.55)';fctx.font='900 '+(c.r*1.1)+'px Roboto,sans-serif';fctx.textAlign='center';fctx.textBaseline='middle';fctx.fillText('$',0,1);fctx.restore()}
+    if(alive&&t-t0<2600)requestAnimationFrame(fr);else fctx.clearRect(0,0,W,H)})(t0);
+}
+// PERDEU: aviso simples e discreto, sem tela cheia
+function lossShow(k,amt,demo){toast((demo?'Demo · ':'')+'Não foi dessa vez · '+k+' −'+brl(+amt||0),'l');vib(40)}
 function result(r,title,val,sub){const el=$('#res');el.className=r==='l'?'l':r==='g'?'g':'';$('#rT').textContent=title;$('#rV').textContent=val;$('#rS').textContent=sub||'';el.hidden=false;clearTimeout(rt);rt=setTimeout(()=>el.hidden=true,2600);snd(r==='l'?'l':'w');if(r!=='l')confetti()}
 $('#res').addEventListener('click',()=>$('#res').hidden=true);
 document.addEventListener('click',e=>{if(e.target.closest('button')&&!e.target.closest('.asset,.act'))snd('c')},true);
@@ -1695,10 +1735,14 @@ async function syncTrades(force){
   tradeSyncBusy=true;tradeSyncAt=Date.now();
   try{
     const j=await api('/api/trades');
+    const was=new Set(open.filter(o=>!o.demo&&o.id).map(o=>o.id));
     S.bal=Number(j.saldo)||0;
     open=(j.open||[]).map(o=>{const a=BYS[o.asset]||{k:o.asset,p:o.entryPrice,d:6};return {id:o.id,pay:(o.payout||85)/100,a,dir:o.direction,amt:o.amount,entry:o.entryPrice,start:o.createdAt,end:o.expiresAt}}).concat(open.filter(o=>o.demo));
     S.hist=(j.recent||[]).map(o=>({id:o.id,a:o.asset,dir:o.direction,amt:o.amount,en:o.entryPrice,ex:o.exitPrice,r:o.result,pnl:o.profit,d:(BYS[o.asset]||{}).d||6,t:o.settledAt,st:o.createdAt,te:o.expiresAt,pay:o.payout}));
     save();ui();if(view==='ops')renderOps();if(view==='wallet')renderWallet();if(view==='hist')renderHist();
+    if(was.size&&!isDemo()){const done=S.hist.filter(h=>h.id&&was.has(h.id)&&!open.some(o=>o.id===h.id));
+      const w=done.filter(h=>h.r==='w'),l=done.filter(h=>h.r==='l'),e=done.filter(h=>h.r==='e');
+      if(w.length)winShow(w[0]);else if(l.length)lossShow(l[0].a,+l[0].amt);else if(e.length)toast('Empate: valor devolvido')}
   }catch(e){if(!String(e.message).includes('armazenamento transacional'))toast(e.message)}
   finally{tradeSyncBusy=false}
 }
@@ -1742,13 +1786,13 @@ function settle(){
       S.dbal=Math.round((S.dbal+(r==='w'?o.amt+pnl:r==='e'?o.amt:0))*100)/100;
       S.dhist=S.dhist||[];S.dhist.unshift({a:o.a.k,dir:o.dir,amt:o.amt,en:o.entry,ex:x,r,pnl,d:o.a.d,t:o.end,st:o.start,te:o.end,pay:Math.round(o.pay*100),demo:true});if(S.dhist.length>60)S.dhist.length=60;
       const sub='DEMO · '+o.a.k+' · R$ '+fp(o.a,o.entry)+' → R$ '+fp(o.a,x);
-      if(r==='w')result('w','VOCÊ GANHOU! (DEMO)','+'+brl(pnl),sub);else if(r==='l')result('l','NÃO FOI DESSA VEZ (DEMO)','−'+brl(o.amt),sub);else toast('Empate: valor devolvido (demo)');
+      if(r==='w')winShow(S.dhist[0],true);else if(r==='l')lossShow(o.a.k,o.amt,true);else toast('Empate: valor devolvido (demo)');
       ch=true;return false}
     const x=+o.a.p.toFixed(o.a.d),r=x===o.entry?'e':((x>o.entry)===(o.dir>0)?'w':'l'),pnl=r==='w'?o.amt*o.pay:r==='l'?-o.amt:0;
     S.bal+=r==='w'?o.amt*(1+o.pay):r==='e'?o.amt:0;S.n++;S[r]++;S.pnl+=pnl;
     S.hist.unshift({a:o.a.k,dir:o.dir,amt:o.amt,en:o.entry,ex:x,r,pnl,d:o.a.d,t:o.end,st:o.start,te:o.end,pay:Math.round(o.pay*100)});if(S.hist.length>60)S.hist.length=60;
     const sub=o.a.k+' · '+fp(o.a,o.entry)+' → '+fp(o.a,x);
-    if(r==='w')result('w','VOCÊ GANHOU!','+'+brl(pnl),sub);else if(r==='l')result('l','NÃO FOI DESSA VEZ','−'+brl(o.amt),sub);else toast('Empate: valor devolvido');
+    if(r==='w')winShow(S.hist[0]);else if(r==='l')lossShow(o.a.k,o.amt);else toast('Empate: valor devolvido');
     notifs.unshift({r,txt:'Operação '+o.a.k+': '+(r==='w'?'+'+brl(pnl):r==='l'?'−'+brl(o.amt):'empate'),tm:dt(Date.now())});unseen++;vib(r==='w'?[30,40,30]:60);
     ch=true;return false;
   });
@@ -2252,7 +2296,7 @@ function drawExpiry(){
     const x0=ts.logicalToCoordinate(lastRows-1);if(x0==null)return'';const x=x0+((o.end-last)/K-.5)*ts.options().barSpacing;
     const s=Math.max(0,Math.ceil((o.end-t)/1000)),xe=x0+((o.start-last)/K-.5)*ts.options().barSpacing,up=o.dir>0;
     const ye=ms?ms.priceToCoordinate(o.entry*fx):null;
-    return (xe!=null&&xe>0?`<div class="xline en ${up?'u':'d'}" style="left:${(xe+off).toFixed(1)}px"></div>`+(ye!=null?`<div class="eflag" style="left:${(xe+off-1).toFixed(1)}px;top:${(ye+offT-17).toFixed(1)}px" title="Entrada"><svg width="13" height="17" viewBox="0 0 13 17" aria-hidden="true"><path d="M1.2 0v17" stroke="#f6c343" stroke-width="1.6"/><path d="M1.6 1h10.4l-2.6 3.2 2.6 3.2H1.6z" fill="#f6c343"/></svg></div>`:''):'')+(x>0?`<div class="xline ${up?'u':'d'}" style="left:${(x+off).toFixed(1)}px"><span>${up?'▲':'▼'} R$${(+o.amt).toLocaleString('pt-BR',{maximumFractionDigits:2})} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`:'')}).join('');
+    return (xe!=null&&xe>0?`<div class="xline en ${up?'u':'d'}" style="left:${(xe+off).toFixed(1)}px"></div>`+(ye!=null?`<div class="edot" style="left:${(xe+off).toFixed(1)}px;top:${(ye+offT).toFixed(1)}px" title="Entrada"></div>`:''):'')+(x>0?`<div class="xline ${up?'u':'d'}" style="left:${(x+off).toFixed(1)}px"><span>${up?'▲':'▼'} R$${(+o.amt).toLocaleString('pt-BR',{maximumFractionDigits:2})} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`:'')}).join('');
 }
 /* ======== INDICADORES (calculados aqui no app, a partir das velas da Binance) ======== */
 const IND={
@@ -2700,7 +2744,7 @@ async function bootMarket(){
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
 }
 try{WIDE.addEventListener('change',()=>{mcBuild();setTimeout(resetView,80)})}catch(e){}
-if(location.hostname==='localhost')window.__cx={civ,CD,view:()=>view,cur:()=>cur,tf:()=>tf,chart:()=>chart,S:()=>S,draw,applyCM};
+if(location.hostname==='localhost')window.__cx={civ,CD,winShow,lossShow,view:()=>view,cur:()=>cur,tf:()=>tf,chart:()=>chart,S:()=>S,draw,applyCM};
 bootMarket();
 if(apiMode&&S.token){refreshMe()}
 if(S.user){enter()}else{screen('s-login')}
