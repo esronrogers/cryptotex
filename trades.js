@@ -7,6 +7,16 @@ const PAYOUTS = [85, 28, 25, 95, 38, 35];
 const MIN_AMOUNT = 1;
 const MAX_AMOUNT = 5000;
 const DURATIONS = new Set([60, 300, 900]);
+const DEMO_START = 10000; // conta demo: R$ 10.000 de treino, guardados no servidor (iguais no celular e no computador)
+const MIN_LEFT = 30000;   // faltando menos de 30 s para o minuto fechar, a entrada vai para o fechamento do minuto seguinte
+// Expiração alinhada ao relógio (igual às corretoras): fecha no fim do minuto atual
+// (ou do seguinte, se faltar menos de 30 s) e, para 5/15 min, soma os minutos restantes.
+// Ex.: 12:35:25 + 1 min → 12:36:00 · 12:35:45 + 1 min → 12:37:00 · 12:35:25 + 5 min → 12:40:00
+function expiryFor(createdAt, duration) {
+  let close = Math.ceil(createdAt / 60000) * 60000;
+  if (close - createdAt < MIN_LEFT) close += 60000;
+  return close + (Math.round(duration / 60) - 1) * 60000;
+}
 const money = (n) => Math.round(Number(n) * 100) / 100;
 const key = (s) => String(s || '').replace(/[.#$\[\]\/]/g, '_').slice(0, 200);
 const now = () => Date.now();
@@ -91,11 +101,19 @@ async function expiryClose(symbol, expiresAt) {
 }
 
 function register(app, { store, auth, referral }) {
+  const FILE_OK = process.env.ALLOW_FILE_TRADES === '1'; // só para testes locais sem Firebase
+  const txOk = () => store.kind === 'firebase' || FILE_OK;
+  // Índice de quem tem operação aberta: o robô de liquidação lê só esse índice (pequeno),
+  // em vez de baixar todas as carteiras a cada segundo. Aguenta muito mais usuários sem atraso.
+  const IDX = { wallets: 'openReal', demos: 'openDemo' };
+  const markOpen = (col, userId) => store.set(IDX[col], userId, true).catch(e => console.warn('[trades:idx]', e.message));
   const walletCopy = (w) => w && typeof w === 'object' ? JSON.parse(JSON.stringify(w)) : { saldo: 0, transactions: [] };
-  const withWallet = async (userId, fn) => {
+  const withWallet = (userId, fn) => withAcct('wallets', userId, fn);
+  const withAcct = async (col, userId, fn) => {
     let result;
-    const r = await store.update('wallets', userId, (cur) => {
+    const r = await store.update(col, userId, (cur) => {
       const w = walletCopy(cur);
+      if (col === 'demos' && (cur === null || cur === undefined || !Number.isFinite(Number(cur.saldo)))) w.saldo = DEMO_START;
       w.saldo = money(w.saldo || 0);
       w.transactions = Array.isArray(w.transactions) ? w.transactions : [];
       w.operations = Array.isArray(w.operations) ? w.operations : [];
@@ -109,22 +127,52 @@ function register(app, { store, auth, referral }) {
     return { committed: r.committed, wallet: r.value, result };
   };
 
+  const view = (w) => {
+    const operations = Array.isArray(w && w.operations) ? w.operations : [];
+    return { open: operations.filter(x => x.status === 'open'), recent: operations.filter(x => x.status === 'settled').slice(-80).reverse() };
+  };
   app.get('/api/trades', auth, async (req, res) => {
     try {
-      if (store.kind !== 'firebase') return res.status(503).json({ erro: 'Operações indisponíveis: armazenamento transacional Firebase obrigatório.' });
-      const w = walletCopy(await store.get('wallets', req.user.id));
-      const operations = Array.isArray(w.operations) ? w.operations : [];
+      if (!txOk()) return res.status(503).json({ erro: 'Operações indisponíveis: armazenamento transacional Firebase obrigatório.' });
+      const [wr, dr] = await Promise.all([store.get('wallets', req.user.id), store.get('demos', req.user.id)]);
+      const w = walletCopy(wr), d = dr ? walletCopy(dr) : null;
+      const rv = view(w), dv = view(d);
       res.set('Cache-Control', 'no-store').json({
-        saldo: money(w.saldo || 0),
-        open: operations.filter(x => x.status === 'open'),
-        recent: operations.filter(x => x.status === 'settled').slice(-80).reverse()
+        saldo: money(w.saldo || 0), open: rv.open, recent: rv.recent,
+        demo: { saldo: d && Number.isFinite(Number(d.saldo)) ? money(d.saldo) : DEMO_START, open: dv.open, recent: dv.recent },
+        tabs: Array.isArray(req.user.tabs) ? req.user.tabs : null
       });
     } catch (e) { console.error('[trades:list]', e); res.status(500).json({ erro: 'Não foi possível consultar as operações.' }); }
   });
 
+  // Recarrega a conta demo (só se não houver operação demo aberta)
+  app.post('/api/trades/demo/reload', auth, async (req, res) => {
+    try {
+      if (!txOk()) return res.status(503).json({ erro: 'Indisponível agora.' });
+      const r = await withAcct('demos', req.user.id, (w) => {
+        if (w.operations.some(x => x.status === 'open')) return { abort: true, result: 'busy' };
+        w.saldo = DEMO_START; return { result: 'ok' };
+      });
+      if (r.result !== 'ok') return res.status(400).json({ erro: 'Espere as operações demo abertas terminarem.' });
+      res.set('Cache-Control', 'no-store').json({ saldo: money(r.wallet.saldo) });
+    } catch (e) { console.error('[trades:demo]', e); res.status(500).json({ erro: 'Não foi possível recarregar agora.' }); }
+  });
+  // Abas de moedas do gráfico (as mesmas no celular e no computador)
+  app.post('/api/tabs', auth, async (req, res) => {
+    try {
+      const tabs = (Array.isArray(req.body.tabs) ? req.body.tabs : []).map(x => String(x || '').toUpperCase()).filter(x => /^[A-Z0-9]{2,12}$/.test(x));
+      const uniq = [...new Set(tabs)].slice(0, 12);
+      if (!uniq.length) uniq.push('BTC');
+      await store.update('users', req.user.id, (u) => { if (!u) return undefined; u.tabs = uniq; return u; });
+      res.json({ tabs: uniq });
+    } catch (e) { res.status(500).json({ erro: 'Não foi possível salvar.' }); }
+  });
+
   app.post('/api/trades/open', auth, async (req, res) => {
     try {
-      if (store.kind !== 'firebase') return res.status(503).json({ erro: 'Operações indisponíveis: armazenamento transacional Firebase obrigatório.' });
+      const demo = req.body.demo === true;
+      const col = demo ? 'demos' : 'wallets';
+      if (!txOk()) return res.status(503).json({ erro: 'Operações indisponíveis: armazenamento transacional Firebase obrigatório.' });
       const asset = String(req.body.asset || '').toUpperCase();
       const direction = Number(req.body.direction);
       const amount = money(req.body.amount);
@@ -143,18 +191,20 @@ function register(app, { store, auth, referral }) {
         return res.set('Cache-Control', 'no-store').json({ changed: true, asset, payout });
       }
       const createdAt = now();
-      const expiresAt = Math.ceil((createdAt + duration * 1000) / 1000) * 1000;
+      const expiresAt = expiryFor(createdAt, duration);
       const operation = {
         id: id(), asset, symbol, direction, amount, entryPrice,
         createdAt, expiresAt, payout, status: 'open'
       };
-      const r = await withWallet(req.user.id, (w) => {
+      if (demo) operation.demo = true;
+      const r = await withAcct(col, req.user.id, (w) => {
         if (w.saldo < amount) return { abort: true, result: 'insufficient' };
         w.saldo = money(w.saldo - amount);
         w.operations.push(operation);
         return { result: 'opened' };
       });
-      if (r.result !== 'opened') return res.status(400).json({ erro: 'Saldo insuficiente.' });
+      if (r.result !== 'opened') return res.status(400).json({ erro: demo ? 'Saldo demo insuficiente.' : 'Saldo insuficiente.' });
+      markOpen(col, req.user.id);
       res.set('Cache-Control', 'no-store').json({ operation, saldo: money(r.wallet.saldo) });
     } catch (e) {
       const msg = String(e.message || '');
@@ -164,46 +214,67 @@ function register(app, { store, auth, referral }) {
     }
   });
 
+  // Liquida uma operação vencida (carteira real ou demo)
+  async function settleOne(col, userId, op) {
+    let exitPrice;
+    try { exitPrice = await expiryClose(op.symbol, op.expiresAt); }
+    catch (e) { console.error('[trades:price]', op.id, e.message); return; }
+    if (!exitPrice) return; // sem candle confiável, não liquida nem inventa preço
+    const r = await withAcct(col, userId, (w) => {
+      const current = w.operations.find(x => x.id === op.id);
+      if (!current || current.status !== 'open') return { abort: true, result: 'already_settled' };
+      const result = exitPrice === current.entryPrice ? 'e' :
+        ((exitPrice > current.entryPrice) === (current.direction > 0) ? 'w' : 'l');
+      const profit = result === 'w' ? money(current.amount * current.payout / 100) :
+        result === 'l' ? -money(current.amount) : 0;
+      if (result === 'w') w.saldo = money(w.saldo + current.amount + profit);
+      else if (result === 'e') w.saldo = money(w.saldo + current.amount);
+      current.exitPrice = exitPrice;
+      current.result = result;
+      current.profit = profit;
+      current.settledAt = now();
+      current.status = 'settled';
+      current.priceSource = 'binance_spot_1s_kline';
+      if (col === 'wallets') {
+        // Movimentação (para o Indique e Ganhe): toda operação encerrada conta, ganhando ou perdendo.
+        w.mov = money((w.mov || 0) + current.amount);
+        // Carteira promocional (bônus de indicação): libera para saque depois de movimentar 100% do bônus.
+        if (w.promoNeed > 0) {
+          w.promoNeed = money(Math.max(0, w.promoNeed - current.amount));
+          if (w.promoNeed === 0) w.promo = 0;
+        }
+        if (w.promo > 0 && w.saldo < w.promo) w.promo = money(Math.max(0, w.saldo)); // bônus perdido em operações não trava o resto
+      }
+      return { result: 'settled' };
+    });
+    if (col === 'wallets' && r && r.result === 'settled' && referral) referral.onActivity(userId);
+  }
+  let indexed = false;
   async function processDue() {
-    if (processing || store.kind !== 'firebase') return;
+    if (processing || !txOk()) return;
     processing = true;
     try {
-      const wallets = await store.all('wallets');
-      for (const userId of Object.keys(wallets || {})) {
-        const operations = Array.isArray(wallets[userId] && wallets[userId].operations) ? wallets[userId].operations : [];
-        for (const op of operations) {
-          if (!op || op.status !== 'open' || op.expiresAt > now()) continue;
-          let exitPrice;
-          try { exitPrice = await expiryClose(op.symbol, op.expiresAt); }
-          catch (e) { console.error('[trades:price]', op.id, e.message); continue; }
-          if (!exitPrice) continue; // sem candle confiável, não liquida nem inventa preço
-          await withWallet(userId, (w) => {
-            const current = w.operations.find(x => x.id === op.id);
-            if (!current || current.status !== 'open') return { abort: true, result: 'already_settled' };
-            const result = exitPrice === current.entryPrice ? 'e' :
-              ((exitPrice > current.entryPrice) === (current.direction > 0) ? 'w' : 'l');
-            const profit = result === 'w' ? money(current.amount * current.payout / 100) :
-              result === 'l' ? -money(current.amount) : 0;
-            if (result === 'w') w.saldo = money(w.saldo + current.amount + profit);
-            else if (result === 'e') w.saldo = money(w.saldo + current.amount);
-            current.exitPrice = exitPrice;
-            current.result = result;
-            current.profit = profit;
-            current.settledAt = now();
-            current.status = 'settled';
-            current.priceSource = 'binance_spot_1s_kline';
-            // Movimentação (para o Indique e Ganhe): toda operação encerrada conta, ganhando ou perdendo.
-            w.mov = money((w.mov || 0) + current.amount);
-            // Carteira promocional (bônus de indicação): libera para saque depois de movimentar 100% do bônus.
-            if (w.promoNeed > 0) {
-              w.promoNeed = money(Math.max(0, w.promoNeed - current.amount));
-              if (w.promoNeed === 0) w.promo = 0;
+      for (const col of ['wallets', 'demos']) {
+        // 1ª volta depois de ligar: olha todas as carteiras uma vez para montar o índice.
+        const ids = indexed ? Object.keys(await store.all(IDX[col]) || {}) : Object.keys(await store.all(col) || {});
+        for (const userId of ids) {
+          const acc = await store.get(col, userId);
+          const operations = Array.isArray(acc && acc.operations) ? acc.operations : [];
+          const opens = operations.filter(op => op && op.status === 'open');
+          if (!opens.length) {
+            if (indexed) {
+              await store.del(IDX[col], userId);
+              // confere de novo: se uma operação abriu bem nesse instante, volta para o índice
+              const again = await store.get(col, userId);
+              if (again && Array.isArray(again.operations) && again.operations.some(x => x && x.status === 'open')) markOpen(col, userId);
             }
-            if (w.promo > 0 && w.saldo < w.promo) w.promo = money(Math.max(0, w.saldo)); // bônus perdido em operações não trava o resto
-            return { result: 'settled' };
-          }).then((r) => { if (r && r.result === 'settled' && referral) referral.onActivity(userId); });
+            continue;
+          }
+          if (!indexed) markOpen(col, userId);
+          for (const op of opens) if (op.expiresAt <= now()) await settleOne(col, userId, op);
         }
       }
+      indexed = true;
     } catch (e) { console.error('[trades:worker]', e); }
     finally { processing = false; }
   }
@@ -213,4 +284,4 @@ function register(app, { store, auth, referral }) {
   processDue();
 }
 
-module.exports = { register };
+module.exports = { register, expiryFor };
