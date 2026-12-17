@@ -692,14 +692,16 @@ nav button[aria-current=page] svg{filter:drop-shadow(0 0 6px rgba(246,195,67,.6)
 <div id="scrim" hidden></div>
 <div id="drawer" hidden>
   <div class="logo xs" style="margin:6px 0 16px" role="img" aria-label="Cryptotex — Trade, Invest, Win"><svg class="mk" aria-hidden="true"><use href="#cmark"/></svg><div class="wm"><span class="g">CRYPTO</span><span class="s">TEX</span></div><div class="tgl">TRADE <i>•</i> INVEST <i>•</i> WIN</div></div>
-  <button data-v="home">🏠&nbsp;Início</button>
-  <button data-v="mkt">💹&nbsp;Mercados</button>
-  <button data-v="ops">📊&nbsp;Operações</button>
-  <button data-v="wallet">👛&nbsp;Carteira</button>
-  <button data-v="promo">🎁&nbsp;Promoções</button>
-  <button data-v="hist">🕘&nbsp;Histórico</button>
-  <button data-v="prof">👤&nbsp;Meu Perfil</button>
-  <button id="dHelp">❓&nbsp;Como funciona</button>
+  <button data-v="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Início</span></button>
+  <button data-v="mkt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18M7 15l4-5 3 3 5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Mercados</span></button>
+  <button data-v="ops"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M10 20V8M15 20v-9M20 20V4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Operações</span></button>
+  <button data-v="wallet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 10h18M15 15h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Carteira</span></button>
+  <button data-v="promo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 13v8h14v-8M12 9v12M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Promoções</span></button>
+  <button data-v="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Histórico</span></button>
+  <button data-v="prof"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 21c0-4.6 3.6-7.2 8-7.2s8 2.6 8 7.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Meu Perfil</span></button>
+  <button data-v="ind"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.2.6 3.5 2.6 3.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Indique e Ganhe</span><b class="dbg">R$ 50</b></button>
+  <button data-sup2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="3" y="13" width="4" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="17" y="13" width="4" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Suporte</span></button>
+  <button id="dHelp"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Como funciona</span></button>
 </div>
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -1249,6 +1251,23 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
 .tpk button{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-radius:12px;border:1.5px solid var(--line2);background:var(--panel2);font-size:16px}
 .tpk button small{color:var(--mut);font-size:13px}
 .tpk button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+
+/* mapa-múndi bem visível no computador; celular sem o botão Depositar agora (gráfico maior) */
+@media (min-width:1000px){
+  #chartCard,.cgrid .mcc{background:url(img/worldmap_d.png) center 45%/88% auto no-repeat,#070605!important}
+}
+@media (max-width:999px){
+  #v-home .opdep,#v-home .rk2{display:none!important}
+  #v-home{padding-bottom:4px}
+}
+
+/* menu ☰ com ícones dourados */
+#drawer button{display:flex;align-items:center;gap:14px}
+#drawer button svg{width:24px;height:24px;flex:none;color:var(--gold);filter:drop-shadow(0 0 4px rgba(246,195,67,.35))}
+#drawer button .dbg{margin-left:auto;font-size:11px;font-weight:900;color:#1a1100;background:linear-gradient(180deg,#ffe07a,#e9a51a);border-radius:6px;padding:2px 6px}
+/* gráfico em tela cheia: fundo escuro com o mapa (não fica transparente) */
+#chartCard.full,#v-home .chart.full{background:url(img/worldmap.png) center 45%/110% auto no-repeat,#070605!important;margin:0!important;border-radius:0!important}
+@media (min-width:1000px){#chartCard.full{background:url(img/worldmap_d.png) center 45%/80% auto no-repeat,#070605!important}}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1436,7 +1455,7 @@ function fitOp(){const v=$('#v-home'),c=$('#chartCard');if(!v||!c)return;
   for(const k of v.children){if(k===c||k.id==='cGrid'||k.classList.contains('opdep')||k.classList.contains('rk2')||k.classList.contains('dops'))continue;const h=k.getBoundingClientRect().height;if(!h)continue;other+=h;n++}
   const navH=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect().height:0;
   const top=v.getBoundingClientRect().top+window.scrollY,gap=parseFloat(cs.rowGap)||0;
-  const h=window.innerHeight-top-navH-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-other-n*gap-12;
+  const h=window.innerHeight-top-navH-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-other-n*gap-2;
   v.style.setProperty('--chH',Math.max(200,Math.floor(h))+'px')}
 let fitW=window.innerWidth;
 window.addEventListener('resize',()=>{if(window.innerWidth!==fitW){fitW=window.innerWidth;fitOp()}});
@@ -1457,7 +1476,7 @@ function hdrTitle(){
   const nome=S.user&&S.user.name?esc(S.user.name.split(/\s+/)[0]):'Trader',ver=S.user&&S.user.verified===true;
   el.className='hl hg';el.innerHTML=`<button class="hgo" id="hProf" aria-label="Abrir meu perfil"><span class="av" aria-hidden="true">${avatarHtml()}</span><span class="gr"><b>Olá, Trader ${nome} ${isVip()?'<span class="vipb">👑 VIP</span>':'<i aria-hidden="true">👋</i>'}</b><small>ID: ${traderId()} · ver perfil ›</small></span></button><button class="href" data-go="ind"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" fill="#1a1100"/><path d="M5 13v8h14v-8M12 9v12" stroke="#1a1100" stroke-width="2" fill="none"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="#1a1100" stroke-width="2"/></svg>Indique e Ganhe <b>R$ 50</b></button>${ver?'<span class="vfy">✓ Conta Verificada</span>':''}`;
 }
-$('#drawer').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+$('#drawer').addEventListener('click',e=>{if(e.target.closest('[data-sup2]')){closeAll();return supportSheet()}const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 $('#hL').addEventListener('click',()=>{if(backTo)go(backTo);else{$('#drawer').hidden=false;$('#scrim').hidden=false}});
 $('#hR').addEventListener('click',()=>{const k=$('#hR').dataset.k;if(k==='search'){const i=$('#msearch');i.hidden=!i.hidden;if(!i.hidden)i.focus();else{i.value='';renderMkt()}}else if(k==='head')supportSheet();else if(k==='gear')notifSheet();else if(k==='bell'){unseen=0;$('#hR').innerHTML=ICON.bell;sheet('Notificações',notifs.length?'<div class="list">'+notifs.slice(0,12).map(n=>`<div class="it"><span class="ci ${n.r==='w'?'g':n.r==='l'?'r':'y'}">${n.r==='w'?'↑':n.r==='l'?'↓':'='}</span><div><b>${esc(n.txt)}</b><small>${n.tm}</small></div><span></span></div>`).join('')+'</div>':'<p>Nenhuma notificação ainda.</p>')}});
@@ -2373,7 +2392,7 @@ function mcBuild(){
   for(let i=MC.length;i<n;i++){
     const el=document.createElement('div');el.className='card chart mcc';el.innerHTML=`<div class="mch"><select aria-label="Moeda deste gráfico"></select><div class="mciv"></div><button class="mcop" title="Operar esta moeda">Operar ▸</button></div><div class="mtv"></div>`;
     g.appendChild(el);
-    const ch=LightweightCharts.createChart(el.querySelector('.mtv'),{autoSize:true,layout:{background:{color:'#070605'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed',attributionLogo:false},localization:{locale:'pt-BR',priceFormatter:v=>{const d=pdec(v);return v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)',scaleMargins:{top:.1,bottom:.18}},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,rightOffset:3},crosshair:{mode:1}});
+    const ch=LightweightCharts.createChart(el.querySelector('.mtv'),{autoSize:true,layout:{background:{type:'solid',color:'rgba(0,0,0,0)'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed',attributionLogo:false},localization:{locale:'pt-BR',priceFormatter:v=>{const d=pdec(v);return v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d})}},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)',scaleMargins:{top:.1,bottom:.18}},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,rightOffset:3},crosshair:{mode:1}});
     const cs=ch.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',borderVisible:false});
     const vs=ch.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});ch.priceScale('v').applyOptions({scaleMargins:{top:.86,bottom:0}});
     const m={el,chart:ch,cs,vs,i,key:''};MC.push(m);
