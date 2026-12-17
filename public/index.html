@@ -1293,6 +1293,23 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
   .qp .act>button{min-height:48px!important}
   nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
 }
+
+/* celular: Valor e Tempo mais finos (mais gráfico) */
+@media (max-width:999px){
+  #v-home .qp{gap:6px}
+  .qp .amt{grid-template-rows:12px 28px;gap:2px 4px!important;padding:3px 8px 4px!important;border-radius:11px!important}
+  .qp .amt>span{font-size:11px!important;line-height:12px!important}
+  .qp .amt>button{height:26px!important;width:26px;font-size:19px!important}
+  .qp .amt input{height:28px!important;font-size:16px!important}
+  .qp .amt .rsp{bottom:9px;font-size:16px}
+  .qp .mtime{gap:2px;padding:3px 8px 4px;border-radius:11px}
+  .qp .mtime>span{font-size:11px;line-height:12px}
+  .qp .mtime b{height:28px;font-size:16px}
+  .qp .mtime b svg{width:16px;height:16px}
+  .qp .act>button{min-height:42px!important;border-radius:12px}
+  .qp .act>button .t{font-size:18px!important}
+  .qp .act>button small{font-size:13px!important}
+}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2300,7 +2317,7 @@ function indLayout(){
   const big=isWide(),band=big?.17:.15,vb=.12;let off=0;
   if(volS){volS.applyOptions({visible:vol});chart.priceScale('vol').applyOptions({scaleMargins:{top:1-vb,bottom:0}});if(vol)off+=vb}
   panes.forEach((id,i)=>{const sid='p_'+id;try{chart.priceScale(sid).applyOptions({scaleMargins:{top:Math.max(.05,1-off-band+.015),bottom:off+.015},borderVisible:false,visible:true})}catch(e){}off+=band});
-  chart.priceScale('right').applyOptions({scaleMargins:{top:.08,bottom:Math.min(.75,off+.04)}});
+  chart.priceScale('right').applyOptions({scaleMargins:{top:big?.08:.03,bottom:Math.min(.75,off+(big?.04:.02))}});
 }
 function indSync(){
   if(!chart)return;const L=indList();
