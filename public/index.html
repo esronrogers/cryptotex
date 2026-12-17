@@ -1335,6 +1335,17 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
 @keyframes wpop{from{transform:scale(.3);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes wbump{50%{transform:scale(1.18)}}
 @keyframes wfl{from{opacity:0;transform:scale(.6)}30%{opacity:1}to{opacity:1;transform:scale(1)}}
+
+/* celular na tela de operar: a página tem exatamente a altura da tela (sem rolar, topo sempre visível) */
+@media (max-width:999px){
+  body.opm #main{padding-bottom:0!important;min-height:0!important}
+  body.opm,body.opm #app{min-height:0!important}
+}
+
+/* linha de expiração desenhada com fundo tracejado (no iPhone a borda tracejada fina virava só um ponto) */
+.xline:not(.en){border-left:0!important;width:0;background:none!important}
+.xline.en{border-left:0!important;width:1px;background:currentColor}
+.xline.en.u{color:rgba(31,209,90,.8)}.xline.en.d{color:rgba(255,59,59,.8)}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1507,7 +1518,7 @@ function go(v){
   hdrTitle();$('#hS').hidden=!WIDE.matches;
   const r=V.r||(V.t&&!WIDE.matches?'':'bell');$('#hR').innerHTML=(r?ICON[r]:'')+(r==='bell'&&unseen?'<span class="dot"></span>':'');$('#hR').dataset.k=r;
   $('#hR').setAttribute('aria-label',r==='search'?'Buscar':r==='head'?'Suporte':r==='gear'?'Configurações':'Notificações');$('#hR').style.visibility=r?'visible':'hidden';
-  const opM=v==='home'&&!WIDE.matches;$('#hD').hidden=true;$('#hG').hidden=true;$('#hAv').hidden=!opM;if(opM)$('#hAv .avi').innerHTML=avatarHtml();$('#hR').style.display=opM?'none':'';
+  const opM=v==='home'&&!WIDE.matches;document.body.classList.toggle('opm',opM);$('#hD').hidden=true;$('#hG').hidden=true;$('#hAv').hidden=!opM;if(opM)$('#hAv .avi').innerHTML=avatarHtml();$('#hR').style.display=opM?'none':'';
   if(v==='dash')return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp);mcBuild()}else{dwSync()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='prof')renderProf();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist')renderHist();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
   clearInterval(adminTimer);if(v==='admin'){loadAdmin();adminTimer=setInterval(loadAdmin,8000)}
   closeAll();window.scrollTo(0,0);
@@ -1517,12 +1528,13 @@ $('#sideLogo').addEventListener('click',()=>go('home'));$('#sideLogo').addEventL
 document.addEventListener('click',e=>{if(e.target.closest('#hProf,#hAv'))go('prof')});
 // celular: o gráfico ocupa todo o espaço que sobra, com os botões ACIMA/ABAIXO sempre à vista
 function fitOp(){const v=$('#v-home'),c=$('#chartCard');if(!v||!c)return;
-  if(WIDE.matches){v.style.removeProperty('--chH');return}if(v.hidden||c.classList.contains('full'))return;
+  if(WIDE.matches){v.style.removeProperty('--chH');v.style.paddingBottom='';return}if(v.hidden||c.classList.contains('full'))return;
   const cs=getComputedStyle(v),nav=$('nav');let other=0,n=0;
   for(const k of v.children){if(k===c||k.id==='cGrid'||k.classList.contains('opdep')||k.classList.contains('rk2')||k.classList.contains('dops'))continue;const h=k.getBoundingClientRect().height;if(!h)continue;other+=h;n++}
   const navH=nav&&getComputedStyle(nav).display!=='none'?nav.getBoundingClientRect().height:0;
   const top=v.getBoundingClientRect().top+window.scrollY,gap=parseFloat(cs.rowGap)||0;
-  const h=window.innerHeight-top-navH-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-other-n*gap-2;
+  v.style.paddingBottom=(navH+4)+'px';
+  const h=window.innerHeight-top-navH-4-parseFloat(cs.paddingTop)-other-n*gap-2;
   v.style.setProperty('--chH',Math.max(200,Math.floor(h))+'px')}
 let fitW=window.innerWidth;
 window.addEventListener('resize',()=>{if(window.innerWidth!==fitW){fitW=window.innerWidth;fitOp()}});
@@ -2250,7 +2262,7 @@ function drawEntries(){
   });
   // abre espaço vazio à frente da última vela para a linha de expiração e a etiqueta da operação
   try{const L=open.filter(o=>o.a===cur&&!!o.demo===isDemo()&&o.end>t);const K=ivMs(civ());let need=4;
-    L.forEach(o=>{need=Math.max(need,Math.ceil((o.end-t)/K)+(WIDE.matches?8:7))});need=Math.min(need,60);
+    L.forEach(o=>{need=Math.max(need,Math.ceil((o.end-t)/K)+(WIDE.matches?8:7))});const bs=chart.timeScale().options().barSpacing||6,tw=(($('#tv')||{}).clientWidth||300)-60;need=Math.max(4,Math.min(need,60,Math.floor(tw*.3/bs)));
     if(chart.timeScale().options().rightOffset!==need)chart.timeScale().applyOptions({rightOffset:need})}catch(e){}
 }
 let loadingKey='';
