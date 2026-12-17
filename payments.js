@@ -189,8 +189,16 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
   // ---- operações de saldo (usadas pelo webhook e pelo painel do dono) ----
 
+  // Cliente VIP: um depósito de R$ 5.000 ou mais vira VIP para sempre (retorno +10 pontos nas operações).
+  const VIP_MIN = 5000;
+  async function markVip(userId, valor) {
+    if (!(money(valor) >= VIP_MIN)) return;
+    try { await store.update('users', userId, (u) => { if (!u || u.vip) return undefined; u.vip = true; u.vipDesde = now(); return u; }); }
+    catch (e) { console.error('[vip]', e); }
+  }
   async function creditDeposit(userId, txid, paidAmount, source, strict) {
-    return changeWallet(userId, (w) => {
+    let creditedValue = 0;
+    const out = await changeWallet(userId, (w) => {
       const t = w.transactions.find((x) => x.id === txid);
       if (!t || t.tipo !== 'deposito') return { abort: true, result: 'not_found' };
       if (t.status === 'pago') return { abort: true, result: 'already_paid' };
@@ -206,8 +214,11 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       t.status = 'pago';
       t.pago_em = now();
       t.origem = source;
+      creditedValue = paid;
       return { result: 'credited' };
     });
+    if (out.result === 'credited' && out.committed) await markVip(userId, creditedValue);
+    return out;
   }
 
   async function finishWithdraw(userId, txid, ok, source) {

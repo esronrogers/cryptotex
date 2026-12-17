@@ -551,6 +551,7 @@ img.ic.sv{background:#fff}
     <button class="link pph" id="pPhoto2">Alterar foto</button>
     <h2>Olá, <span id="pName">Trader</span>!</h2>
     <div class="ok">✔ Conta ativa</div>
+    <div class="pvip" id="pVip" hidden>👑 Cliente VIP · retornos 10% maiores</div>
   </div>
   <div class="card pver" id="pVer"></div>
   <div class="card menu">
@@ -1144,6 +1145,15 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
   .asset small.pay{font-size:12.5px}
   .rk2{display:block}
 }
+
+/* cliente VIP */
+.vipb{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;font-size:13px;font-weight:900;color:#1a1100;background:linear-gradient(180deg,#ffe07a,#e9a51a);-webkit-text-fill-color:#1a1100;vertical-align:2px}
+.vipm{font-size:10px;font-weight:900;color:#1a1100;background:linear-gradient(180deg,#ffe07a,#e9a51a);border-radius:5px;padding:1px 5px;-webkit-text-fill-color:#1a1100}
+.hl .vipm,.hl .vipb{font-family:Roboto,sans-serif;font-style:normal;background:linear-gradient(180deg,#ffe07a,#e9a51a);background-clip:border-box;-webkit-background-clip:border-box;-webkit-text-fill-color:#1a1100;color:#1a1100;filter:none}
+.hl .vipb{font-size:13px;line-height:1.5}.hl .vipm{font-size:10px;line-height:1.4}
+.pvip{margin-top:6px;padding:6px 14px;border-radius:999px;font-weight:800;color:#1a1100;background:linear-gradient(180deg,#ffe07a,#e9a51a)}
+.pvip[hidden]{display:none}
+#side .prem.isvip{border-color:#ffd75a;box-shadow:0 0 18px rgba(246,195,67,.25)}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -1291,6 +1301,7 @@ async function enter(){
   screen(null);go(WIDE.matches?'home':'dash');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
   try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; S.promo = +w.wallet.promo||0; S.promoFalta = +w.wallet.promoFalta||0; S.pend = (w.wallet.transactions||[]).filter(t=>t.tipo==='saque'&&['agendado','processando','pendente','verificar'].includes(t.status)).reduce((a,t)=>a+(+t.valor||0),0); save(); ui(); renderWallet(); } catch(e) {}
   try { await syncTrades(true) } catch(e) {}
+  refreshUser();
   try { DEP.resume() } catch(e) {}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMe()});
@@ -1346,10 +1357,10 @@ const AV_SVG='<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="4.2" fill="#d8d
 function avatarHtml(){const ph=S.user&&S.user.photo;return ph&&/^data:image\//.test(ph)?`<img src="${ph}" alt="">`:AV_SVG}
 function hdrTitle(){
   const V=VIEWS[view]||{},el=$('#hT');if(!el)return;
-  if(!WIDE.matches&&view==='home'){el.className='hl hbal';el.innerHTML=`<button class="hbb" id="hBal" aria-label="Ver detalhes do saldo e trocar de conta"><small>Saldo <span class="acct ${isDemo()?'d':'r'}">${isDemo()?'DEMO':'REAL'}</span></small><b><span class="bal num">${S.hide?'R$ ••••••':brl(bal())}</span><i>▾</i></b></button>`;return}
+  if(!WIDE.matches&&view==='home'){el.className='hl hbal';el.innerHTML=`<button class="hbb" id="hBal" aria-label="Ver detalhes do saldo e trocar de conta"><small>Saldo <span class="acct ${isDemo()?'d':'r'}">${isDemo()?'DEMO':'REAL'}</span>${isVip()?'<span class="vipm">👑 VIP</span>':''}</small><b><span class="bal num">${S.hide?'R$ ••••••':brl(bal())}</span><i>▾</i></b></button>`;return}
   if(!WIDE.matches){if(V.t){el.className='hl t';el.innerHTML=`<span>${V.t}</span>`}else{el.className='hl';el.innerHTML='<svg class="hm" aria-hidden="true"><use href="#cmark"/></svg><span>CRYPTOTEX</span>'}return}
   const nome=S.user&&S.user.name?esc(S.user.name.split(/\s+/)[0]):'Trader',ver=S.user&&S.user.verified===true;
-  el.className='hl hg';el.innerHTML=`<button class="hgo" id="hProf" aria-label="Abrir meu perfil"><span class="av" aria-hidden="true">${avatarHtml()}</span><span class="gr"><b>Olá, Trader ${nome} <i aria-hidden="true">👋</i></b><small>ID: ${traderId()} · ver perfil ›</small></span></button><button class="href" data-go="ind"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" fill="#1a1100"/><path d="M5 13v8h14v-8M12 9v12" stroke="#1a1100" stroke-width="2" fill="none"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="#1a1100" stroke-width="2"/></svg>Indique e Ganhe <b>R$ 50</b></button>${ver?'<span class="vfy">✓ Conta Verificada</span>':''}`;
+  el.className='hl hg';el.innerHTML=`<button class="hgo" id="hProf" aria-label="Abrir meu perfil"><span class="av" aria-hidden="true">${avatarHtml()}</span><span class="gr"><b>Olá, Trader ${nome} ${isVip()?'<span class="vipb">👑 VIP</span>':'<i aria-hidden="true">👋</i>'}</b><small>ID: ${traderId()} · ver perfil ›</small></span></button><button class="href" data-go="ind"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="18" height="4" rx="1" fill="#1a1100"/><path d="M5 13v8h14v-8M12 9v12" stroke="#1a1100" stroke-width="2" fill="none"/><path d="M12 9c-2-4-6-4-6-1s6 1 6 1zm0 0c2-4 6-4 6-1s-6 1-6 1z" fill="none" stroke="#1a1100" stroke-width="2"/></svg>Indique e Ganhe <b>R$ 50</b></button>${ver?'<span class="vfy">✓ Conta Verificada</span>':''}`;
 }
 $('#drawer').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
@@ -1360,6 +1371,11 @@ function closeAll(){$('#drawer').hidden=true;$('#sheet').hidden=true;$('#scrim')
 /* ===== Conta real x conta demo (treino com R$ 10.000 fictícios) ===== */
 const DEMO_START=10000;
 const isDemo=()=>S.acct==='demo';
+// Cliente VIP (um depósito de R$ 5.000 ou mais): retorno +10 pontos, com coroa
+const isVip=()=>!!(S.user&&S.user.vip);
+const vpay=a=>(a&&a.pay||85)+(isVip()?10:0);
+async function refreshUser(){if(!apiMode||!S.token)return;try{const j=await api('/api/me');if(j.user){const was=isVip();S.user=Object.assign({},S.user,j.user);save();ui();renderPrem();if(!was&&isVip()){toast('👑 Parabéns! Agora você é cliente VIP: retornos 10% maiores','w');try{confetti()}catch(e){}}}}catch(e){}}
+function renderPrem(){const p=$('.prem');if(!p)return;p.classList.toggle('isvip',isVip());p.innerHTML=isVip()?'<span class="crown" aria-hidden="true">👑</span><b>Você é VIP</b><p>Seus retornos são 10% maiores em todas as operações.</p>':'<span class="crown" aria-hidden="true">👑</span><b>Seja VIP</b><p>Faça um depósito de R$ 5.000 ou mais e ganhe retornos 10% maiores para sempre.</p><button class="gbtn" id="premB">Saiba mais</button>'}
 const bal=()=>isDemo()?(+S.dbal||0):(+S.bal||0);
 function setAcct(a){S.acct=a;if(a==='demo'&&!(S.dbal>=0))S.dbal=DEMO_START;save();closeAll();ui();if(view==='home')draw();toast(a==='demo'?'Você está na CONTA DEMO (saldo de treino)':'Você está na CONTA REAL','w');vib(12)}
 function demoSheet(amt){
@@ -1427,17 +1443,17 @@ $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if
 function pick(a){const ch=cur!==a;cur=a;lastCur=null;if(ch)tradeStream();$$('.asset[data-a]').forEach(x=>x.setAttribute('aria-pressed',A[+x.dataset.a]===cur));if(ch){snd('coin');vib(10)}draw()}
 let lastPay=85,lastCur=null;
 function showPay(){
-  if(!cur)return;const p=cur.pay,el=$('#rtPct');if(!el)return;
-  el.textContent=(p<85?'⚡ ':'')+'retorno '+p+'%';$('#rtBox').classList.toggle('hot',p<85);
+  if(!cur)return;const p=vpay(cur),hot=cur.pay<85,el=$('#rtPct');if(!el)return;
+  el.textContent=(hot?'⚡ ':'')+'retorno '+p+'%';$('#rtBox').classList.toggle('hot',hot);
   const rv=brl(getAmt()*(1+p/100));$('#ret').textContent=rv;
   $('#upR').textContent='Se acertar, recebe '+rv;$('#dnR').textContent='Se acertar, recebe '+rv;
-  const pp=$('#payPct');if(pp){pp.textContent=(p<85?'⚡ ':'')+p+'%';pp.classList.toggle('hot',p<85)}
+  const pp=$('#payPct');if(pp){pp.textContent=(hot?'⚡ ':'')+(isVip()?'👑 ':'')+p+'%';pp.classList.toggle('hot',hot)}
   const pl=$('#payLucro');if(pl)pl.textContent='+'+brl(getAmt()*p/100);
   const qe=$('#qEnd');if(qe)qe.textContent='Encerra às '+new Date(Date.now()+dur*1000).toLocaleTimeString('pt-BR');
-  if(lastCur===cur&&p!==lastPay&&view==='home')toast(p<85?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno 85%',p<85?'l':'w');
+  if(lastCur===cur&&p!==lastPay&&view==='home')toast(hot?'⚡ '+cur.k+' em alta volatilidade: retorno '+p+'%':cur.k+' normalizou: retorno '+p+'%',hot?'l':'w');
   lastPay=p;lastCur=cur;
 }
-function live(){$$('.asset[data-a] small').forEach(s=>{const a=A[+s.parentNode.dataset.a];s.textContent=(a.pay<85?'⚡':'')+a.pay+'%';s.className='num pay '+(a.pay<85?'hot':'u');s.parentNode.classList.remove('hot');s.parentNode.title=a.n+' · retorno '+a.pay+'% · 24h '+pct(ch24(a))});showPay();renderDOps();renderPair();if(view==='dash')renderDashChips()}
+function live(){$$('.asset[data-a] small').forEach(s=>{const a=A[+s.parentNode.dataset.a];s.textContent=(a.pay<85?'⚡':'')+vpay(a)+'%';s.className='num pay '+(a.pay<85?'hot':'u');s.parentNode.classList.remove('hot');s.parentNode.title=a.n+' · retorno '+a.pay+'% · 24h '+pct(ch24(a))});showPay();renderDOps();renderPair();if(view==='dash')renderDashChips()}
 // Painel de operações abertas ao lado do gráfico (só no computador)
 let dTab='open';
 function renderDOps(){
@@ -1454,11 +1470,11 @@ function renderDOps(){
   else if(dTab==='hist')body=H.length?`<table><thead><tr><th>Ativo</th><th>Direção</th><th>Valor</th><th>Entrada → Saída</th><th>Horário</th><th>Resultado</th></tr></thead><tbody>${H.map(h=>{const a={d:h.d};return `<tr><td>${ast(h.a)}</td><td>${dir(h.dir)}</td><td>${brl(+h.amt)}</td><td class="num">R$ ${fp(a,+h.en)} → R$ ${fp(a,+h.ex)}</td><td class="num">${dt(h.t)}</td><td><b class="${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(+h.pnl):h.r==='l'?'−'+brl(+h.amt):'Empate'}</b></td></tr>`}).join('')}</tbody></table>`
       :'<p class="m">Suas operações encerradas aparecem aqui.</p>';
   else{const R=A.slice().sort((a,b)=>Math.abs(ch24(b))-Math.abs(ch24(a)));
-    body=`<table class="dan"><thead><tr><th>Ativo</th><th>Preço</th><th>Variação 24h</th><th>Retorno</th><th>Últimas horas</th><th></th></tr></thead><tbody>${R.map(a=>`<tr><td>${ast(a.k)}</td><td class="num">R$ ${fp(a,a.p)}</td><td class="num ${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</td><td class="num ${a.pay<85?'hot':'u'}">${a.pay<85?'⚡':''}${a.pay}%</td><td>${spark(a)}</td><td><button class="dop" data-k="${a.k}">Operar</button></td></tr>`).join('')}</tbody></table>`}
+    body=`<table class="dan"><thead><tr><th>Ativo</th><th>Preço</th><th>Variação 24h</th><th>Retorno</th><th>Últimas horas</th><th></th></tr></thead><tbody>${R.map(a=>`<tr><td>${ast(a.k)}</td><td class="num">R$ ${fp(a,a.p)}</td><td class="num ${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</td><td class="num ${a.pay<85?'hot':'u'}">${a.pay<85?'⚡':''}${vpay(a)}%</td><td>${spark(a)}</td><td><button class="dop" data-k="${a.k}">Operar</button></td></tr>`).join('')}</tbody></table>`}
   el.innerHTML=`<div class="dtabs" role="tablist"><button data-t="open" aria-pressed="${dTab==='open'}">Operações abertas${L.length?' ('+L.length+')':''}</button><button data-t="hist" aria-pressed="${dTab==='hist'}">Histórico de operações</button><button data-t="mkt" aria-pressed="${dTab==='mkt'}">Análise de mercado</button>${demo?'<span class="acct d">CONTA DEMO</span>':''}</div><div class="dbody">${body}</div>`;
 }
 $('#dOps').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){dTab=b.dataset.t;renderDOps();return}const o=e.target.closest('.dop');if(o&&BYS[o.dataset.k])pick(BYS[o.dataset.k])});
-$('#premB').addEventListener('click',()=>sheet('Seja Premium',`<p>Clientes com depósitos acima de <b>R$ 5.000</b> passam a ser <b>Premium</b> e desbloqueiam vantagens exclusivas.</p><button class="gbtn sfull" data-go="dep">Fazer um depósito</button>`));
+document.addEventListener('click',e=>{if(e.target.closest('#premB'))sheet('👑 Seja VIP',`<p>Faça <b>um depósito de R$ 5.000 ou mais</b> e vire <b>cliente VIP para sempre</b>.</p><div class="bsg"><div><small>Retorno normal</small><b>85%</b></div><div><small>Retorno VIP</small><b class="g">95%</b></div></div><p class="m">Nos momentos de alta volatilidade, o retorno VIP também é 10 pontos maior (38% e 35%). A coroa aparece no seu perfil assim que o depósito é confirmado.</p><button class="gbtn sfull" data-go="dep">Fazer um depósito</button>`)});renderPrem();
 $('#up').addEventListener('click',()=>trade(1));$('#dn').addEventListener('click',()=>trade(-1));
 $$('[data-eye]').forEach(b=>b.addEventListener('click',()=>{S.hide=!S.hide;save();ui()}));
 let mg='all';
@@ -1466,7 +1482,7 @@ function spark(a){const pts=[];for(let i=Math.max(0,a.m.length-120);i<a.m.length
   const lo=Math.min(...pts),hi=Math.max(...pts),r=hi-lo||1,col=ch24(a)>=0?'#1fd15a':'#ff3b3b';
   return `<svg width="70" height="36" viewBox="0 0 70 36" aria-hidden="true"><path d="${pts.map((v,i)=>(i?'L':'M')+(i/(pts.length-1)*66+2).toFixed(1)+' '+(31-(v-lo)/r*26).toFixed(1)).join('')}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round" style="filter:drop-shadow(0 0 3px ${col})"/></svg>`}
 function renderMkt(){if(!ready)return;const q=$('#msearch').value.trim().toLowerCase();
-  $('#mList').innerHTML=A.map((a,i)=>(q?!(a.n+a.k).toLowerCase().includes(q):(mg==='up'&&ch24(a)<0)||(mg==='dn'&&ch24(a)>=0))?'':`<button class="mrow" data-a="${i}">${icon(a)}<div><b>${a.n}</b><small>${a.k}</small></div><div class="p num">R$ ${fp(a,a.p)}${a.pay<85?`<span style="color:#ff9a1f">⚡ retorno ${a.pay}%</span>`:''}</div><span class="mpc num ${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</span></button>`).join('')||'<p class="empty">Nenhuma criptomoeda encontrada.</p>'}
+  $('#mList').innerHTML=A.map((a,i)=>(q?!(a.n+a.k).toLowerCase().includes(q):(mg==='up'&&ch24(a)<0)||(mg==='dn'&&ch24(a)>=0))?'':`<button class="mrow" data-a="${i}">${icon(a)}<div><b>${a.n}</b><small>${a.k}</small></div><div class="p num">R$ ${fp(a,a.p)}${a.pay<85?`<span style="color:#ff9a1f">⚡ retorno ${vpay(a)}%</span>`:''}</div><span class="mpc num ${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</span></button>`).join('')||'<p class="empty">Nenhuma criptomoeda encontrada.</p>'}
 $('#msearch').addEventListener('input',renderMkt);
 $('#mTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;mg=b.dataset.g;$$('#mTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderMkt()});
 $('#mList').addEventListener('click',e=>{const b=e.target.closest('.mrow');if(!b)return;const i=+b.dataset.a;go('home');pick(A[i]);const c=$(`.asset[data-a="${i}"]`);c&&c.scrollIntoView({inline:'center',block:'nearest'})});
@@ -1518,27 +1534,27 @@ async function trade(dir){
   const amt=getAmt();if(amt<1)return toast('Valor mínimo: R$ 1');
   if(isDemo()){
     if(amt>S.dbal)return demoSheet(amt);
-    S.dbal=Math.round((S.dbal-amt)*100)/100;open.push({demo:true,pay:cur.pay/100,a:cur,dir,amt,entry:+cur.p.toFixed(cur.d),start:Date.now(),end:Date.now()+dur*1000});
-    vib(20);snd('o');toast('DEMO · '+(dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+cur.pay+'%',dir>0?'w':'l');save();ui();draw();return;
+    S.dbal=Math.round((S.dbal-amt)*100)/100;open.push({demo:true,pay:vpay(cur)/100,a:cur,dir,amt,entry:+cur.p.toFixed(cur.d),start:Date.now(),end:Date.now()+dur*1000});
+    vib(20);snd('o');toast('DEMO · '+(dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+vpay(cur)+'%',dir>0?'w':'l');save();ui();draw();return;
   }
   if(apiMode&&S.token){
     if(tradeBusy)return;
     if(amt>S.bal)return depSheet(amt);
     tradeLock(true);vib(10);
     try{
-      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur,quotedPayout:cur.pay});
+      const j=await api('/api/trades/open',{asset:cur.k,direction:dir,amount:amt,duration:dur,quotedPayout:vpay(cur)});
       if(j.changed){toast('A volatilidade mudou: o retorno de '+j.asset+' agora é '+j.payout+'%. Confira e toque de novo.','w');return}
       S.bal=Number(j.saldo)||S.bal;
       const o=j.operation;
       if(o&&!open.some(x=>x.id===o.id)){const a=BYS[o.asset]||{k:o.asset,p:o.entryPrice,d:6};open.push({id:o.id,pay:(o.payout||85)/100,a,dir:o.direction,amt:o.amount,entry:o.entryPrice,start:o.createdAt,end:o.expiresAt})}
       setTimeout(()=>syncTrades(true),1500);
-      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+((j.operation&&j.operation.payout)||cur.pay)+'%',dir>0?'w':'l');ui();draw();
+      vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+((j.operation&&j.operation.payout)||vpay(cur))+'%',dir>0?'w':'l');ui();draw();
     }catch(e){if(/insuficiente/i.test(e.message))depSheet(amt);else toast(e.message)}
     finally{tradeLock(false)}
     return;
   }
   if(amt>S.bal)return depSheet(amt);
-  S.bal-=amt;open.push({pay:cur.pay/100,a:cur,dir,amt,entry:+cur.p.toFixed(cur.d),start:Date.now(),end:Date.now()+dur*1000});
+  S.bal-=amt;open.push({pay:vpay(cur)/100,a:cur,dir,amt,entry:+cur.p.toFixed(cur.d),start:Date.now(),end:Date.now()+dur*1000});
   vib(20);snd('o');toast((dir>0?'ACIMA ↑ ':'ABAIXO ↓ ')+brl(amt)+' em '+cur.k+' · retorno '+cur.pay+'%',dir>0?'w':'l');save();ui();draw();
 }
 function settle(){
@@ -1622,7 +1638,7 @@ async function loadBonus(){
 }
 function renderPair(){
   const el=$('#pairSel');if(!el||!cur)return;const v=ch24(cur);
-  el.innerHTML=`${icon(cur)}<span class="pt"><b>${cur.k}/BRL <em class="ppay ${cur.pay<85?'hot':''}">${cur.pay}%</em></b><small class="num">R$ ${fp(cur,cur.p)} <i class="${v>=0?'u':'d'}">(${pct(v)})</i> <span class="onl">● Online</span></small></span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#f7f3ea" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
+  el.innerHTML=`${icon(cur)}<span class="pt"><b>${cur.k}/BRL <em class="ppay ${cur.pay<85?'hot':''}">${vpay(cur)}%</em></b><small class="num">R$ ${fp(cur,cur.p)} <i class="${v>=0?'u':'d'}">(${pct(v)})</i> <span class="onl">● Online</span></small></span><svg class="cv" width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="#f7f3ea" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>`;
 }
 function ui(){
   $$('.bal').forEach(e=>e.textContent=S.hide?'R$ ••••••':brl(bal()));zeroWatch();document.body.classList.toggle('demo',isDemo());$$('.acct').forEach(e=>{e.textContent=isDemo()?'DEMO':'REAL';e.className='acct '+(isDemo()?'d':'r')});
@@ -1682,6 +1698,7 @@ const DEP = (() => {
     const pb = document.getElementById('btnPaid'); if (pb) pb.hidden = !!cur.claimedAt;
   }
   function success(v) {
+    setTimeout(refreshUser, 1500);
     const sh = $('#sheet'), b = box();
     if (b && !sh.hidden) {
       sh.innerHTML = `<div style="text-align:center;padding:18px 4px 6px">
@@ -1841,7 +1858,7 @@ $('#mFale').addEventListener('click',()=>sheet('Fale Conosco',contactHtml()));
 $('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptotex — Trade • Invest • Win.</p><p>Um simulador de trader de criptomoedas para treinar a leitura do gráfico e se divertir com a galera, com saldo fictício e Ranking de acertos.</p><p class="m">Versão 1.0</p>'));
 // Perfil: foto e verificação dos dados
 function renderProf(){
-  const u=S.user||{},av=$('#pAv');if(av)av.innerHTML=u.photo&&/^data:image\//.test(u.photo)?`<img src="${u.photo}" alt="Sua foto">`:'<svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.6" fill="#e2e2e2"/><path d="M3 23c0-5.5 4-8.5 9-8.5s9 3 9 8.5z" fill="#e2e2e2"/></svg>';
+  const u=S.user||{},av=$('#pAv');const pv=$('#pVip');if(pv)pv.hidden=!isVip();if(av)av.innerHTML=u.photo&&/^data:image\//.test(u.photo)?`<img src="${u.photo}" alt="Sua foto">`:'<svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.6" fill="#e2e2e2"/><path d="M3 23c0-5.5 4-8.5 9-8.5s9 3 9 8.5z" fill="#e2e2e2"/></svg>';
   const em=u.verified===true||!u.emailOn,cpf=!!u.cpf,okI='<span class="pv ok">✓ Verificado</span>';
   const el=$('#pVer');if(!el)return;
   el.innerHTML=`<h3>Verificação da conta</h3>

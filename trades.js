@@ -2,7 +2,8 @@
 // A carteira e as operações ficam no MESMO documento transacional usado pelo ZPIX.
 const crypto = require('crypto');
 const API = 'https://api.binance.com';
-const PAYOUTS = [85, 28, 25];
+const VIP_BONUS = 10; // cliente VIP (depósito de R$ 5.000 ou mais): +10 pontos no retorno
+const PAYOUTS = [85, 28, 25, 95, 38, 35];
 const MIN_AMOUNT = 1;
 const MAX_AMOUNT = 5000;
 const DURATIONS = new Set([60, 300, 900]);
@@ -135,7 +136,7 @@ function register(app, { store, auth, referral }) {
       const symbol = await allowedSymbol(asset);
       // Preço e velas buscados ao mesmo tempo (antes era um depois do outro).
       const [entryPrice, closes] = await Promise.all([ticker(symbol), minuteCloses(symbol)]);
-      const payout = volatilityPayout(closes, entryPrice);
+      const payout = volatilityPayout(closes, entryPrice) + (req.user && req.user.vip ? VIP_BONUS : 0);
       const quotedPayout = Number(req.body.quotedPayout);
       // Se o retorno mudou entre a tela e o servidor, não abre: avisa o novo valor para o jogador conferir.
       if (PAYOUTS.includes(quotedPayout) && quotedPayout !== payout) {

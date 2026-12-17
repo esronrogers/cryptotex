@@ -167,7 +167,7 @@ function isValidCPF(cpf){
   return true;
 }
 
-const userOut = (u) => ({ name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u), photo: u.photo || '' });
+const userOut = (u) => ({ name: u.name, email: u.email, cpf: u.cpf || '', nick: publicName(u), verified: !!u.verified, emailOn: EMAIL_ON, admin: isAdmin(u), photo: u.photo || '', vip: !!u.vip });
 
 function verify(token) {
   const [id, mac] = String(token || '').split('.');
