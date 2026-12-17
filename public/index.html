@@ -1310,6 +1310,12 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
   .qp .act>button .t{font-size:18px!important}
   .qp .act>button small{font-size:13px!important}
 }
+
+/* marcações da operação discretas: linha fina, etiqueta pequena à frente (na linha de expiração) */
+.xline{border-left-width:1.5px}
+.xline.en{border-left-width:1px;opacity:.7}
+.xline>span{top:44%;left:5px;right:auto;font-size:10.5px;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(14,12,6,.85);color:#ffd75a;border:1px solid rgba(246,195,67,.6)}
+.xline.u>span{color:#3ee07a;border-color:rgba(31,209,90,.6)}.xline.d>span{color:#ff6b6b;border-color:rgba(255,59,59,.6)}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2193,9 +2199,12 @@ function drawEntries(){
   const t=Date.now();
   open.filter(o=>o.a===cur&&!!o.demo===isDemo()).forEach(o=>{
     const s=Math.max(0,Math.ceil((o.end-t)/1000)),up=o.dir>0;
-    entryLines.push([ms,ms.createPriceLine({price:o.entry*f,color:up?'#1fd15a':'#ff3b3b',lineWidth:2,lineStyle:2,axisLabelVisible:true,
-      title:(up?'▲ ':'▼ ')+brl(o.amt)+' · '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')})]);
+    entryLines.push([ms,ms.createPriceLine({price:o.entry*f,color:up?'rgba(31,209,90,.85)':'rgba(255,59,59,.85)',lineWidth:1,lineStyle:2,axisLabelVisible:true,title:''})]);
   });
+  // abre espaço vazio à frente da última vela para a linha de expiração e a etiqueta da operação
+  try{const L=open.filter(o=>o.a===cur&&!!o.demo===isDemo()&&o.end>t);const K=ivMs(civ());let need=4;
+    L.forEach(o=>{need=Math.max(need,Math.ceil((o.end-t)/K)+(WIDE.matches?8:7))});need=Math.min(need,60);
+    if(chart.timeScale().options().rightOffset!==need)chart.timeScale().applyOptions({rightOffset:need})}catch(e){}
 }
 let loadingKey='';
 function draw(light,force){
@@ -2239,7 +2248,7 @@ function drawExpiry(){
   box.innerHTML=open.filter(o=>o.a===cur&&o.end>t&&!!o.demo===isDemo()).map(o=>{
     const x0=ts.logicalToCoordinate(lastRows-1);if(x0==null)return'';const x=x0+((o.end-last)/K-.5)*ts.options().barSpacing;
     const s=Math.max(0,Math.ceil((o.end-t)/1000)),xe=x0+((o.start-last)/K-.5)*ts.options().barSpacing,up=o.dir>0;
-    return (xe!=null&&xe>0?`<div class="xline en ${up?'u':'d'}" style="left:${(xe+off).toFixed(1)}px"><span>${up?'▲':'▼'} Entrada</span></div>`:'')+(x>0?`<div class="xline" style="left:${(x+off).toFixed(1)}px"><span>⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`:'')}).join('');
+    return (xe!=null&&xe>0?`<div class="xline en ${up?'u':'d'}" style="left:${(xe+off).toFixed(1)}px"></div>`:'')+(x>0?`<div class="xline ${up?'u':'d'}" style="left:${(x+off).toFixed(1)}px"><span>${up?'▲':'▼'} R$${(+o.amt).toLocaleString('pt-BR',{maximumFractionDigits:2})} · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span></div>`:'')}).join('');
 }
 /* ======== INDICADORES (calculados aqui no app, a partir das velas da Binance) ======== */
 const IND={
