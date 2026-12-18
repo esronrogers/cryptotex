@@ -589,6 +589,7 @@ img.ic.sv{background:#fff}
 
 .pt p b,.pt .mrule p b{display:inline;font-size:inherit;line-height:inherit;margin:0;font-weight:800}.pt .mrule>b{display:block;font-size:16px;margin:0}
 .tdoc{display:block}.tdoc p{display:block;margin:0 0 10px;line-height:1.45}.tdoc b{color:var(--gold2)}ul.sob{margin:8px 0 10px;padding-left:20px;line-height:1.6}#sbTerms{margin-bottom:8px}
+.dbon{margin:4px 0 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(246,195,67,.55);background:linear-gradient(135deg,rgba(246,195,67,.12),rgba(246,195,67,.03))}.dbh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;color:var(--gold2)}.dbon p{margin:6px 0 0;font-size:14.5px;line-height:1.4}#depBonTxt b{color:#3df07a}.dbk{display:flex;align-items:flex-start;gap:10px;margin-top:10px;font-weight:700;font-size:15px;cursor:pointer}.dbk input{width:22px;height:22px;flex:none;accent-color:#f6c343;margin:0}.dbw{color:var(--mut);font-size:12.5px!important}.dbt{margin-top:6px;font-size:12.5px;color:var(--gold);text-decoration:underline;padding:0;min-height:0}
 .mrule{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(246,195,67,.45);background:rgba(246,195,67,.06)}.mrule b{color:var(--gold2)}.mrule p{margin:4px 0 0}
 .bsk{display:grid;gap:8px;margin:10px 0}.bsk div{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#14110b;border:1px solid #2a2418}.bsk .lose{border-color:#ff3b3b;background:rgba(255,59,59,.12)}.bsk .lose b{color:#ff6b6b}.bsk .keep b{color:#3df07a}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -680,6 +681,13 @@ img.ic.sv{background:#fff}
   <div class="hero"><svg class="wal" width="92" height="92" viewBox="0 0 64 64" aria-hidden="true"><use href="#wallet"/></svg><p>Adicione saldo e comece a operar agora!</p></div>
   <div class="amts" id="depAmts"></div>
   <input class="depin num" id="depIn" type="number" inputmode="numeric" min="5" max="5000" value="5" aria-label="Valor do depósito">
+  <div class="dbon" id="depBon" hidden>
+    <div class="dbh"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5z" fill="#f6c343"/><path d="M12 9v12" stroke="#1a1100" stroke-width="2"/><path d="M12 9c-2-4-7-4-6-1 .5 1.5 3 1 6 1zM12 9c2-4 7-4 6-1-.5 1.5-3 1-6 1z" fill="#f6c343"/></svg>Ganhe 100% do valor depositado</div>
+    <p id="depBonTxt">Depósitos a partir de R$ 100 ganham o mesmo valor em bônus, até R$ 1.000.</p>
+    <label class="dbk"><input type="checkbox" id="depBonOk"><span>Aceito receber os créditos de bônus de boas-vindas</span></label>
+    <p class="dbw">Depois de aceitar, não é possível cancelar o bônus. Se você pedir saque antes de completar a movimentação de 12x, todos os ganhos ficam retidos e você fica apenas com o saldo inicial que depositou.</p>
+    <button class="dbt" id="depBonTerms">Termos e condições</button>
+  </div>
   <button class="gbtn wbtn" id="depGo">Depositar</button>
   <div class="info"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>Saldo real: o depósito cai na hora via Pix.</div>
 </section>
@@ -719,7 +727,7 @@ img.ic.sv{background:#fff}
 </style>
 <section class="view" id="v-promo" hidden>
   <div class="card pcard"><div class="pt"><small>BÔNUS DE BOAS-VINDAS</small><b>100% nos 3 primeiros depósitos</b><p>Deposite a partir de R$ 100 e ganhe o mesmo valor de bônus, até <b>R$ 1.000 por depósito</b> (até R$ 3.000 nos 3).</p><p class="m" id="wStat">Você pode receber 3 bônus.</p>
-    <div class="mrule"><b>Regra de movimentação</b><p>Para sacar o bônus, você precisa <b>movimentar 12 vezes</b> o valor dele. Movimentar é o valor que você coloca em cada operação, <b>ganhando ou perdendo</b> — não é o quanto você ganha.</p><p class="m">Exemplo: bônus de R$ 100 → operar R$ 1.200 no total (como 120 operações de R$ 10).</p><p class="m">Se pedir saque antes de completar, você perde o bônus e o lucro feito com ele. O dinheiro que você depositou continua seu.</p></div></div><button class="gbtn" data-go="dep">Depositar</button></div>
+    <div class="mrule"><b>Regra de movimentação</b><p>Para sacar o bônus, você precisa <b>movimentar 12 vezes</b> o valor dele. Movimentar é o valor que você coloca em cada operação, <b>ganhando ou perdendo</b> — não é o quanto você ganha.</p><p class="m">O bônus só entra se você marcar "Aceito receber os créditos de bônus" na tela de depósito.</p><p class="m">Exemplo: bônus de R$ 100 → operar R$ 1.200 no total (como 120 operações de R$ 10).</p><p class="m">Se pedir saque antes de completar, você perde o bônus e o lucro feito com ele. O dinheiro que você depositou continua seu.</p><button class="dbt" onclick="bonusTerms()">Termos e condições</button></div></div><button class="gbtn" data-go="dep">Depositar</button></div>
   <button class="card dref" data-go="ind"><img src="img/gift_coins.jpg" alt=""><span class="dt"><span>INDIQUE E GANHE</span><b>R$ 50</b></span><span class="gbtn dcv">Ver</span></button>
   <div class="card box" id="promoBox" hidden><h2>Carteira promocional</h2><div class="pb"><b class="num gold" id="pbVal">R$ 0,00</b><small id="pbTxt"></small><div class="bar"><i id="pbBar"></i></div></div></div>
 </section>
@@ -1777,7 +1785,7 @@ function go(v){
   const r=V.r||(V.t&&!WIDE.matches?'':'bell');$('#hR').innerHTML=(r?ICON[r]:'')+(r==='bell'&&unseen?'<span class="dot"></span>':'');$('#hR').dataset.k=r;
   $('#hR').setAttribute('aria-label',r==='search'?'Buscar':r==='head'?'Suporte':r==='gear'?'Configurações':'Notificações');$('#hR').style.visibility=r?'visible':'hidden';
   const opM=v==='home'&&!WIDE.matches;document.body.classList.toggle('opm',opM);$('#hD').hidden=true;$('#hG').hidden=true;$('#hAv').hidden=!opM;if(opM)$('#hAv .avi').innerHTML=avatarHtml();$('#hR').style.display=opM?'none':'';
-  if(v==='dash')return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp);mcBuild()}else{dwSync()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='prof')renderProf();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist'){renderHist();loadWtx()}if(v==='saq')saqGateLoad();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
+  if(v==='dash')return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp);mcBuild()}else{dwSync()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='dep')loadDepBonus();if(v==='prof')renderProf();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist'){renderHist();loadWtx()}if(v==='saq')saqGateLoad();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
   clearInterval(adminTimer);if(v==='admin'){loadAdmin();adminTimer=setInterval(loadAdmin,8000)}
   closeAll();window.scrollTo(0,0);
 }
@@ -1953,7 +1961,11 @@ function renderDOps(){
       :'<p class="m">Suas operações encerradas aparecem aqui.</p>';
   else{const R=A.slice().sort((a,b)=>Math.abs(ch24(b))-Math.abs(ch24(a)));
     body=`<table class="dan"><thead><tr><th>Ativo</th><th>Preço</th><th>Variação 24h</th><th>Retorno</th><th>Últimas horas</th><th></th></tr></thead><tbody>${R.map(a=>`<tr><td>${ast(a.k)}</td><td class="num">R$ ${fp(a,a.p)}</td><td class="num ${ch24(a)>=0?'u':'d'}">${pct(ch24(a))}</td><td class="num ${a.pay<85?'hot':'u'}">${a.pay<85?'⚡':''}${vpay(a)}%</td><td>${spark(a)}</td><td><button class="dop" data-k="${a.k}">Operar</button></td></tr>`).join('')}</tbody></table>`}
-  el.innerHTML=`<div class="dtabs" role="tablist"><button data-t="open" aria-pressed="${dTab==='open'}">Operações abertas${L.length?' ('+L.length+')':''}</button><button data-t="hist" aria-pressed="${dTab==='hist'}">Histórico de operações</button><button data-t="mkt" aria-pressed="${dTab==='mkt'}">Análise de mercado</button>${demo?'<span class="acct d">CONTA DEMO</span>':''}</div><div class="dbody">${body}</div>`;
+  const html=`<div class="dtabs" role="tablist"><button data-t="open" aria-pressed="${dTab==='open'}">Operações abertas${L.length?' ('+L.length+')':''}</button><button data-t="hist" aria-pressed="${dTab==='hist'}">Histórico de operações</button><button data-t="mkt" aria-pressed="${dTab==='mkt'}">Análise de mercado</button>${demo?'<span class="acct d">CONTA DEMO</span>':''}</div><div class="dbody">${body}</div>`;
+  if(el._h===html)return; // nada mudou: não redesenha (mantém a rolagem onde o cliente deixou)
+  const ob=el.querySelector('.dbody'),st=ob?ob.scrollTop:0,pt=el.scrollTop,same=el._t===dTab;
+  el.innerHTML=html;el._h=html;el._t=dTab;
+  if(same){const nb=el.querySelector('.dbody');if(nb)nb.scrollTop=st;el.scrollTop=pt}
 }
 $('#dbClose').addEventListener('click',()=>{try{sessionStorage.setItem('cx.noban','1')}catch(e){}$('#v-home').classList.add('noban');setTimeout(resetView,60)});
 try{if(sessionStorage.getItem('cx.noban'))$('#v-home').classList.add('noban')}catch(e){}
@@ -2280,6 +2292,35 @@ const DEP = (() => {
   };
 })();
 
+/* bônus de boas-vindas opcional na tela de depósito */
+let depBonRest = 0;
+async function loadDepBonus() {
+  const box = $('#depBon'); box.hidden = true; $('#depBonOk').checked = false; depBonRest = 0;
+  if (!apiMode || !S.token || isDemo()) return;
+  try { const b = await api('/api/bonus'); depBonRest = +(b.boasVindas && b.boasVindas.restantes) || 0 } catch (e) { return }
+  box.hidden = depBonRest <= 0; depBonPrev();
+}
+function depBonPrev() {
+  const v = Number($('#depIn').value) || 0, ok = $('#depBonOk').checked;
+  $('#depBonTxt').innerHTML = !ok ? 'Depósitos a partir de R$ 100 ganham o mesmo valor em bônus, até R$ 1.000. Você ainda pode ganhar ' + depBonRest + (depBonRest > 1 ? ' bônus.' : ' bônus.')
+    : v >= 100 ? 'Você deposita ' + brl(v) + ' e recebe <b>+ ' + brl(Math.min(v, 1000)) + ' de bônus</b> quando o Pix for confirmado.'
+    : 'Para ganhar o bônus, deposite a partir de R$ 100.';
+}
+$('#depBonOk').addEventListener('change', depBonPrev);
+$('#depIn').addEventListener('input', depBonPrev);
+$('#depAmts').addEventListener('click', () => setTimeout(depBonPrev, 0));
+$('#depBonTerms').addEventListener('click', bonusTerms);
+function bonusTerms() {
+  sheet('Termos e condições dos bônus', `<div class="tdoc">
+<p><b>1. Bônus de boas-vindas.</b> 100% do valor depositado nos 3 primeiros depósitos de R$ 100 ou mais, até R$ 1.000 de bônus em cada um (até R$ 3.000 no total). Uma vez por pessoa (CPF). O bônus só é creditado se você marcar "Aceito receber os créditos de bônus" antes de gerar o Pix.</p>
+<p><b>2. Bônus de indicação.</b> R$ 50 por amigo indicado que cumprir as regras do Indique e Ganhe.</p>
+<p><b>3. Regra de movimentação.</b> Para sacar qualquer bônus, você precisa movimentar <b>12 vezes</b> o valor dele. Movimentar é a soma dos valores que você coloca nas operações, ganhando ou perdendo — não é o lucro. Exemplos: bônus de R$ 100 → operar R$ 1.200; bônus de indicação de R$ 50 → operar R$ 600.</p>
+<p><b>4. Sem cancelamento.</b> Depois de aceitar, não é possível cancelar o bônus.</p>
+<p><b>5. Saque antes de completar.</b> Se você pedir saque antes de completar a movimentação, o bônus e todos os ganhos feitos desde que ele entrou ficam retidos, e você fica apenas com o saldo inicial que depositou. O app mostra o valor exato antes de você confirmar.</p>
+<p><b>6. Depois de completar.</b> Quando a movimentação termina, o bônus e os ganhos viram saldo normal e podem ser sacados.</p>
+<p><b>7. Fraude.</b> Contas duplicadas, dados falsos ou abuso de bônus podem ter o bônus cancelado e a conta bloqueada.</p></div>`);
+}
+
 $('#depGo').addEventListener('click', async () => {
   const valor = Number($('#depIn').value);
   if (valor < 5) return toast('O valor mínimo para depósito é R$ 5,00');
@@ -2289,7 +2330,8 @@ $('#depGo').addEventListener('click', async () => {
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> Gerando Pix...';
   try {
-    const res = await api('/api/deposit', { valor: valor });
+    const comBonus = !$('#depBon').hidden && $('#depBonOk').checked;
+    const res = await api('/api/deposit', { valor: valor, bonus: comBonus });
     const copiaECola = res.copiaecola || '';
     const s = sheet('Pague com Pix', `
       <div style="text-align:center;padding:10px 0">

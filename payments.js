@@ -256,6 +256,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const valor = money(String(req.body.valor || '').replace(',', '.'));
       if (!Number.isFinite(valor) || valor < DEP_MIN) return res.status(400).json({ erro: 'O valor mínimo para depósito é R$ 5,00' });
       if (valor > DEP_MAX) return res.status(400).json({ erro: 'O valor máximo por depósito é R$ 5.000,00' });
+      const querBonus = req.body.bonus === true; // o cliente marcou "aceito os créditos de bônus" na tela de depósito
       if (!isValidCPF(req.user.cpf)) return res.status(400).json({ erro: 'Cadastre um CPF válido no perfil antes de depositar' });
 
       await getWallet(req.user); // garante a carteira migrada antes de criar a transação
@@ -280,7 +281,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
       const txid = crypto.randomBytes(16).toString('hex');
       await changeWallet(req.user.id, (w) => {
-        w.transactions.unshift({ id: txid, zpix_txid: zpixId, external_id: externalId, tipo: 'deposito', valor, status: 'pendente', data: now(), copiaecola: copia });
+        w.transactions.unshift({ id: txid, zpix_txid: zpixId, external_id: externalId, tipo: 'deposito', valor, status: 'pendente', data: now(), copiaecola: copia, bonus: querBonus, ...(querBonus ? { bonus_aceito_em: now() } : {}) });
         return {};
       });
       await indexTx(zpixId, req.user.id, txid);

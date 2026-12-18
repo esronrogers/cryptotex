@@ -201,6 +201,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf }) {
       const w = (await store.get('wallets', userId)) || {};
       const deps = paidDeps(w), t = deps.find((x) => x.id === txid);
       if (!t || money(t.valor) < WELCOME_MIN) return;
+      if (t.bonus === false) return; // o cliente não aceitou os créditos de bônus neste depósito (opcional desde 18/12/2026)
       const bonus = money(Math.min(money(t.valor), WELCOME_MAX));
       // Até 3 bônus por pessoa (CPF), para sempre — mesmo apagando e refazendo a conta. Cada depósito conta uma vez só.
       let nth = 0;
