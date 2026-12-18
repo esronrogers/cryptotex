@@ -1387,8 +1387,8 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
 .sgtxt p{font-size:16px;line-height:1.5;color:#ddd;margin:0 0 12px;text-align:left}.sgtxt b{color:var(--gold)}
 
 /* zoom do gráfico: aparece ao passar o mouse (no celular, ao tocar no gráfico) */
-.czoom{position:absolute;left:calc(50% - 30px);bottom:34px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .2s}
-#chartCard:hover .czoom,.czoom.show,.czoom:focus-within{opacity:1;pointer-events:auto}
+.czoom{position:absolute;left:calc(50% - 30px);bottom:34px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;opacity:0;pointer-events:none;transition:opacity .25s}
+.czoom.show,.czoom:hover{opacity:1;pointer-events:auto}
 .czoom button{width:36px;height:32px;border-radius:8px;display:grid;place-items:center;color:#cfc8b8;background:rgba(20,18,12,.82);border:1px solid rgba(246,195,67,.25);cursor:pointer}
 .czoom button:hover{color:#ffdf7a;border-color:rgba(246,195,67,.6);background:rgba(40,32,14,.9)}
 @media (hover:none){.czoom button{width:40px;height:36px}}
@@ -2393,8 +2393,12 @@ function resetView(){
 let pendingReset=false;
 // Botões de zoom (igual IQ): − tira zoom, ⌖ volta ao gráfico padrão, + dá zoom. Aparecem ao passar o mouse.
 (()=>{const z=$('#cZoom'),card=$('#chartCard');if(!z||!card)return;let ht=0;
-  const show=()=>{z.classList.add('show');clearTimeout(ht);ht=setTimeout(()=>z.classList.remove('show'),3000)};
-  card.addEventListener('touchstart',show,{passive:true});
+  // aparece quando mexe o mouse ou toca no gráfico e some logo depois que para (1,2 s); fica enquanto o mouse estiver em cima dos botões
+  const hide=()=>{if(!z.matches(':hover'))z.classList.remove('show')};
+  const show=()=>{z.classList.add('show');clearTimeout(ht);ht=setTimeout(hide,1200)};
+  card.addEventListener('touchstart',show,{passive:true});card.addEventListener('mousemove',show);
+  card.addEventListener('mouseleave',()=>{clearTimeout(ht);ht=setTimeout(hide,250)});
+  z.addEventListener('mouseleave',()=>{clearTimeout(ht);ht=setTimeout(hide,600)});
   z.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!chart)return;e.stopPropagation();show();vib(6);
     const k=b.dataset.z;if(k==='0')return resetView();
     const ts=chart.timeScale(),bs=ts.options().barSpacing||6,nb=Math.max(1.5,Math.min(60,k==='+'?bs*1.35:bs/1.35));
