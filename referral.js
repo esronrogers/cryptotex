@@ -8,7 +8,7 @@
 //              Não pode usar contas duplicadas ou próprias (antifraude automático: CPF único, mesmo aparelho).
 //  RECOMPENSA — R$ 50 por indicação válida, creditados SÓ depois que os dois cumprirem os requisitos, na
 //              CARTEIRA PROMOCIONAL do indicador. O bônus pode ser usado em operações e precisa de movimentação
-//              de 5x (R$ 250 operados, ganhando ou perdendo) antes de poder ser sacado (regra de 18/12/2026).
+//              de 12x (R$ 600 operados, ganhando ou perdendo) antes de poder ser sacado (regra de 18/12/2026, à tarde).
 //  SAQUE ANTES DE COMPLETAR A MOVIMENTAÇÃO (qualquer bônus): o cliente é avisado do valor exato e, se confirmar,
 //              perde o bônus e o lucro feito desde que pegou o bônus; o dinheiro que ele depositou continua dele.
 //  O dono pode bloquear/desbloquear uma indicação no Painel do Dono (opcional).
@@ -17,11 +17,11 @@ const crypto = require('crypto');
 
 const REWARD = 50;          // R$ por indicação aprovada
 const MIN_DEPOSIT = 100;    // depósito mínimo do amigo
-const PROMO_ROLL = 5;       // o bônus de indicação precisa ser movimentado 5x (R$ 250) antes de poder ser sacado
+const PROMO_ROLL = 12;      // o bônus de indicação precisa ser movimentado 12x (R$ 600) antes de poder ser sacado
 // Bônus de boas-vindas (regra de 18/12/2026): 100% nos 3 primeiros depósitos de R$ 100 ou mais, até R$ 1.000
 // de bônus em cada um (até R$ 3.000 somando os 3), por pessoa (CPF). Cai na carteira promocional e cada bônus
-// precisa de movimentação de 8x o valor dele (valor operado, ganhando ou perdendo) para poder ser sacado.
-const WELCOME_MIN = 100, WELCOME_MAX = 1000, WELCOME_COUNT = 3, WELCOME_ROLL = 8;
+// precisa de movimentação de 12x o valor dele (valor operado, ganhando ou perdendo) para poder ser sacado.
+const WELCOME_MIN = 100, WELCOME_MAX = 1000, WELCOME_COUNT = 3, WELCOME_ROLL = 12;
 // Guarda quanto do saldo é dinheiro do próprio cliente quando começa um bônus (para o saque antecipado).
 const startBase = (x) => { if (!((x.promoNeed || 0) > 0)) x.promoBase = money(x.saldo || 0); };
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sem 0/O/1/I para não confundir
@@ -180,7 +180,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf }) {
       await store.update('wallets', rec.referrer, (cur) => {
         const x = cur ? JSON.parse(JSON.stringify(cur)) : { saldo: 0, transactions: [] };
         x.transactions = Array.isArray(x.transactions) ? x.transactions : Object.values(x.transactions || {});
-        // Carteira promocional: o bônus entra no saldo para operar, mas só pode ser sacado depois de movimentar 5x ele.
+        // Carteira promocional: o bônus entra no saldo para operar, mas só pode ser sacado depois de movimentar 12x ele.
         startBase(x);
         x.saldo = money((x.saldo || 0) + REWARD);
         x.promo = money((x.promo || 0) + REWARD);
@@ -218,7 +218,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf }) {
         x.saldo = money((x.saldo || 0) + bonus);
         x.promo = money((x.promo || 0) + bonus);
         x.promoNeed = money((x.promoNeed || 0) + bonus * WELCOME_ROLL);
-        x.transactions.unshift({ id: 'wel_' + String(txid).slice(0, 16), tipo: 'bonus', valor: bonus, status: 'pago', data: now(), desc: 'Bônus de boas-vindas 100% (' + nth + 'º depósito) · movimentar 8x para sacar' });
+        x.transactions.unshift({ id: 'wel_' + String(txid).slice(0, 16), tipo: 'bonus', valor: bonus, status: 'pago', data: now(), desc: 'Bônus de boas-vindas 100% (' + nth + 'º depósito) · movimentar 12x para sacar' });
         if (x.transactions.length > 200) x.transactions = x.transactions.slice(0, 200);
         return x;
       });
