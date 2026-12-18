@@ -2388,16 +2388,23 @@ function resetView(){
   pendingReset=false;
   chart.timeScale().applyOptions({barSpacing:Math.max(3,(w-70)/(isWide()?Math.max(SHOW_BARS,Math.round(w/11)):SHOW_BARS)),rightOffset:4});
   chart.timeScale().scrollToRealTime();
-  chart.priceScale('right').applyOptions({autoScale:true});vPanned=false;
+  chart.priceScale('right').applyOptions({autoScale:true});vPanned=false;clearTimeout(backT);
 }
 let pendingReset=false,vPanned=false;
 // Arrastar o gráfico para cima/baixo (dedo ou mouse): solta o ajuste automático do preço para dar para
 // trazer a vela que está na borda para o meio. O botão ⌖ (ou ⟲) volta ao normal.
+// Depois de soltar, o gráfico fica onde a pessoa deixou e volta sozinho ao preço atual após 30 s sem tocar
+// (o zoom escolhido é mantido). O ⟲ volta na hora.
+let backT=0;
+function backToNow(){clearTimeout(backT);if(!chart)return;vPanned=false;chart.priceScale('right').applyOptions({autoScale:true});chart.timeScale().scrollToRealTime();const b=$('#cNow');if(b)b.hidden=true}
+function armBack(){clearTimeout(backT);if(!chart)return;const ts=chart.timeScale();
+  if(vPanned||Math.abs(ts.scrollPosition()-ts.options().rightOffset)>1)backT=setTimeout(backToNow,30000)}
 (()=>{const el=$('#tv');if(!el)return;let y0=null,x0=0;
-  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();if(e.clientX>r.right-70||e.clientY>r.bottom-28){y0=null;return}y0=e.clientY;x0=e.clientX},{passive:true});
+  el.addEventListener('pointerdown',e=>{clearTimeout(backT);const r=el.getBoundingClientRect();if(e.clientX>r.right-70||e.clientY>r.bottom-28){y0=null;return}y0=e.clientY;x0=e.clientX},{passive:true});
   el.addEventListener('pointermove',e=>{if(y0==null||!chart||vPanned)return;const dy=Math.abs(e.clientY-y0),dx=Math.abs(e.clientX-x0);
     if(dy>6&&dy>dx*0.6){vPanned=true;chart.priceScale('right').applyOptions({autoScale:false});const b=$('#cNow');if(b)b.hidden=false}},{passive:true});
-  const up=()=>{y0=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  const up=()=>{y0=null;setTimeout(armBack,350)};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('wheel',()=>{clearTimeout(backT);setTimeout(armBack,350)},{passive:true});
 })();
 // Botões de zoom (igual IQ): − tira zoom, ⌖ volta ao gráfico padrão, + dá zoom. Aparecem ao passar o mouse.
 (()=>{const z=$('#cZoom'),card=$('#chartCard');if(!z||!card)return;let ht=0;
