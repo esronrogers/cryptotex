@@ -327,6 +327,18 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     return { ok: true };
   }
 
+  // Regra de saque: precisa ter feito pelo menos 1 depósito e movimentado (ganhando ou perdendo)
+  // o valor total que depositou. Ex.: depositou R$ 100 → precisa ter operado R$ 100 no total.
+  const paidDepTotal = (w) => money((w.transactions || []).filter((t) => t && t.tipo === 'deposito' && t.status === 'pago').reduce((a, t) => a + money(t.valor), 0));
+  const saqStatus = (w) => {
+    const deposito = paidDepTotal(w), mov = money(w.mov || 0);
+    return { deposito, mov, falta: money(Math.max(0, deposito - mov)), ok: deposito > 0 && mov >= deposito };
+  };
+  app.get('/api/withdraw/status', auth, async (req, res) => {
+    try { res.set('Cache-Control', 'no-store').json(saqStatus(await getWallet(req.user))); }
+    catch (e) { res.status(500).json({ erro: 'Não foi possível verificar agora.' }); }
+  });
+
   app.post('/api/withdraw', auth, async (req, res) => {
     let reserved = null;
     try {
@@ -341,7 +353,9 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });
       if (!req.user.cpf || cpf !== onlyDigits(req.user.cpf)) return res.status(400).json({ erro: 'O CPF informado não é o mesmo do cadastro' });
 
-      await getWallet(req.user);
+      const st = saqStatus(await getWallet(req.user));
+      if (st.deposito <= 0) return res.status(403).json({ erro: 'Para ter acesso a essa área, faça seu primeiro depósito.', gate: 'deposito' });
+      if (!st.ok) return res.status(403).json({ erro: 'Para sacar, movimente o valor total do seu depósito. Falta movimentar R$ ' + st.falta.toFixed(2).replace('.', ',') + '.', gate: 'mov', ...st });
       const txid = crypto.randomBytes(16).toString('hex');
       const agendar = valor > SAQ_AUTO_MAX;
       const dados = { nome: req.user.name, cpf, chave, valor, urlnoty: baseOf(req) + '/api/webhook/pix' };
