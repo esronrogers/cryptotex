@@ -23,7 +23,7 @@ const REQUIRE_SIGNATURE = process.env.ZPIX_REQUIRE_SIGNATURE === 'true';
 const ZPIX_ON = !!(ZPIX_ID && ZPIX_SECRET);
 
 const DEP_MIN = 5, DEP_MAX = 5000;
-const SAQ_MIN = 5, SAQ_MAX = 5000;
+const SAQ_MIN = 50, SAQ_MAX = 5000; // saque mínimo de R$ 50 (regra de 18/12/2026)
 const SAQ_AUTO_MAX = 50;                 // até R$ 50: saque sai na hora
 const SAQ_HOLD_MS = 24 * 60 * 60 * 1000; // acima de R$ 50: espera 24 h (o dono pode liberar, bloquear +24 h ou excluir)
 const MAX_TX_LIST = 200;             // quantas transações guardar no histórico de cada carteira
@@ -351,7 +351,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const chave = onlyDigits(req.body.chave);
       const confirmar = req.body.confirmarPerda === true; // o cliente já viu o aviso e aceitou perder bônus + lucro
 
-      if (!Number.isFinite(valor) || valor < SAQ_MIN) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 5,00' });
+      if (!Number.isFinite(valor) || valor < SAQ_MIN) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 50,00' });
       if (valor > SAQ_MAX) return res.status(400).json({ erro: 'O valor máximo por saque é R$ 5.000,00' });
       if (!isValidCPF(cpf)) return res.status(400).json({ erro: 'CPF inválido' });
       if (chave !== cpf) return res.status(400).json({ erro: 'A chave Pix deve ser o seu CPF' });

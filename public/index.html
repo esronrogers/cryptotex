@@ -334,7 +334,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   <h2 class="lh2">Escolha como <span>quer operar</span></h2>
   <div class="lacc">
     <div class="lcard"><h4>Conta Demo</h4><p>R$ 10.000 de saldo de treino para aprender e testar estratégias sem risco.</p></div>
-    <div class="lcard"><h4>Conta Real</h4><p>Opere com dinheiro de verdade. Depósito e saque via Pix, a partir de R$ 5.</p></div>
+    <div class="lcard"><h4>Conta Real</h4><p>Opere com dinheiro de verdade. Depósito via Pix a partir de R$ 5 e saque a partir de R$ 50.</p></div>
     <div class="lcard"><h4>👑 Cliente VIP</h4><p>Com um depósito de R$ 5.000 ou mais, você vira VIP para sempre: retorno de até 95% por operação.</p></div>
   </div>
 </div></div>
@@ -577,12 +577,7 @@ img.ic.sv{background:#fff}
     <div class="i2"><button class="gbtn" id="refCopy"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" stroke="currentColor" stroke-width="2" fill="none"/></svg>Copiar</button><button class="wab" id="refWa"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 8.5c0 3.5 3 7 7 7l1-1.5-2-1-1 1c-1.5-.5-3-2-3.5-3.5l1-1-1-2z" fill="currentColor"/></svg>WhatsApp</button></div></div>
   <div class="i3"><div class="card"><b class="num" id="rsConv">0</b><small>Convidados</small></div><div class="card"><b class="num up" id="rsApr">0</b><small>Aprovados</small></div><div class="card"><b class="num gold" id="rsGan">R$ 0</b><small>Ganhos</small></div></div>
   <div class="card box"><h2>Seus amigos</h2><div class="list" id="refList"></div></div>
-  <div class="card box"><h2>Como funciona</h2><ol class="regras">
-    <li>Seu amigo cria a conta pelo seu link.</li>
-    <li>Ele faz um depósito de pelo menos <b>R$ 100</b> e opera <b>R$ 100</b> (ganhando ou perdendo).</li>
-    <li>Você precisa estar com a conta verificada. Se você depositou, precisa ter operado o valor que depositou.</li>
-    <li>Os <b>R$ 50</b> caem na sua carteira promocional. Para sacar, você precisa <b>movimentar 12 vezes</b> o bônus: operar R$ 600 no total, ganhando ou perdendo (conta o valor de cada operação, não o lucro). Se pedir saque antes, perde o bônus e o lucro feito com ele.</li>
-    <li>Uma recompensa por amigo. Contas duplicadas ou criadas no mesmo aparelho não valem.</li></ol></div>
+  <div class="card box rterm"><p>Para sacar os <b>R$ 50</b>, movimente 12x o bônus (R$ 600 em operações, ganhando ou perdendo).</p><button class="dbt" id="refTerms">Termos e condições se aplicam</button></div>
 </section>
 
 <style>
@@ -590,6 +585,7 @@ img.ic.sv{background:#fff}
 .pt p b,.pt .mrule p b{display:inline;font-size:inherit;line-height:inherit;margin:0;font-weight:800}.pt .mrule>b{display:block;font-size:16px;margin:0}
 .tdoc{display:block}.tdoc p{display:block;margin:0 0 10px;line-height:1.45}.tdoc b{color:var(--gold2)}ul.sob{margin:8px 0 10px;padding-left:20px;line-height:1.6}#sbTerms{margin-bottom:8px}
 .dbon{margin:4px 0 12px;padding:12px 14px;border-radius:14px;border:1px solid rgba(246,195,67,.55);background:linear-gradient(135deg,rgba(246,195,67,.12),rgba(246,195,67,.03))}.dbh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:17px;color:var(--gold2)}.dbon p{margin:6px 0 0;font-size:14.5px;line-height:1.4}#depBonTxt b{color:#3df07a}.dbk{display:flex;align-items:flex-start;gap:10px;margin-top:10px;font-weight:700;font-size:15px;cursor:pointer}.dbk input{width:22px;height:22px;flex:none;accent-color:#f6c343;margin:0}.dbw{color:var(--mut);font-size:12.5px!important}.dbt{margin-top:6px;font-size:12.5px;color:var(--gold);text-decoration:underline;padding:0;min-height:0}
+.rterm p{margin:0;font-size:15px;line-height:1.45}.rterm .dbt{margin-top:8px}
 .mrule{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(246,195,67,.45);background:rgba(246,195,67,.06)}.mrule b{color:var(--gold2)}.mrule p{margin:4px 0 0}
 .bsk{display:grid;gap:8px;margin:10px 0}.bsk div{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#14110b;border:1px solid #2a2418}.bsk .lose{border-color:#ff3b3b;background:rgba(255,59,59,.12)}.bsk .lose b{color:#ff6b6b}.bsk .keep b{color:#3df07a}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -697,14 +693,14 @@ img.ic.sv{background:#fff}
   
   <div class="saqgate" id="saqGate" hidden></div>
   <div id="saqForm">
-  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="5" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
+  <div class="fld" style="margin-bottom:10px"><span style="color:var(--gold)">R$</span><input id="saqVal" type="number" inputmode="numeric" min="50" placeholder="Valor do saque" style="font-size:22px;font-weight:700"></div>
   
   <div class="fld" style="margin-bottom:10px"><input id="saqCPF" type="text" inputmode="numeric" placeholder="Seu CPF (só números)" style="font-size:18px"></div>
   
   <div class="fld" style="margin-bottom:10px"><input id="saqChave" type="text" placeholder="Sua chave Pix (CPF)" style="font-size:18px"></div>
 
   <button class="gbtn wbtn" id="saqGo">Enviar Saque</button>
-  <div class="info" style="margin-top:10px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Por segurança, a chave Pix deve ser do tipo <b>CPF</b> e o número deve ser igual ao CPF digitado acima.<br>Saques de até <b>R$ 50,00</b> saem na hora. Acima disso, são liberados em até <b>24 horas</b>.</span></div>
+  <div class="info" style="margin-top:10px"><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg><span>Por segurança, a chave Pix deve ser do tipo <b>CPF</b> e o número deve ser igual ao CPF digitado acima.<br>Saque mínimo de <b>R$ 50,00</b>. Prazo padrão de <b>24 horas</b>, podendo levar até <b>72 horas</b> para o valor cair na sua conta.</span></div>
   </div>
 </section>
 
@@ -1333,9 +1329,9 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
   .dtabs button{padding:10px 14px;font-size:15px;font-weight:700;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}
   .dtabs button[aria-pressed=true]{color:var(--gold);border-bottom-color:var(--gold)}
   .dtabs .acct{margin-left:auto}
-  .dbody{flex:1;overflow:auto;padding:4px 14px 10px}
+  .dbody{flex:1;overflow:auto;padding:0 14px 10px}
   .dbody table{width:100%;border-collapse:collapse;font-size:14px}
-  .dbody th{text-align:left;font-weight:600;color:var(--mut);padding:8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+  .dbody th{text-align:left;font-weight:600;color:var(--mut);padding:8px 6px;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:2;background:var(--panel);box-shadow:0 -6px 0 var(--panel),0 1px 0 var(--line)}
   .dbody td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.04)}
   .dbody .u{color:#3ee07a}.dbody .d{color:#ff5a5a}.dbody .hot{color:#ff9a1f}
   .dbody .da{display:inline-flex;align-items:center;gap:8px;font-weight:700}.dbody .da .ic{width:22px;height:22px}
@@ -2310,6 +2306,13 @@ $('#depBonOk').addEventListener('change', depBonPrev);
 $('#depIn').addEventListener('input', depBonPrev);
 $('#depAmts').addEventListener('click', () => setTimeout(depBonPrev, 0));
 $('#depBonTerms').addEventListener('click', bonusTerms);
+$('#refTerms').addEventListener('click', () => sheet('Termos e condições — Indique e Ganhe', `<div class="tdoc">
+<p><b>1. Como funciona.</b> Seu amigo cria a conta pelo seu link, faz um depósito de pelo menos R$ 100 e opera R$ 100 (ganhando ou perdendo). Se ele depositar mais, contam só R$ 100. A indicação vale uma vez por amigo.</p>
+<p><b>2. Quem indica.</b> Você precisa estar com a conta verificada. Se você já depositou, precisa ter operado o valor que depositou.</p>
+<p><b>3. Recompensa.</b> Os R$ 50 caem na sua carteira promocional quando os dois cumprirem as regras.</p>
+<p><b>4. Regra de movimentação.</b> Para sacar os R$ 50, você precisa movimentar 12 vezes o bônus: R$ 600 em operações, ganhando ou perdendo. Conta o valor de cada operação, não o lucro.</p>
+<p><b>5. Saque antes de completar.</b> Se você pedir saque antes de completar a movimentação, o bônus e os ganhos feitos com ele ficam retidos, e você fica com o saldo que depositou.</p>
+<p><b>6. Fraude.</b> Contas duplicadas, criadas no mesmo aparelho ou com dados falsos não valem, e podem ter o bônus cancelado e a conta bloqueada.</p></div>`));
 function bonusTerms() {
   sheet('Termos e condições dos bônus', `<div class="tdoc">
 <p><b>1. Bônus de boas-vindas.</b> 100% do valor depositado nos 3 primeiros depósitos de R$ 100 ou mais, até R$ 1.000 de bônus em cada um (até R$ 3.000 no total). Uma vez por pessoa (CPF). O bônus só é creditado se você marcar "Aceito receber os créditos de bônus" antes de gerar o Pix.</p>
@@ -2419,7 +2422,7 @@ $('#saqGo').addEventListener('click', async () => {
   const valor = Number($('#saqVal').value);
   const cpf = onlyDigits($('#saqCPF').value);
   const chave = onlyDigits($('#saqChave').value);
-  if (valor < 5) return toast('O valor mínimo para saque é R$ 5,00');
+  if (valor < 50) return toast('O valor mínimo para saque é R$ 50,00');
   if (valor > S.bal) return toast('Saldo insuficiente.');
   if (cpf.length !== 11) return toast('CPF inválido.');
   if (chave !== cpf) return toast('A chave Pix deve ser o seu CPF.');
@@ -2448,7 +2451,7 @@ $('#saqGo').addEventListener('click', async () => {
       S.promo = 0; S.promoFalta = 0; S.bal = +d.fica || 0;
       S.bal += valor; // o desconto do saque é feito logo abaixo
     }
-    if (res && res.agendado) result('g', 'Saque Agendado!', brl(valor), 'Saques acima de R$ 50,00 são liberados em até 24 horas, após a análise de segurança.');
+    if (res && res.agendado) result('g', 'Saque Agendado!', brl(valor), 'Prazo padrão de 24 horas, podendo levar até 72 horas para o valor cair na sua conta.');
     else result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
     S.bal -= valor;
     save(); ui(); renderWallet();
@@ -2476,7 +2479,7 @@ function supportSheet(){sheet('Suporte',`<div class="faq">
 <details open><summary>Como funciona?</summary><p>Escolha uma criptomoeda, o tempo e o valor. Se acha que o preço vai subir, toque em ACIMA. Se acha que vai cair, ABAIXO. No fim do tempo, se acertou, recebe o valor + o retorno (85% normalmente).</p></details>
 <details><summary>Por que o retorno às vezes cai?</summary><p>Quando uma moeda está subindo ou caindo muito rápido, acertar a direção fica mais fácil, então o retorno cai para 28% ou até 25% (aparece o ⚡ laranja). Quando ela volta a oscilar normal, o retorno volta para 85%. O retorno que vale é o do momento em que você entrou.</p></details>
 <details><summary>A conta real usa dinheiro de verdade?</summary><p>Sim. Na conta real você opera com o saldo que depositou por Pix, e os ganhos podem ser sacados para a sua chave Pix (o seu CPF). Para treinar sem risco, use a conta demo, que tem R$ 10.000 de saldo de treino.</p></details>
-<details><summary>Como depositar e sacar?</summary><p>Depósitos e saques são feitos por Pix, a partir de R$ 5. Para sacar, é preciso ter movimentado em operações o valor total que você depositou. Saques de até R$ 50 são enviados na hora; acima de R$ 50, passam por uma análise de segurança de até 24 horas.</p></details>
+<details><summary>Como depositar e sacar?</summary><p>Depósitos e saques são feitos por Pix. O depósito mínimo é R$ 5 e o saque mínimo é R$ 50. Para sacar, é preciso ter movimentado em operações o valor total que você depositou. Saques de até R$ 50 são enviados na hora; acima de R$ 50, passam por uma análise de segurança de até 24 horas.</p></details>
 
 <details><summary>De onde vêm os gráficos?</summary><p>Os gráficos usam a biblioteca Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:var(--gold2)">TradingView</a>, com as velas e os preços ao vivo da Binance.</p></details>
 <details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). Opere com disciplina, faça gestão de banca e use apenas valores que você pode perder.</p></details>
@@ -2485,7 +2488,7 @@ function termsSheet(){sheet('Termos e Condições',`<div class="tdoc">
 <p><b>1. Sobre a plataforma.</b> A Cryptotex oferece negociação de opções digitais sobre o preço das principais criptomoedas. Você escolhe se o preço vai ficar acima ou abaixo do preço de entrada ao fim do tempo escolhido (1, 5 ou 15 minutos).</p>
 <p><b>2. Quem pode usar.</b> Somente maiores de 18 anos, com CPF próprio. Cada pessoa pode ter uma conta real; depósitos e saques são feitos apenas em nome do titular.</p>
 <p><b>3. Conta real e conta demo.</b> A conta real usa dinheiro de verdade. A conta demo é um ambiente de treino com saldo fictício de R$ 10.000; seus resultados não podem ser sacados.</p>
-<p><b>4. Depósitos e saques.</b> Feitos por Pix, a partir de R$ 5. Para sacar, é preciso ter movimentado em operações o valor total depositado. Saques acima de R$ 50 passam por análise de segurança de até 24 horas.</p>
+<p><b>4. Depósitos e saques.</b> Feitos por Pix. Depósito mínimo de R$ 5 e saque mínimo de R$ 50. Para sacar, é preciso ter movimentado em operações o valor total depositado. Os saques têm prazo padrão de 24 horas, podendo levar até 72 horas para cair na conta.</p>
 <p><b>5. Bônus.</b> Bônus ficam na carteira promocional e só podem ser sacados depois de cumprida a regra de movimentação de cada promoção. Se você pedir saque antes de cumpri-la, o bônus e o lucro obtido com ele são cancelados; o dinheiro que você depositou continua seu.</p>
 <p><b>6. Riscos.</b> Operar opções digitais envolve alto risco: em cada operação perdida você perde o valor investido nela. Resultados passados não garantem resultados futuros. As cotações vêm do mercado ao vivo (Binance) e não são recomendação de investimento.</p>
 <p><b>7. Segurança e fraude.</b> Contas usadas para fraude, abuso de bônus ou com dados falsos podem ser bloqueadas, e operações ou saques ligados a essas práticas podem ser cancelados.</p>
