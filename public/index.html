@@ -1383,6 +1383,8 @@ body.demo #hBal b,body.demo #hBal2 b{color:#ffcf7a}
 .saqgate .sgbar i{display:block;height:100%;background:linear-gradient(90deg,#c9971c,#ffdf7a);border-radius:99px}
 .saqgate .gbtn{margin-top:14px}
 #v-saq .info>span{flex:1;line-height:1.45}
+.saqgate .sglink{background:none;border:0;padding:4px 8px;color:var(--gold);font-size:17px;font-weight:700;text-decoration:underline;cursor:pointer}
+.sgtxt p{font-size:16px;line-height:1.5;color:#ddd;margin:0 0 12px;text-align:left}.sgtxt b{color:var(--gold)}
 </style>
 <script src="js/lightweight-charts.standalone.production.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
@@ -2139,12 +2141,22 @@ function saqGateShow(st){
     g.innerHTML=`<div class="sgi">🔒</div><p class="sgt">Para ter acesso a essa área, faça seu primeiro depósito.</p><button class="gbtn wbtn" data-go="dep">Fazer meu primeiro depósito</button>`;
   }else{
     const pc=Math.max(0,Math.min(100,st.mov/st.deposito*100));
-    g.innerHTML=`<div class="sgi">⏳</div><p class="sgt">Para sacar, movimente o valor total do seu depósito.</p>
-      <p class="sgs">Falta movimentar <b class="num">${brl(st.falta)}</b> em operações (ganhando ou perdendo).</p>
+    g.innerHTML=`<div class="sgi">⚠️</div><p class="sgt">Alerta de segurança</p>
+      <button class="sglink" type="button" id="saqMore">Saiba mais</button>
       <div class="sgbar"><i style="width:${pc.toFixed(1)}%"></i></div>
-      <p class="sgs num">${brl(st.mov)} de ${brl(st.deposito)}</p>
+      <p class="sgs num">Movimentado ${brl(st.mov)} de ${brl(st.deposito)}</p>
       <button class="gbtn wbtn" data-go="home">Operar agora</button>`;
+    $('#saqMore').addEventListener('click',saqAlert);
   }
+}
+// Texto completo do alerta (abre no "Saiba mais")
+function saqAlert(){
+  sheet('⚠️ Alerta de segurança – solicitação de saque',`<div class="sgtxt">
+    <p>Identificamos uma solicitação de saque sem a movimentação prévia dos valores depositados na conta.</p>
+    <p>Por motivos de segurança e em conformidade com nossas políticas de prevenção à lavagem de dinheiro (PLD/AML), é necessário que o cliente realize a movimentação integral do valor depositado antes de solicitar a retirada dos recursos.</p>
+    <p><b>Atenção:</b> solicitações de saque realizadas sem o cumprimento desse requisito poderão ser temporariamente bloqueadas para análise e verificação de segurança.</p>
+    <p>Essa medida visa garantir a legitimidade das operações e proteger a integridade da plataforma e de seus usuários.</p>
+    <p>Em caso de dúvidas, entre em contato com nossa equipe de suporte.</p></div>`);
 }
 async function saqGateLoad(){
   if(!(apiMode&&S.token)){saqGateShow(null);return}

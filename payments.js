@@ -355,7 +355,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
 
       const st = saqStatus(await getWallet(req.user));
       if (st.deposito <= 0) return res.status(403).json({ erro: 'Para ter acesso a essa área, faça seu primeiro depósito.', gate: 'deposito' });
-      if (!st.ok) return res.status(403).json({ erro: 'Para sacar, movimente o valor total do seu depósito. Falta movimentar R$ ' + st.falta.toFixed(2).replace('.', ',') + '.', gate: 'mov', ...st });
+      if (!st.ok) return res.status(403).json({ erro: 'Alerta de segurança: movimente o valor total do seu depósito antes de sacar. Falta movimentar R$ ' + st.falta.toFixed(2).replace('.', ',') + '.', gate: 'mov', ...st });
       const txid = crypto.randomBytes(16).toString('hex');
       const agendar = valor > SAQ_AUTO_MAX;
       const dados = { nome: req.user.name, cpf, chave, valor, urlnoty: baseOf(req) + '/api/webhook/pix' };
