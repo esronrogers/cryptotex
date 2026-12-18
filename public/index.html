@@ -442,6 +442,8 @@ img.ic.sv{background:#fff}
 .it small{display:block;color:var(--mut);font-size:14px}
 .it .v{font-weight:800;font-size:17px;text-align:end}
 .it .v small{font-weight:500}
+.it .v small.tst{font-size:12.5px;font-weight:700}.tst.u{color:#3df07a}.tst.d{color:#ff6b6b}.tst.m{color:var(--gold2)}
+.hsec{font-size:14px;color:var(--gold2);font-weight:700;margin:10px 4px 2px;text-transform:uppercase;letter-spacing:.04em}.hsec:first-child{margin-top:0}
 .mrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto 70px;gap:10px;align-items:center;padding:11px 2px;border-bottom:1px solid #221c11;width:100%;text-align:start}
 .mrow:last-child{border-bottom:0}
 .mrow .ic{width:44px;height:44px}
@@ -460,6 +462,25 @@ img.ic.sv{background:#fff}
   <div class="card box"><div class="list" id="mList"></div></div>
 </section>
 
+<style>
+/* card compacto da operação aberta: verde ganhando, vermelho perdendo */
+#opList{display:grid;gap:8px}
+.oc{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px 11px;border-radius:12px;border:1px solid #2a2418;border-left-width:4px;background:#14110b;overflow:hidden;transition:background .3s,border-color .3s}
+.oc.w{background:linear-gradient(90deg,rgba(31,209,90,.22),rgba(31,209,90,.07));border-color:#1fd15a}
+.oc.l{background:linear-gradient(90deg,rgba(255,59,59,.22),rgba(255,59,59,.07));border-color:#ff3b3b}
+.oc.e{border-left-color:var(--gold)}
+.oc .od{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff;background:#3a3222}
+.oc.w .od{background:#14a845}.oc.l .od{background:#d61f1f}
+.oc .om b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .om small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oc .or{text-align:end}.oc .or b{display:block;font-size:16px;font-weight:800}
+.oc .or small{display:block;font-size:13.5px;font-weight:800;color:var(--mut)}
+.oc.w .or small{color:#3df07a}.oc.l .or small{color:#ff6b6b}
+.oc .ob{position:absolute;left:0;bottom:0;height:3px;background:var(--gold);opacity:.7}
+.oc.w .ob{background:#1fd15a}
+.oc.fin .om small{white-space:normal}.oc .or b.u{color:#3df07a}.oc .or b.d{color:#ff6b6b}.oc .or .shr{margin-top:3px;padding:3px 9px;font-size:12px}.oc.l .ob{background:#ff3b3b}
+#v-ops .card.box:has(#opList .oc){background:none;border:0;padding:0;box-shadow:none}
+</style>
 <section class="view" id="v-ops" hidden>
   <div class="tabs" id="opTabs"><button data-k="open" aria-pressed="true">Abertas <span class="ocount"></span></button><button data-k="done" aria-pressed="false">Encerradas</button></div>
   <div class="card box"><div class="list" id="opList"></div></div>
@@ -564,6 +585,8 @@ img.ic.sv{background:#fff}
   <div class="card menu">
     <button id="mAdmin" hidden style="color:var(--gold2);font-weight:700"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Painel do Dono</button>
     <button id="mDados"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.5" fill="#f6c343"/><path d="M3 22c0-5 4-8 9-8s9 3 9 8z" fill="#f6c343"/></svg>Meus Dados</button>
+    <button data-hk="all"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3" stroke="#f6c343" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Transações</button>
+    <button data-ops="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" stroke="#f6c343" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Histórico de operações</button>
     <button id="mSeg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/></svg>Segurança</button>
     <button id="mNot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z" fill="#f6c343"/><path d="M10 21h4" stroke="#f6c343" stroke-width="2"/></svg>Notificações</button>
     <button id="mSup"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#f6c343"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="900" fill="#1a1100">?</text></svg>Suporte</button>
@@ -1547,7 +1570,7 @@ $('#rgGo').addEventListener('click',async()=>{
 async function refreshMe(){if(!apiMode||!S.token||!needsVerify())return;try{const j=await api('/api/me');if(j.user){S.user=Object.assign({},S.user,j.user);save();updateVerify()}}catch(e){}}
 async function enter(){
   screen(null);go('home');ui();renderHist();renderWallet();loadRank();syncLater();refreshMe();
-  try { const w = await api('/api/wallet'); S.bal = w.wallet.saldo; S.promo = +w.wallet.promo||0; S.promoFalta = +w.wallet.promoFalta||0; S.pend = (w.wallet.transactions||[]).filter(t=>t.tipo==='saque'&&['agendado','processando','pendente','verificar'].includes(t.status)).reduce((a,t)=>a+(+t.valor||0),0); save(); ui(); renderWallet(); } catch(e) {}
+  try { const w = await api('/api/wallet'); setWtx(w); S.bal = w.wallet.saldo; S.promo = +w.wallet.promo||0; S.promoFalta = +w.wallet.promoFalta||0; S.pend = (w.wallet.transactions||[]).filter(t=>t.tipo==='saque'&&['agendado','processando','pendente','verificar'].includes(t.status)).reduce((a,t)=>a+(+t.valor||0),0); save(); ui(); renderWallet(); } catch(e) {}
   try { await syncTrades(true) } catch(e) {}
   refreshUser();
   try { DEP.resume() } catch(e) {}
@@ -1587,7 +1610,7 @@ function go(v){
   const r=V.r||(V.t&&!WIDE.matches?'':'bell');$('#hR').innerHTML=(r?ICON[r]:'')+(r==='bell'&&unseen?'<span class="dot"></span>':'');$('#hR').dataset.k=r;
   $('#hR').setAttribute('aria-label',r==='search'?'Buscar':r==='head'?'Suporte':r==='gear'?'Configurações':'Notificações');$('#hR').style.visibility=r?'visible':'hidden';
   const opM=v==='home'&&!WIDE.matches;document.body.classList.toggle('opm',opM);$('#hD').hidden=true;$('#hG').hidden=true;$('#hAv').hidden=!opM;if(opM)$('#hAv .avi').innerHTML=avatarHtml();$('#hR').style.display=opM?'none':'';
-  if(v==='dash')return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp);mcBuild()}else{dwSync()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='prof')renderProf();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist')renderHist();if(v==='saq')saqGateLoad();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
+  if(v==='dash')return go('home');if(v==='home'){draw();live();requestAnimationFrame(fitOp);mcBuild()}else{dwSync()}if(v==='dash')renderDash();if(v==='ind')loadRef();if(v==='prof')renderProf();if(v==='mkt')renderMkt();if(v==='promo')loadBonus();if(v==='hist'){renderHist();loadWtx()}if(v==='saq')saqGateLoad();if(v==='wallet')renderWallet();if(v==='ops')renderOps();if(v==='prof')ui();
   clearInterval(adminTimer);if(v==='admin'){loadAdmin();adminTimer=setInterval(loadAdmin,8000)}
   closeAll();window.scrollTo(0,0);
 }
@@ -1669,7 +1692,7 @@ async function balSheet(){
     const r2=$('#dmReload2');if(r2)r2.addEventListener('click',async()=>{if(await demoReload())paint()});
   };
   paint();
-  if(apiMode&&S.token&&!isDemo()){try{const w=await api('/api/wallet');S.bal=w.wallet.saldo;S.promo=+w.wallet.promo||0;S.promoFalta=+w.wallet.promoFalta||0;save();ui();if(!$('#sheet').hidden)paint()}catch(e){}}
+  if(apiMode&&S.token&&!isDemo()){try{const w=await api('/api/wallet');setWtx(w);S.bal=w.wallet.saldo;S.promo=+w.wallet.promo||0;S.promoFalta=+w.wallet.promoFalta||0;save();ui();if(!$('#sheet').hidden)paint()}catch(e){}}
 }
 document.addEventListener('click',e=>{if(e.target.closest('#hBal,#hBal2'))balSheet()});
 // Sem saldo: sobe um painel com o botão de depósito chamando atenção
@@ -1990,15 +2013,27 @@ function ui(){
 }
 const opItem=(h,si)=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div class="it"><span class="ci ${c}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${h.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Operação ${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'}</b><small class="num">${dt(h.t)} · R$ ${fp(a,+h.en)} → R$ ${fp(a,+h.ex)}</small></div><span class="v num ${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(h.pnl):h.r==='l'?'-'+brl(h.amt):'R$ 0,00'}${si!=null&&h.r==='w'?`<button class="shr" data-i="${si}" aria-label="Compartilhar este ganho"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke="#211500" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Compartilhar</button>`:''}</span></div>`};
 const txItem=t=>`<div class="it"><span class="ci g"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${esc(t.k)}</b><small class="num">${dt(t.t)}</small></div><span class="v u num">+${brl(t.v)}</span></div>`;
-function feed(k){const tx=S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='dep'?tx:k==='op'?ops:k==='saq'?[]:tx.concat(ops)).sort((a,b)=>b.t-a.t)}
+let wtx=null;
+function setWtx(w){if(w&&w.wallet&&Array.isArray(w.wallet.transactions)){wtx=w.wallet.transactions;if(view==='hist')renderHist();if(view==='wallet')renderWallet()}}
+async function loadWtx(){if(!apiMode||!S.token)return;try{setWtx(await api('/api/wallet'))}catch(e){}}
+const WST={pago:['Concluído','u'],pendente:['Pendente','m'],processando:['Processando','m'],agendado:['Agendado','m'],verificar:['Em análise','m'],falhou:['Devolvido','d'],cancelado:['Cancelado','d']};
+const wtxItem=t=>{const k=t.tipo==='saque'?'saq':t.tipo==='bonus'?'bon':'dep',st=WST[t.status]||[t.status||'',''],v=+t.valor||0,ok=t.status==='pago',
+  nm=k==='saq'?'Saque Pix':k==='bon'?(t.desc&&/indica/i.test(t.desc)?'Bônus de indicação':'Bônus de boas-vindas'):'Depósito Pix',
+  extra=t.status==='agendado'&&t.libera_em?' · libera '+dt(t.libera_em):'',
+  ic=k==='saq'?'<path d="M12 4v15M6 13l6 6 6-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':k==='bon'?'<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" stroke="#1a1100" stroke-width="2" fill="none" stroke-linejoin="round"/>':'<path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+  return `<div class="it"><span class="ci ${k==='saq'?'r':k==='bon'?'y':'g'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><div><b>${nm}</b><small class="num">${dt(t.data)}${extra}</small></div><span class="v num ${ok?(k==='saq'?'d':k==='bon'?'gold':'u'):''}">${k==='saq'?'−':'+'}${brl(v)}<small class="tst ${st[1]}">${st[0]}</small></span></div>`};
+function feed(k){const real=apiMode&&S.token&&wtx,tx=real?wtx.map(t=>({t:+t.data||0,html:wtxItem(t),pend:['pendente','processando','agendado','verificar'].includes(t.status),k:t.tipo==='saque'?'saq':t.tipo==='bonus'?'bon':'dep'})):S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='op'?ops:k==='all'?tx.concat(ops):tx.filter(x=>x.k===k)).sort((a,b)=>b.t-a.t)}
 function renderWallet(){const f=feed('all').slice(0,4);$('#wList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">Suas movimentações aparecem aqui.</p>'}
-function renderHist(){const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque ainda.':'Nada por aqui ainda.')+'</p>'}
+function renderHist(){if(hk==='saq'&&wtx){const L=feed('saq'),P=L.filter(x=>x.pend),F=L.filter(x=>!x.pend);$('#hList').innerHTML=L.length?(P.length?'<h3 class="hsec">Saques pendentes</h3>'+P.map(x=>x.html).join(''):'')+(F.length?'<h3 class="hsec">Saques feitos</h3>'+F.map(x=>x.html).join(''):''):'<p class="empty">Nenhum saque ainda.</p>';return}
+  const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque ainda.':'Nada por aqui ainda.')+'</p>'}
 $('#hTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hk=b.dataset.k;$$('#hTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHist()});
 function renderOps(){
-  if(ok==='done'){$('#opList').innerHTML=S.hist.length?S.hist.map((h,i)=>opItem(h,i)).join(''):'<p class="empty">Nenhuma operação encerrada ainda.</p>';return}
+  if(ok==='done'){$('#opList').innerHTML=S.hist.length?S.hist.map((h,i)=>{const c=h.r==='w'?'w':h.r==='l'?'l':'e',a={d:h.d};
+    return `<div class="oc fin ${c}"><span class="od">${h.dir>0?'▲':'▼'}</span><div class="om"><b>${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'} · ${brl(+h.amt)}</b><small class="num">${(d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))(new Date(h.t))} · ${fp(a,+h.en)} → ${fp(a,+h.ex)}</small></div><div class="or num"><b class="${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(+h.pnl):h.r==='l'?'−'+brl(+h.amt):'Empate'}</b>${h.r==='w'?`<button class="shr" data-i="${i}" aria-label="Compartilhar este ganho">Compartilhar</button>`:'<small>'+(h.r==='l'?'perdeu':'devolvido')+'</small>'}</div></div>`}).join(''):'<p class="empty">Nenhuma operação encerrada ainda.</p>';return}
   const t=Date.now();
-  $('#opList').innerHTML=open.length?open.map(o=>{const serverTrade=apiMode&&S.token,x=serverTrade?o.entry:+o.a.p.toFixed(o.a.d),win=serverTrade?null:(x===o.entry?null:(x>o.entry)===(o.dir>0));
-    return `<div class="it"><span class="ci ${o.dir>0?'g':'r'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${o.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${o.a.k} · ${brl(o.amt)} · ${o.dir>0?'Acima':'Abaixo'}</b><small class="num">entrada R$ ${fp(o.a,o.entry)} · ${serverTrade?'cotação conferida pelo servidor':'agora '+fp(o.a,x)}</small></div><span class="v num ${win===null?'m':win?'u':'d'}">${hms(Math.max(0,Math.ceil((o.end-t)/1000))).slice(3)}<small>${serverTrade?'liquidação automática':win===null?'empatando':win?'+'+brl(o.amt*o.pay):'-'+brl(o.amt)}</small></span></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
+  $('#opList').innerHTML=open.length?open.map(o=>{const x=+(+o.a.p).toFixed(o.a.d||2),win=x===o.entry?null:(x>o.entry)===(o.dir>0),
+      s=Math.max(0,Math.ceil((o.end-t)/1000)),tot=Math.max(1,(o.end-(o.start||o.end-60000))/1000),pr=Math.max(0,Math.min(100,s/tot*100)),c=win===null?'e':win?'w':'l';
+    return `<div class="oc ${c}"><span class="od">${o.dir>0?'▲':'▼'}</span><div class="om"><b>${o.a.k} · ${o.dir>0?'Acima':'Abaixo'} · ${brl(o.amt)}</b><small class="num">entrada ${fp(o.a,o.entry)} · agora ${fp(o.a,x)}</small></div><div class="or num"><b>${hms(s).slice(3)}</b><small>${win===null?'empatando':win?'+'+brl(o.amt*o.pay):'−'+brl(o.amt)}</small></div><i class="ob" style="width:${pr}%"></i></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
@@ -2225,6 +2260,8 @@ function notifSheet(){
 }
 $('#mNot').addEventListener('click',notifSheet);$('#mSup').addEventListener('click',supportSheet);$('#dHelp').addEventListener('click',supportSheet);
 $('#mFale').addEventListener('click',()=>sheet('Fale Conosco',contactHtml()));
+$$('#v-prof .menu [data-hk]').forEach(b=>b.addEventListener('click',()=>{hk=b.dataset.hk;$$('#hTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===hk));go('hist');backTo='prof'}));
+$('#v-prof .menu [data-ops]').addEventListener('click',()=>{ok='done';$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===ok));go('ops');backTo='prof'});
 $('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptotex — Trade • Invest • Win.</p><p>Um simulador de trader de criptomoedas para treinar a leitura do gráfico e se divertir com a galera, com saldo fictício e Ranking de acertos.</p><p class="m">Versão 1.0</p>'));
 // Perfil: foto e verificação dos dados
 function renderProf(){
@@ -2940,7 +2977,7 @@ async function bootMarket(){
   };
   await pollPrices();
   setInterval(pollPrices,5000);
-  setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(ready)live();mcTick()},1000);
+  setInterval(()=>{if(view==='home'&&ready)draw();if(view==='mkt'&&ready)renderMkt();if(view==='ops'&&ok==='open'&&open.length)renderOps();if(ready)live();mcTick()},1000);
   setInterval(settle,500);
   if(apiMode&&S.token)setInterval(()=>api('/api/ping',{open:open.length}).catch(()=>{}),20000);
 }
