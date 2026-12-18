@@ -1556,8 +1556,20 @@ gear:'<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle
 const WIDE=window.matchMedia?matchMedia('(min-width:1000px)'):{matches:false};
 const VIEWS={dash:{t:null,nav:'dash'},home:{t:'Operar',nav:'home'},ind:{t:'Indique e ganhe',nav:'promo',back:'promo'},mkt:{t:'Mercados',nav:'home',r:'search',back:'home'},ops:{t:'Minhas operações',nav:'ops',back:'home'},wallet:{t:'Minha carteira',nav:'wallet',back:'dash'},dep:{t:'Depósito',nav:'wallet',back:'wallet'},saq:{t:'Saque',nav:'wallet',back:'wallet'},hist:{t:'Histórico',nav:'wallet',back:'wallet'},promo:{t:'Promoções',nav:'promo'},prof:{t:'Meu Perfil',nav:'prof',r:'gear',back:'dash'},admin:{t:'Painel do Dono',nav:'prof',back:'prof'}};
 let backTo='home';
+/* Seta "voltar" do navegador/celular: de qualquer tela volta para a página inicial (Operar), sem sair do site */
+let navPushed=false,popNav=false,skipPop=false;
+window.addEventListener('popstate',()=>{
+  if(skipPop){skipPop=false;return}
+  navPushed=false;
+  if(view!=='home'){popNav=true;try{go('home')}finally{popNav=false}}
+});
+function navHist(v){
+  if(popNav)return;
+  if(v!=='home'&&v!=='dash'&&!navPushed){try{history.pushState({cx:1},'');navPushed=true}catch(e){}}
+  else if((v==='home'||v==='dash')&&navPushed){navPushed=false;skipPop=true;try{history.back()}catch(e){skipPop=false}}
+}
 function go(v){
-  if(!VIEWS[v])return;view=v;const V=VIEWS[v];backTo=V.back||'';
+  if(!VIEWS[v])return;navHist(v);view=v;const V=VIEWS[v];backTo=V.back||'';
   Object.keys(VIEWS).forEach(x=>$('#v-'+x).hidden=x!==v);
   $$('nav button').forEach(b=>b.dataset.v===V.nav?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   $('#hL').innerHTML=V.back?ICON.back:ICON.menu;$('#hL').setAttribute('aria-label',V.back?'Voltar':'Abrir menu');
@@ -1969,7 +1981,7 @@ function ui(){
 }
 const opItem=(h,si)=>{const c=h.r==='w'?'g':h.r==='l'?'r':'y',a={d:h.d};return `<div class="it"><span class="ci ${c}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${h.dir>0?'M12 20V5M6 11l6-6 6 6':'M12 4v15M6 13l6 6 6-6'}" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>Operação ${esc(h.a)} · ${h.dir>0?'Acima':'Abaixo'}</b><small class="num">${dt(h.t)} · R$ ${fp(a,+h.en)} → R$ ${fp(a,+h.ex)}</small></div><span class="v num ${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(h.pnl):h.r==='l'?'-'+brl(h.amt):'R$ 0,00'}${si!=null&&h.r==='w'?`<button class="shr" data-i="${si}" aria-label="Compartilhar este ganho"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" stroke="#211500" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Compartilhar</button>`:''}</span></div>`};
 const txItem=t=>`<div class="it"><span class="ci g"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><b>${esc(t.k)}</b><small class="num">${dt(t.t)}</small></div><span class="v u num">+${brl(t.v)}</span></div>`;
-function feed(k){const tx=S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=S.hist.map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='dep'?tx:k==='op'?ops:k==='saq'?[]:tx.concat(ops)).sort((a,b)=>b.t-a.t)}
+function feed(k){const tx=S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='dep'?tx:k==='op'?ops:k==='saq'?[]:tx.concat(ops)).sort((a,b)=>b.t-a.t)}
 function renderWallet(){const f=feed('all').slice(0,4);$('#wList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">Suas movimentações aparecem aqui.</p>'}
 function renderHist(){const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque ainda.':'Nada por aqui ainda.')+'</p>'}
 $('#hTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hk=b.dataset.k;$$('#hTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderHist()});
