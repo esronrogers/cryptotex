@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Cryptotex</title>
-<meta name="claude:search" content="Cryptotex é um simulador de trader de criptomoedas em formato de app, com saldo fictício, para brincar, treinar e disputar um ranking de acertos com amigos. O jogador entra com sua conta, escolhe uma das 24 maiores criptomoedas, o tempo e o valor, e aposta se o preço vai ficar acima ou abaixo, vendo velas em tempo real. Preços ao vivo do mercado e gráfico no estilo TradingView. Visual preto e dourado, com login sobre um salão de trading com touro dourado, cadastro, início, operações, carteira, promoções e perfil. Também conhecido como conta demo, jogo de sobe ou desce, paper trading.">
+<meta name="claude:search" content="Cryptotex é uma corretora de opções digitais de criptomoedas: cotações ao vivo, operações de 1, 5 e 15 minutos, depósito e saque por Pix e conta demo para treinar.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#060503">
 <link rel="icon" href="img/icon-192.png">
@@ -429,6 +429,7 @@ img.ic.sv{background:#fff}
 <style>
 
 .pt p b,.pt .mrule p b{display:inline;font-size:inherit;line-height:inherit;margin:0;font-weight:800}.pt .mrule>b{display:block;font-size:16px;margin:0}
+.tdoc{display:block}.tdoc p{display:block;margin:0 0 10px;line-height:1.45}.tdoc b{color:var(--gold2)}ul.sob{margin:8px 0 10px;padding-left:20px;line-height:1.6}#sbTerms{margin-bottom:8px}
 .mrule{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(246,195,67,.45);background:rgba(246,195,67,.06)}.mrule b{color:var(--gold2)}.mrule p{margin:4px 0 0}
 .bsk{display:grid;gap:8px;margin:10px 0}.bsk div{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#14110b;border:1px solid #2a2418}.bsk .lose{border-color:#ff3b3b;background:rgba(255,59,59,.12)}.bsk .lose b{color:#ff6b6b}.bsk .keep b{color:#3df07a}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
@@ -2257,7 +2258,7 @@ $('#saqGo').addEventListener('click', async () => {
   }
 });
 
-/* ======== promoções (sem bônus; só ranking) ======== */
+/* ======== promoções ======== */
 function renderBonus(){ /* bônus removido da tela do cliente — só no painel do dono */ }
 if($('#rTabs'))$('#rTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;rk=b.dataset.k;$$('#rTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
 
@@ -2270,12 +2271,21 @@ function contactHtml(){
 function supportSheet(){sheet('Suporte',`<div class="faq">
 <details open><summary>Como funciona?</summary><p>Escolha uma criptomoeda, o tempo e o valor. Se acha que o preço vai subir, toque em ACIMA. Se acha que vai cair, ABAIXO. No fim do tempo, se acertou, recebe o valor + o retorno (85% normalmente).</p></details>
 <details><summary>Por que o retorno às vezes cai?</summary><p>Quando uma moeda está subindo ou caindo muito rápido, acertar a direção fica mais fácil, então o retorno cai para 28% ou até 25% (aparece o ⚡ laranja). Quando ela volta a oscilar normal, o retorno volta para 85%. O retorno que vale é o do momento em que você entrou.</p></details>
-<details><summary>O dinheiro é real?</summary><p>Não. A Cryptotex é um simulador: o saldo é fictício, não há cobrança nem saque, e os preços são as cotações ao vivo do mercado (Binance), convertidas para real.</p></details>
+<details><summary>A conta real usa dinheiro de verdade?</summary><p>Sim. Na conta real você opera com o saldo que depositou por Pix, e os ganhos podem ser sacados para a sua chave Pix (o seu CPF). Para treinar sem risco, use a conta demo, que tem R$ 10.000 de saldo de treino.</p></details>
+<details><summary>Como depositar e sacar?</summary><p>Depósitos e saques são feitos por Pix, a partir de R$ 5. Para sacar, é preciso ter movimentado em operações o valor total que você depositou. Saques de até R$ 50 são enviados na hora; acima de R$ 50, passam por uma análise de segurança de até 24 horas.</p></details>
 
 <details><summary>De onde vêm os gráficos?</summary><p>Os gráficos usam a biblioteca Lightweight Charts™ da <a href="https://www.tradingview.com/" target="_blank" rel="noopener" style="color:var(--gold2)">TradingView</a>, com as velas e os preços ao vivo da Binance.</p></details>
-<details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). É um bom treino de disciplina e de gestão de banca.</p></details>
+<details><summary>Dá para ganhar sempre?</summary><p>Não. Pagando 85%, é preciso acertar mais de 54,1% das vezes só para empatar (1 ÷ 1,85). Com retorno de 28%, o empate só vem acima de 78% de acerto (1 ÷ 1,28). Opere com disciplina, faça gestão de banca e use apenas valores que você pode perder.</p></details>
 </div>`+contactHtml())}
-function termsSheet(){sheet('Termos e Condições',`<p>A Cryptotex é um <b>simulador de trader</b> para diversão e treino. Todo o saldo é fictício: não há depósito real, cobrança, saque ou prêmio em dinheiro.</p><p>Os preços exibidos vêm do mercado ao vivo apenas como referência e não são recomendação de investimento.</p><p>Guardamos seu nome, e-mail e progresso no jogo apenas para o login e o Ranking. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p>`)}
+function termsSheet(){sheet('Termos e Condições',`<div class="tdoc">
+<p><b>1. Sobre a plataforma.</b> A Cryptotex oferece negociação de opções digitais sobre o preço das principais criptomoedas. Você escolhe se o preço vai ficar acima ou abaixo do preço de entrada ao fim do tempo escolhido (1, 5 ou 15 minutos).</p>
+<p><b>2. Quem pode usar.</b> Somente maiores de 18 anos, com CPF próprio. Cada pessoa pode ter uma conta real; depósitos e saques são feitos apenas em nome do titular.</p>
+<p><b>3. Conta real e conta demo.</b> A conta real usa dinheiro de verdade. A conta demo é um ambiente de treino com saldo fictício de R$ 10.000; seus resultados não podem ser sacados.</p>
+<p><b>4. Depósitos e saques.</b> Feitos por Pix, a partir de R$ 5. Para sacar, é preciso ter movimentado em operações o valor total depositado. Saques acima de R$ 50 passam por análise de segurança de até 24 horas.</p>
+<p><b>5. Bônus.</b> Bônus ficam na carteira promocional e só podem ser sacados depois de cumprida a regra de movimentação de cada promoção. Se você pedir saque antes de cumpri-la, o bônus e o lucro obtido com ele são cancelados; o dinheiro que você depositou continua seu.</p>
+<p><b>6. Riscos.</b> Operar opções digitais envolve alto risco: em cada operação perdida você perde o valor investido nela. Resultados passados não garantem resultados futuros. As cotações vêm do mercado ao vivo (Binance) e não são recomendação de investimento.</p>
+<p><b>7. Segurança e fraude.</b> Contas usadas para fraude, abuso de bônus ou com dados falsos podem ser bloqueadas, e operações ou saques ligados a essas práticas podem ser cancelados.</p>
+<p><b>8. Seus dados.</b> Guardamos nome, e-mail, CPF e histórico de operações e transações para manter sua conta, processar pagamentos e cumprir obrigações legais. A senha é guardada de forma protegida (criptografada). Você pode pedir a exclusão da sua conta pelo Fale Conosco.</p></div>`)}
 function notifSheet(){
   const s=sheet('Notificações',`<button class="tg" id="tSnd" aria-pressed="${S.snd}">Sons do app<i></i></button><button class="tg" id="tVib" aria-pressed="${S.vib}">Vibração<i></i></button>`);
   $('#tSnd').addEventListener('click',e=>{S.snd=!S.snd;e.currentTarget.setAttribute('aria-pressed',S.snd);save()});
@@ -2285,7 +2295,7 @@ $('#mNot').addEventListener('click',notifSheet);$('#mSup').addEventListener('cli
 $('#mFale').addEventListener('click',()=>sheet('Fale Conosco',contactHtml()));
 $$('#v-prof .menu [data-hk]').forEach(b=>b.addEventListener('click',()=>{hk=b.dataset.hk;$$('#hTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===hk));go('hist');backTo='prof'}));
 $('#v-prof .menu [data-ops]').addEventListener('click',()=>{ok='done';$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.k===ok));go('ops');backTo='prof'});
-$('#mSobre').addEventListener('click',()=>sheet('Sobre a Cryptotex','<p>Cryptotex — Trade • Invest • Win.</p><p>Um simulador de trader de criptomoedas para treinar a leitura do gráfico e se divertir com a galera, com saldo fictício e Ranking de acertos.</p><p class="m">Versão 1.0</p>'));
+$('#mSobre').addEventListener('click',()=>{sheet('Sobre a Cryptotex','<p><b class="gold">Cryptotex — Trade • Invest • Win.</b></p><p>A Cryptotex é uma plataforma de negociação de opções digitais com as principais criptomoedas do mercado.</p><ul class="sob"><li>Cotações ao vivo das 24 maiores criptomoedas</li><li>Operações de 1, 5 e 15 minutos, com retorno de até 85% (clientes VIP: até 95%)</li><li>Depósitos e saques por Pix</li><li>Conta demo com R$ 10.000 para treinar sem risco</li><li>Atendimento em português</li></ul><p class="m">Operar envolve risco. Somente para maiores de 18 anos.</p><p class="m">Versão 1.0</p><button class="obtn sfull" id="sbTerms">Termos e Condições</button>');$('#sbTerms').addEventListener('click',termsSheet)});
 // Perfil: foto e verificação dos dados
 function renderProf(){
   const u=S.user||{},av=$('#pAv');const pv=$('#pVip');if(pv)pv.hidden=!isVip();if(av)av.innerHTML=u.photo&&/^data:image\//.test(u.photo)?`<img src="${u.photo}" alt="Sua foto">`:'<svg width="80" height="80" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="9" r="4.6" fill="#e2e2e2"/><path d="M3 23c0-5.5 4-8.5 9-8.5s9 3 9 8.5z" fill="#e2e2e2"/></svg>';

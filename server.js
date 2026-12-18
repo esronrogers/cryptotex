@@ -30,7 +30,7 @@ function mailShell(title, body) {
       </div>
       <div style="padding:24px;color:#f1ead9;font-size:16px;line-height:1.5">
         <h2 style="color:#ffdf7a;margin:0 0 12px">${title}</h2>${body}
-        <p style="color:#8a8478;font-size:13px;margin-top:22px">Simulador de trader com saldo fictício. Se você não pediu isto, pode ignorar este e-mail.</p>
+        <p style="color:#8a8478;font-size:13px;margin-top:22px">Cryptotex — Trade • Invest • Win. Se você não pediu isto, pode ignorar este e-mail.</p>
       </div>
     </div></div>`;
 }
