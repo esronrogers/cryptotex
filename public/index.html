@@ -2336,7 +2336,7 @@ function mkChart(){
   const el=$('#tv');if(!el)return;
   chart=LightweightCharts.createChart(el,{autoSize:true,layout:{background:{type:'solid',color:'rgba(0,0,0,0)'},textColor:'#cfc8b8',fontFamily:'Roboto Condensed',fontSize:10,attributionLogo:false},localization:{locale:'pt-BR',priceFormatter:axP,timeFormatter:crossBR},grid:{vertLines:{color:'rgba(255,255,255,.04)'},horzLines:{color:'rgba(255,255,255,.04)'}},rightPriceScale:{borderColor:'rgba(246,195,67,.2)'},timeScale:{borderColor:'rgba(246,195,67,.2)',timeVisible:true,secondsVisible:false,rightOffset:4,minBarSpacing:1.5,tickMarkFormatter:tickBR,tickMarkMaxCharacterLength:5},crosshair:{mode:1},
     handleScale:{pinch:true,mouseWheel:true,axisPressedMouseMove:true,axisDoubleClickReset:true},
-    handleScroll:{horzTouchDrag:true,vertTouchDrag:false,pressedMouseMove:true,mouseWheel:true},kineticScroll:{touch:true,mouse:false}});
+    handleScroll:{horzTouchDrag:true,vertTouchDrag:true,pressedMouseMove:true,mouseWheel:true},kineticScroll:{touch:true,mouse:false}});
   candle=chart.addCandlestickSeries({upColor:'#1fd15a',downColor:'#ff3b3b',wickUpColor:'#1fd15a',wickDownColor:'#ff3b3b',borderVisible:false});
   barS=chart.addBarSeries({upColor:'#1fd15a',downColor:'#ff3b3b',thinBars:false,openVisible:true,visible:false});
   lineS=chart.addAreaSeries({lineColor:'#f5c542',lineWidth:2,topColor:'rgba(245,197,66,.28)',bottomColor:'rgba(245,197,66,0)',visible:false,crosshairMarkerVisible:true});
@@ -2346,7 +2346,7 @@ function mkChart(){
   chart.timeScale().subscribeVisibleLogicalRangeChange(()=>{drawExpiry();if(dwOn)dwRender()});
   applyCM();indSync();
   try{new ResizeObserver(()=>{if(pendingReset)resetView()}).observe(el)}catch(e){}
-  chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||!lastRows)return;const away=r.to<lastRows-1.5;const b=$('#cNow');if(b)b.hidden=!away;if(r.from<25)loadOlder()});
+  chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||!lastRows)return;const away=r.to<lastRows-1.5||vPanned;const b=$('#cNow');if(b)b.hidden=!away;if(r.from<25)loadOlder()});
 }
 // arrastou até o começo: busca velas mais antigas e mantém a tela parada no mesmo lugar
 let olderBusy=false;
@@ -2388,9 +2388,17 @@ function resetView(){
   pendingReset=false;
   chart.timeScale().applyOptions({barSpacing:Math.max(3,(w-70)/(isWide()?Math.max(SHOW_BARS,Math.round(w/11)):SHOW_BARS)),rightOffset:4});
   chart.timeScale().scrollToRealTime();
-  chart.priceScale('right').applyOptions({autoScale:true});
+  chart.priceScale('right').applyOptions({autoScale:true});vPanned=false;
 }
-let pendingReset=false;
+let pendingReset=false,vPanned=false;
+// Arrastar o gráfico para cima/baixo (dedo ou mouse): solta o ajuste automático do preço para dar para
+// trazer a vela que está na borda para o meio. O botão ⌖ (ou ⟲) volta ao normal.
+(()=>{const el=$('#tv');if(!el)return;let y0=null,x0=0;
+  el.addEventListener('pointerdown',e=>{const r=el.getBoundingClientRect();if(e.clientX>r.right-70||e.clientY>r.bottom-28){y0=null;return}y0=e.clientY;x0=e.clientX},{passive:true});
+  el.addEventListener('pointermove',e=>{if(y0==null||!chart||vPanned)return;const dy=Math.abs(e.clientY-y0),dx=Math.abs(e.clientX-x0);
+    if(dy>6&&dy>dx*0.6){vPanned=true;chart.priceScale('right').applyOptions({autoScale:false});const b=$('#cNow');if(b)b.hidden=false}},{passive:true});
+  const up=()=>{y0=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+})();
 // Botões de zoom (igual IQ): − tira zoom, ⌖ volta ao gráfico padrão, + dá zoom. Aparecem ao passar o mouse.
 (()=>{const z=$('#cZoom'),card=$('#chartCard');if(!z||!card)return;let ht=0;
   // aparece quando mexe o mouse ou toca no gráfico e some logo depois que para (1,2 s); fica enquanto o mouse estiver em cima dos botões
