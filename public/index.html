@@ -180,7 +180,7 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   #app:has(#s-login:not([hidden])),#app:has(#s-reg:not([hidden])){max-width:none;border:0}
   #s-login,#s-reg{background:url(img/login-bg.svg) center/cover no-repeat,var(--bg)!important;display:grid!important;grid-template-columns:minmax(0,1fr) 460px;column-gap:6vw;align-content:center;justify-content:stretch;padding:40px 7vw;min-height:100vh;text-align:start}
   #s-login[hidden],#s-reg[hidden]{display:none!important}
-  #s-login::before,#s-reg::before{content:"";position:absolute;pointer-events:none;background-position:center;background-size:cover;left:3vw;right:auto;top:50%;transform:translateY(-62%);width:min(48vw,720px);max-width:none;opacity:1;aspect-ratio:411/284;background-image:url(img/bull_banner.jpg);filter:none;
+  #s-login::before,#s-reg::before{content:"";position:absolute;pointer-events:none;background-position:center;background-size:cover;left:3vw;right:auto;top:50%;transform:translateY(-62%);width:min(48vw,720px);max-width:none;opacity:1;aspect-ratio:720/392;background-image:url(img/bull_banner_hd.jpg);filter:none;
     -webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);-webkit-mask-composite:source-over;mask-composite:add}
   #s-login>*,#s-reg>*{grid-column:2}
   #s-login>.dsk,#s-reg>.dsk{display:block;grid-column:1;grid-row:1/span 3;align-self:end;margin-bottom:6vh;position:relative;z-index:1}
@@ -469,6 +469,7 @@ img.ic.sv{background:#fff}
 <style>
 /* card compacto da operação aberta: verde ganhando, vermelho perdendo */
 #opList{display:grid;gap:8px}
+.oc[data-pk]{cursor:pointer}.oc[data-pk]:active{transform:scale(.985)}tr.dpk{cursor:pointer}tr.dpk:hover td{background:rgba(246,195,67,.06)}
 .oc{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px 11px;border-radius:12px;border:1px solid #2a2418;border-left-width:4px;background:#14110b;overflow:hidden;transition:background .3s,border-color .3s}
 .oc.w{background:linear-gradient(90deg,rgba(31,209,90,.22),rgba(31,209,90,.07));border-color:#1fd15a}
 .oc.l{background:linear-gradient(90deg,rgba(255,59,59,.22),rgba(255,59,59,.07));border-color:#ff3b3b}
@@ -1785,7 +1786,7 @@ function renderDOps(){
   let body='';
   if(dTab==='open')body=L.length?`<table><thead><tr><th>Ativo</th><th>Direção</th><th>Valor</th><th>Entrada</th><th>Abertura</th><th>Expiração</th><th>Resultado</th></tr></thead><tbody>${L.map(o=>{
       const x=+(+o.a.p).toFixed(o.a.d||2),w=x===o.entry?null:(x>o.entry)===(o.dir>0),s=Math.max(0,Math.ceil((o.end-t)/1000));
-      return `<tr><td>${ast(o.a.k)}</td><td>${dir(o.dir)}</td><td>${brl(o.amt)}</td><td class="num">R$ ${fp(o.a,o.entry)}</td><td class="num">${hm(o.start)}</td><td class="num">${hm(o.end)}</td><td><span class="dst ${w===null?'':w?'u':'d'}">⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${w===null?'empatando':w?'ganhando':'perdendo'}</span></td></tr>`}).join('')}</tbody></table>`
+      return `<tr class="dpk" data-pk="${o.a.k}" title="Ver no gráfico"><td>${ast(o.a.k)}</td><td>${dir(o.dir)}</td><td>${brl(o.amt)}</td><td class="num">R$ ${fp(o.a,o.entry)}</td><td class="num">${hm(o.start)}</td><td class="num">${hm(o.end)}</td><td><span class="dst ${w===null?'':w?'u':'d'}">⏱ ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} · ${w===null?'empatando':w?'ganhando':'perdendo'}</span></td></tr>`}).join('')}</tbody></table>`
       :'<p class="m">Nenhuma operação aberta. Escolha o valor e toque em ACIMA ou ABAIXO.</p>';
   else if(dTab==='hist')body=H.length?`<table><thead><tr><th>Ativo</th><th>Direção</th><th>Valor</th><th>Entrada → Saída</th><th>Horário</th><th>Resultado</th></tr></thead><tbody>${H.map(h=>{const a={d:h.d};return `<tr><td>${ast(h.a)}</td><td>${dir(h.dir)}</td><td>${brl(+h.amt)}</td><td class="num">R$ ${fp(a,+h.en)} → R$ ${fp(a,+h.ex)}</td><td class="num">${dt(h.t)}</td><td><b class="${h.r==='w'?'u':h.r==='l'?'d':''}">${h.r==='w'?'+'+brl(+h.pnl):h.r==='l'?'−'+brl(+h.amt):'Empate'}</b></td></tr>`}).join('')}</tbody></table>`
       :'<p class="m">Suas operações encerradas aparecem aqui.</p>';
@@ -1802,7 +1803,7 @@ $('#dbShare').addEventListener('click',async()=>{
   try{if(navigator.share){await navigator.share({title:'CRYPTOTEX',text:txt,url:link});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(link);toast('Link de indicação copiado! Envie para seus amigos.','w')}catch(e){go('ind')}
 });
-$('#dOps').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){dTab=b.dataset.t;renderDOps();return}const o=e.target.closest('.dop');if(o&&BYS[o.dataset.k])pick(BYS[o.dataset.k])});
+$('#dOps').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){dTab=b.dataset.t;renderDOps();return}const pk=e.target.closest('[data-pk]');if(pk&&BYS[pk.dataset.pk]){pick(BYS[pk.dataset.pk]);const ch=$('#chartCard');if(ch)ch.scrollIntoView({behavior:'smooth',block:'center'});return}const o=e.target.closest('.dop');if(o&&BYS[o.dataset.k])pick(BYS[o.dataset.k])});
 document.addEventListener('click',e=>{if(e.target.closest('#premB'))sheet('👑 Seja VIP',`<p>Faça <b>um depósito de R$ 5.000 ou mais</b> e vire <b>cliente VIP para sempre</b>.</p><div class="bsg"><div><small>Retorno normal</small><b>85%</b></div><div><small>Retorno VIP</small><b class="g">95%</b></div></div><p class="m">Nos momentos de alta volatilidade, o retorno VIP também é 10 pontos maior (38% e 35%). A coroa aparece no seu perfil assim que o depósito é confirmado.</p><button class="gbtn sfull" data-go="dep">Fazer um depósito</button>`)});renderPrem();
 $('#up').addEventListener('click',()=>trade(1));$('#dn').addEventListener('click',()=>trade(-1));
 $$('[data-eye]').forEach(b=>b.addEventListener('click',()=>{S.hide=!S.hide;save();ui()}));
@@ -2038,7 +2039,7 @@ function renderOps(){
   const t=Date.now();
   $('#opList').innerHTML=open.length?open.map(o=>{const x=+(+o.a.p).toFixed(o.a.d||2),win=x===o.entry?null:(x>o.entry)===(o.dir>0),
       s=Math.max(0,Math.ceil((o.end-t)/1000)),tot=Math.max(1,(o.end-(o.start||o.end-60000))/1000),pr=Math.max(0,Math.min(100,s/tot*100)),c=win===null?'e':win?'w':'l';
-    return `<div class="oc ${c}"><span class="od">${o.dir>0?'▲':'▼'}</span><div class="om"><b>${o.a.k} · ${o.dir>0?'Acima':'Abaixo'} · ${brl(o.amt)}</b><small class="num">entrada ${fp(o.a,o.entry)} · agora ${fp(o.a,x)}</small></div><div class="or num"><b>${hms(s).slice(3)}</b><small>${win===null?'empatando':win?'+'+brl(o.amt*o.pay):'−'+brl(o.amt)}</small></div><i class="ob" style="width:${pr}%"></i></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
+    return `<div class="oc ${c}" data-pk="${o.a.k}" role="button" tabindex="0" aria-label="Ver ${o.a.k} no gráfico"><span class="od">${o.dir>0?'▲':'▼'}</span><div class="om"><b>${o.a.k} · ${o.dir>0?'Acima':'Abaixo'} · ${brl(o.amt)}</b><small class="num">entrada ${fp(o.a,o.entry)} · agora ${fp(o.a,x)}</small></div><div class="or num"><b>${hms(s).slice(3)}</b><small>${win===null?'empatando':win?'+'+brl(o.amt*o.pay):'−'+brl(o.amt)}</small></div><i class="ob" style="width:${pr}%"></i></div>`}).join(''):'<p class="empty">Nenhuma operação aberta. Vá em Início e toque em ACIMA ou ABAIXO.</p>';
 }
 $('#opTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ok=b.dataset.k;$$('#opTabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderOps()});
 
@@ -2513,7 +2514,7 @@ function draw(light,force){
   }
   const rows=st.rows,L=rows.length;if(!L)return;
   const dk=cur.k+'|'+iv,tl=rows[L-1].t,prev=dataLastT;let quick=false;
-  if(!dataFX||Math.abs(fxv()/dataFX-1)>.004)force=true;
+  if(!dataFX||fxv()!==dataFX)force=true;
   const f=force||dk!==dataKey||rows[0].t!==dataFirstT?fxv():dataFX;
   const CB=c=>({time:c.t/1000,open:c.o*f,high:c.h*f,low:c.l*f,close:c.c*f});
   const LB=c=>({time:c.t/1000,value:c.c*f});
@@ -2521,7 +2522,7 @@ function draw(light,force){
   if(!force&&dk===dataKey&&rows[0].t===dataFirstT&&tl>=prev&&L-lastRows<=1){
     try{
       const up=i=>{const c=rows[i];candle.update(CB(c));barS.update(CB(c));lineS.update(LB(c));volS.update(VB(c))};
-      if(tl>prev&&L>1)up(L-2);up(L-1);quick=true;indRender(rows,f,false);
+      if(tl>prev&&L>1)up(L-2);up(L-1);quick=true;indRender(rows,f,false);renderPair();
     }catch(e){quick=false}
   }
   if(!quick){
@@ -2920,7 +2921,7 @@ function shareWin(h){
     else{$('#shSave').click()}
   });
 }
-$('#opList').addEventListener('click',e=>{const b=e.target.closest('.shr');if(b){e.stopPropagation();shareWin(S.hist[+b.dataset.i])}});
+$('#opList').addEventListener('click',e=>{const b=e.target.closest('.shr');if(b){e.stopPropagation();shareWin(S.hist[+b.dataset.i]);return}const pk=e.target.closest('[data-pk]');if(pk&&BYS[pk.dataset.pk]){go('home');pick(BYS[pk.dataset.pk])}});
 
 /* ======== tempo real da moeda escolhida ======== */
 let tws=null,twsSym='',twsTimer=0,twsDraw=0;
