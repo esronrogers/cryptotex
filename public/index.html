@@ -190,7 +190,166 @@ input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=num
   #s-login .glass,#s-reg .glass{background:rgba(14,16,19,.82);border:1px solid var(--line);border-radius:20px;padding:26px 28px}
 }
 </style>
+<section id="s-land" class="land" hidden>
+<style>
+#app:has(#s-land:not([hidden])){max-width:none;border:0;background:#050403}
+.land{--lw:1180px;min-height:100vh;color:var(--ink);font-family:"Roboto",system-ui,sans-serif;background:
+  radial-gradient(60% 40% at 85% 8%,rgba(246,170,40,.20),transparent 70%),radial-gradient(50% 30% at 10% 55%,rgba(246,170,40,.10),transparent 70%),radial-gradient(70% 30% at 70% 85%,rgba(246,170,40,.10),transparent 70%),#050403;overflow:hidden}
+.land .lw{max-width:var(--lw);margin:0 auto;padding:0 22px}
+.lnav{position:sticky;top:0;z-index:20;background:rgba(5,4,3,.82);backdrop-filter:blur(10px);border-bottom:1px solid rgba(246,195,67,.14)}
+.lnav .lw{display:flex;align-items:center;gap:18px;height:68px}
+.lbrand{display:flex;align-items:center;gap:9px;text-align:start}
+.lbrand svg{width:38px;height:38px}
+.lbrand b{display:block;font:italic 900 21px/1 "Exo 2","Roboto Condensed",sans-serif;letter-spacing:.01em}
+.lbrand b i{font-style:inherit;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lbrand small{display:block;font-size:9px;letter-spacing:.22em;color:var(--gold);margin-top:3px;font-weight:700}
+@media (max-width:420px){.lnav .lw{gap:10px;padding:0 14px}.lnav .lbrand small{display:none}.lnav .lbtn{height:38px;padding:0 13px;font-size:14px}.lfeat div:last-child{grid-column:1/-1}}
+.lmenu{display:none;gap:26px;margin-inline:auto;font-size:14.5px;color:#e8e2d4}
+.lmenu button{min-height:0;padding:6px 0;font-size:14.5px;color:inherit;display:inline}
+.lmenu button:hover{color:var(--gold)}
+.land img{height:auto;align-self:center;max-width:100%}
+.lnav .lact{display:flex;gap:10px;margin-left:auto}
+.lbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap}
+.lbtn.o{border:1.5px solid rgba(246,195,67,.75);color:#fff;background:rgba(0,0,0,.35)}
+.lbtn.g{background:var(--goldg);color:#1a1100;box-shadow:0 6px 22px rgba(246,180,40,.28)}
+.lbtn.big{height:54px;padding:0 26px;font-size:17px;border-radius:12px}
+.lbtn svg{flex:none}
+.lhero{position:relative;padding:36px 0 10px}
+.lhero .lw{display:grid;gap:18px}
+.lpill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid rgba(246,195,67,.5);background:rgba(246,195,67,.06);font-size:13px;color:#f3e6c2;width:max-content}
+.lhero h1{margin:14px 0 0;font:900 clamp(34px,6.2vw,58px)/1.05 "Roboto",sans-serif;letter-spacing:-.01em}
+.lhero h1 span{display:block;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lhero p.ld{margin:16px 0 0;font-size:clamp(16px,2.2vw,19px);color:#d9d4c8;max-width:520px;line-height:1.45}
+.lcta{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+.lpay{display:flex;align-items:center;gap:12px;margin-top:22px;color:#cfc8b8;font-size:14px}
+.lpay .pix{display:inline-flex;align-items:center;gap:6px;font:600 21px/1 "Roboto",sans-serif;color:#e8eef0}
+.lpay .sep{width:1px;height:22px;background:rgba(255,255,255,.2)}
+.lart{position:relative;margin:0 -22px;z-index:0}.lhero .lw>div:first-child{position:relative;z-index:1}
+.lart img{display:block;width:100%;height:auto;-webkit-mask-image:radial-gradient(farthest-side,#000 72%,transparent 100%);mask-image:radial-gradient(farthest-side,#000 72%,transparent 100%)}
+.lcard{position:relative;border-radius:22px;border:1px solid rgba(246,195,67,.45);background:linear-gradient(135deg,rgba(32,24,8,.92),rgba(8,7,5,.95) 55%,rgba(30,22,6,.9));box-shadow:0 0 0 1px rgba(0,0,0,.6) inset,0 18px 60px rgba(0,0,0,.55),0 0 40px rgba(246,170,40,.10);overflow:hidden}
+.lcard::before{content:"";position:absolute;inset:auto -10% -40% -10%;height:70%;background:radial-gradient(50% 50% at 50% 50%,rgba(246,170,40,.16),transparent 70%);pointer-events:none}
+.lsec{padding:26px 0}
+.lbonus{display:grid;gap:8px;padding:22px 20px 24px;align-items:center}
+.lbonus .gift{width:150px;margin:0 auto;-webkit-mask-image:radial-gradient(60% 60% at 50% 50%,#000 62%,transparent 100%);mask-image:radial-gradient(60% 60% at 50% 50%,#000 62%,transparent 100%)}
+.lbig{text-align:center;font-family:"Roboto",sans-serif}
+.lbig .t1{display:block;font:italic 900 clamp(34px,5vw,50px)/.95 "Roboto",sans-serif;background:linear-gradient(180deg,#fff,#d7d7d7 50%,#9b9b9b);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:uppercase}
+.lbig .t2{display:block;font:italic 900 clamp(34px,5vw,50px)/1 "Roboto",sans-serif;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;text-transform:uppercase}
+.lbig .t3{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:800;font-size:18px;color:#f1ead8;margin-top:6px}
+.lbig .t3::before,.lbig .t3::after{content:"";width:28px;height:1.5px;background:rgba(246,195,67,.7)}
+.lbig .t4{display:block;font:900 clamp(46px,7vw,70px)/1 "Roboto",sans-serif;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(120,70,0,.6))}
+.lbig .t5{display:block;font-weight:900;font-size:21px;letter-spacing:.02em;color:#f1ead8;text-transform:uppercase}
+.lbr{display:grid;gap:14px;justify-items:center;text-align:center}
+.lbr p{margin:0;font-size:19px;font-weight:600;color:#f1ead8;line-height:1.35}
+.ldobro{display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:16px;border:1.5px solid rgba(246,195,67,.75);background:rgba(0,0,0,.45)}
+.ldobro img{width:66px;height:auto}
+.ldobro span{font:italic 800 18px/1.1 "Roboto",sans-serif;color:var(--gold2);text-align:start}
+.ldobro b{display:block;font-size:28px;font-weight:900}
+.lfine{margin:4px 0 0;font-size:12.5px;color:#a9a18f;line-height:1.4}
+.lref{display:grid;gap:6px;padding:24px 20px 0}
+.lref .ico{width:52px;height:52px}
+.lref h3{margin:0;font:italic 900 clamp(26px,3.6vw,34px)/1.1 "Roboto",sans-serif;color:#fff}
+.lref .val{font:italic 900 clamp(44px,6.4vw,64px)/1 "Roboto",sans-serif;background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lref .por{font:italic 800 clamp(22px,3vw,28px)/1.1 "Roboto",sans-serif;color:#fff}
+.lref p{margin:10px 0 0;color:#d9d4c8;font-size:15px;line-height:1.45;max-width:380px}
+.lref .lbtn{margin-top:16px;width:max-content}
+.lref img{display:block;width:100%;max-width:440px;margin:8px auto 0;align-self:end;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%),linear-gradient(180deg,transparent 0,#000 10%);mask-composite:intersect}
+.lfeat{display:grid;grid-template-columns:repeat(2,1fr);gap:18px 10px;padding:10px 0}
+.lfeat div{display:grid;justify-items:center;gap:8px;text-align:center;font-size:14.5px;color:#e8e2d4;line-height:1.25}
+.lfeat svg{width:36px;height:36px}
+.lacc{display:grid;gap:14px}
+.lacc .lcard{padding:20px}
+.lacc h4{margin:0 0 6px;font-size:20px;color:var(--gold2)}
+.lacc p{margin:0;color:#d9d4c8;font-size:15px;line-height:1.45}
+.lh2{margin:0 0 16px;font:900 clamp(24px,3.4vw,32px)/1.15 "Roboto",sans-serif;text-align:center}
+.lh2 span{background:var(--goldg);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lend{display:grid;gap:16px;justify-items:center;text-align:center;padding:24px 20px}
+.lend p{margin:0;font-size:17px;color:#e8e2d4}.lend p b{display:block;font-size:26px;color:var(--gold2)}
+.lfoot{padding:18px 0 34px;text-align:center;color:#8f8878;font-size:13px;line-height:1.5}
+.lfoot button{color:var(--gold);text-decoration:underline}
+@media (min-width:760px){
+  .lfeat{grid-template-columns:repeat(5,1fr)}.lfeat div+div{border-left:1px solid rgba(246,195,67,.22)}
+  .lacc{grid-template-columns:repeat(3,1fr)}
+  .lbonus{grid-template-columns:auto auto 1fr;gap:24px;padding:26px 30px}
+  .lbonus .gift{width:190px}
+  .lbr{border-left:1px solid rgba(246,195,67,.3);padding-left:28px}
+  .lref{grid-template-columns:1fr minmax(0,440px);align-items:end;padding:28px 0 0 34px}
+  .lref>div{padding-bottom:28px}
+  .lend{grid-template-columns:auto 1fr auto;padding:20px 30px;text-align:start}
+  .lend p{border-left:1px solid rgba(246,195,67,.3);padding-left:24px}
+}
+@media (min-width:1000px){
+  .lmenu{display:flex}
+  .lhero{padding:30px 0 0}
+  .lhero .lw{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center}
+  .lart{margin:0 -40px 0 0}
+}
+</style>
+<div class="lnav"><div class="lw">
+  <div class="lbrand" role="img" aria-label="Cryptotex — Trade, Invest, Win"><svg aria-hidden="true"><use href="#cmark"/></svg><div><b><i>CRYPTO</i>TEX</b><small>TRADE • INVEST • WIN</small></div></div>
+  <div class="lmenu" role="navigation" aria-label="Seções"><button data-lgo="ln-hero">Negociação</button><button data-lgo="ln-contas">Tipos de Conta</button><button data-lgo="ln-plat">Plataforma</button><button id="lnSobre">Sobre Nós</button><button id="lnSup">Suporte</button></div>
+  <div class="lact"><button class="lbtn o" data-screen="s-login">Entrar</button><button class="lbtn g" data-screen="s-reg">Cadastrar</button></div>
+</div></div>
+
+<div class="lhero" id="ln-hero"><div class="lw">
+  <div>
+    <span class="lpill"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#f6c343"/></svg>Negocie de qualquer lugar</span>
+    <h1>Negocie com confiança.<span>Invista no seu futuro.</span></h1>
+    <p class="ld">Opere as maiores criptomoedas do mercado em uma plataforma moderna, segura e intuitiva.</p>
+    <div class="lcta">
+      <button class="lbtn g big" data-screen="s-reg"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V14M9 20V10M14 20V12M19 20V5" stroke="#1a1100" stroke-width="2.6" stroke-linecap="round"/></svg>Comece Agora<svg width="10" height="14" viewBox="0 0 13 18" aria-hidden="true"><path d="M3 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="lbtn o big" data-lgo="ln-plat"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-width="2"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>Conheça a Plataforma</button>
+    </div>
+    <div class="lpay"><span class="pix"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l4 4-4 4-4-4zM12 13.5l4 4-4 4-4-4zM2.5 12l4-4 4 4-4 4zM13.5 12l4-4 4 4-4 4z" fill="#32bcad"/></svg>pix</span><span class="sep"></span><span>Depósito e saque via Pix</span></div>
+  </div>
+  <div class="lart"><img src="img/land_hero.jpg" alt="Touro dourado com a plataforma Cryptotex no notebook e no celular" width="790" height="710"></div>
+</div></div>
+
+<div class="lsec"><div class="lw"><div class="lcard lbonus">
+  <img class="gift" src="img/land_gift.jpg" alt="" width="404" height="460">
+  <div class="lbig"><span class="t1">Bônus</span><span class="t2">Exclusivo</span><span class="t3">DE ATÉ</span><span class="t4">R$ 3.000</span><span class="t5">em depósitos</span></div>
+  <div class="lbr"><p>Deposite, ganhe o dobro<br>e potencialize seus ganhos!</p>
+    <div class="ldobro"><img src="img/land_coins.jpg" alt="" width="246" height="255"><span>Você ganha<b>o DOBRO</b>do seu depósito!</span></div>
+    <p class="lfine">Bônus de 100% nos 3 primeiros depósitos, a partir de R$ 100 e até R$ 1.000 em cada. O saque do bônus segue a regra de movimentação.</p></div>
+</div></div></div>
+
+<div class="lsec" style="padding-top:4px"><div class="lw"><div class="lcard lref">
+  <div>
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="3.6" fill="#f6c343"/><circle cx="5" cy="9" r="2.6" fill="#f6c343"/><circle cx="19" cy="9" r="2.6" fill="#f6c343"/><path d="M5.5 20c0-4 2.9-6.6 6.5-6.6s6.5 2.6 6.5 6.6z" fill="#f6c343"/><path d="M0 20c0-3 1.8-5.2 4.6-5.2 1 0 1.7.2 2.4.6C5.7 16.6 5 18.2 5 20zM24 20c0-3-1.8-5.2-4.6-5.2-1 0-1.7.2-2.4.6 1.3 1.2 2 2.8 2 4.6z" fill="#f6c343"/></svg>
+    <h3>Indique e Ganhe</h3><div class="val">R$ 50,00</div><div class="por">por indicação!</div>
+    <p>Chame seus amigos para a Cryptotex e ganhe R$ 50,00 a cada indicação bem-sucedida.</p>
+    <button class="lbtn o" data-screen="s-reg">Indicar Agora<svg width="10" height="14" viewBox="0 0 13 18" aria-hidden="true"><path d="M3 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <img src="img/land_ref.jpg" alt="Amigos comemorando a indicação na Cryptotex" width="736" height="600">
+</div></div></div>
+
+<div class="lsec" id="ln-plat"><div class="lw lfeat">
+  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#f6c343"/><path d="M8.5 12l2.5 2.5 4.5-5" stroke="#1a1100" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Segurança<br>de Alto Nível</div>
+  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="#f6c343"/></svg>Execução<br>Ultrarrápida</div>
+  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V15M9 21V11M14 21V13M19 21V7" stroke="#f6c343" stroke-width="3" stroke-linecap="round"/><path d="M4 9l5-4 4 3 7-6" stroke="#f6c343" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Plataforma<br>Moderna</div>
+  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2" stroke="#f6c343" stroke-width="2.2" fill="none"/><rect x="2.5" y="13" width="5" height="7" rx="2" fill="#f6c343"/><rect x="16.5" y="13" width="5" height="7" rx="2" fill="#f6c343"/></svg>Suporte<br>Especializado</div>
+  <div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5z" fill="#f6c343"/><path d="M12 9v12" stroke="#1a1100" stroke-width="2"/><path d="M12 9c-2-4-7-4-6-1 .5 1.5 3 1 6 1zM12 9c2-4 7-4 6-1-.5 1.5-3 1-6 1z" fill="#f6c343"/></svg>Bônus<br>Exclusivos</div>
+</div></div>
+
+<div class="lsec" id="ln-contas"><div class="lw">
+  <h2 class="lh2">Escolha como <span>quer operar</span></h2>
+  <div class="lacc">
+    <div class="lcard"><h4>Conta Demo</h4><p>R$ 10.000 de saldo de treino para aprender e testar estratégias sem risco.</p></div>
+    <div class="lcard"><h4>Conta Real</h4><p>Opere com dinheiro de verdade. Depósito e saque via Pix, a partir de R$ 5.</p></div>
+    <div class="lcard"><h4>👑 Cliente VIP</h4><p>Com um depósito de R$ 5.000 ou mais, você vira VIP para sempre: retorno de até 95% por operação.</p></div>
+  </div>
+</div></div>
+
+<div class="lsec"><div class="lw"><div class="lcard lend">
+  <div class="lbrand" role="img" aria-label="Cryptotex"><svg aria-hidden="true" style="width:46px;height:46px"><use href="#cmark"/></svg><div><b style="font-size:24px"><i>CRYPTO</i>TEX</b><small>TRADE • INVEST • WIN</small></div></div>
+  <p>Seu próximo passo para o sucesso<b>começa agora!</b></p>
+  <button class="lbtn g big" data-screen="s-reg">Cadastre-se Gratuitamente<svg width="10" height="14" viewBox="0 0 13 18" aria-hidden="true"><path d="M3 2l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+</div></div></div>
+
+<div class="lfoot"><div class="lw">Operar opções digitais envolve risco de perda do valor investido. Somente para maiores de 18 anos.<br><button id="lnTerms">Termos e Condições</button></div></div>
+</section>
+
 <section id="s-login" class="screen auth bullbg" hidden>
+  <button class="back" data-screen="s-land" aria-label="Voltar para o início"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" stroke="#f7f3ea" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div class="dsk" aria-hidden="true"><b>Negocie com confiança.</b><b class="g">Invista no seu futuro.</b><p>Opere as maiores criptomoedas em 1, 5 ou 15 minutos, direto do seu celular ou computador.</p></div>
   <div class="logo sm" role="img" aria-label="Cryptotex — Trade, Invest, Win"><svg class="mk" aria-hidden="true"><use href="#cmark"/></svg><div class="wm"><span class="g">CRYPTO</span><span class="s">TEX</span></div><div class="tgl">TRADE <i>•</i> INVEST <i>•</i> WIN</div></div>
   <div class="glass">
@@ -1526,8 +1685,10 @@ function renderRank(){
 }
 
 /* ======== telas de entrada ======== */
-function screen(id){['s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
+function screen(id){['s-land','s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-screen]');if(b)screen(b.dataset.screen)});
+$$('#s-land [data-lgo]').forEach(b=>b.addEventListener('click',()=>{const t=$('#'+b.dataset.lgo);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-74,behavior:'smooth'})}));
+$('#lnSobre').addEventListener('click',()=>$('#mSobre').click());$('#lnSup').addEventListener('click',()=>$('#mSup').click());$('#lnTerms').addEventListener('click',()=>termsSheet());
 $$('.eyeb').forEach(b=>b.addEventListener('click',()=>{const i=$('#'+b.dataset.for);i.type=i.type==='password'?'text':'password'}));
 function busy(btn,on,txt){btn.disabled=on;if(on)btn.dataset.h=btn.innerHTML;btn.innerHTML=on?'<span class="spin"></span>Aguarde…':(btn.dataset.h||txt)}
 
@@ -3019,7 +3180,7 @@ try{WIDE.addEventListener('change',()=>{mcBuild();setTimeout(resetView,80)})}cat
 if(location.hostname==='localhost')window.__cx={civ,CD,winShow,lossShow,view:()=>view,cur:()=>cur,tf:()=>tf,chart:()=>chart,S:()=>S,draw,applyCM,isDemo,setAcct,go,tabList,pick,trade,setTime,BYS:()=>BYS,open:()=>open};
 bootMarket();
 if(apiMode&&S.token){refreshMe()}
-if(S.user){enter()}else{screen('s-login')}
+if(S.user){enter()}else{screen('s-land')}
 }
 </script>
 </body>
