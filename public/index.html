@@ -680,8 +680,8 @@ img.ic.sv{background:#fff}
   <div class="dbon" id="depBon" hidden>
     <div class="dbh"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v4H3zM5 13h14v8H5z" fill="#f6c343"/><path d="M12 9v12" stroke="#1a1100" stroke-width="2"/><path d="M12 9c-2-4-7-4-6-1 .5 1.5 3 1 6 1zM12 9c2-4 7-4 6-1-.5 1.5-3 1-6 1z" fill="#f6c343"/></svg>Ganhe 100% do valor depositado</div>
     <p id="depBonTxt">Depósitos a partir de R$ 100 ganham o mesmo valor em bônus, até R$ 1.000.</p>
-    <label class="dbk"><input type="checkbox" id="depBonOk"><span>Aceito receber os créditos de bônus de boas-vindas</span></label>
-    <p class="dbw">Depois de aceitar, não é possível cancelar o bônus. Se você pedir saque antes de completar a movimentação de 12x, todos os ganhos ficam retidos e você fica apenas com o saldo inicial que depositou.</p>
+    <label class="dbk"><input type="checkbox" id="depBonOk"><span>Aceito receber os créditos de bônus de boas-vindas e os termos e condições</span></label>
+    <p class="dbw">Oferta por tempo indeterminado.</p>
     <button class="dbt" id="depBonTerms">Termos e condições</button>
   </div>
   <button class="gbtn wbtn" id="depGo">Depositar</button>
@@ -812,7 +812,7 @@ img.ic.sv{background:#fff}
   </div>
   <div class="card box" id="aPayBox" hidden>
     <h2>Pagamentos pendentes</h2>
-    <p class="m" style="font-size:14px;margin:0 0 8px">Saques <b>AGENDADOS</b> (acima de R$ 50) saem sozinhos quando o prazo vence: "Liberar agora" envia já, "Bloquear +24h" segura por mais 24 horas e "Excluir" cancela e devolve o valor ao saldo do jogador. Nos demais, confira no painel da ZPIX antes de resolver. "Confirmar" credita o depósito (ou marca o saque como pago). "Falhou" cancela o depósito (ou devolve o valor do saque).</p>
+    <p class="m" style="font-size:14px;margin:0 0 8px">Saques de R$ 50 saem na hora. Saques <b>acima de R$ 50</b> ficam parados aqui até você decidir: "Liberar agora" envia o Pix e "Excluir" cancela e devolve o valor ao saldo do jogador. Nos demais, confira no painel da ZPIX antes de resolver. "Confirmar" credita o depósito (ou marca o saque como pago). "Falhou" cancela o depósito (ou devolve o valor do saque).</p>
     <div id="aPays"><p class="empty">Carregando…</p></div>
   </div>
   <input class="sin" id="aSearch" placeholder="Buscar por nome ou e-mail" style="margin:2px 0">
@@ -2191,10 +2191,10 @@ const txItem=t=>`<div class="it"><span class="ci g"><svg width="22" height="22" 
 let wtx=null;
 function setWtx(w){if(w&&w.wallet&&Array.isArray(w.wallet.transactions)){wtx=w.wallet.transactions;if(view==='hist')renderHist();if(view==='wallet')renderWallet()}}
 async function loadWtx(){if(!apiMode||!S.token)return;try{setWtx(await api('/api/wallet'))}catch(e){}}
-const WST={pago:['Concluído','u'],pendente:['Pendente','m'],processando:['Processando','m'],agendado:['Agendado','m'],verificar:['Em análise','m'],falhou:['Devolvido','d'],cancelado:['Cancelado','d']};
+const WST={pago:['Concluído','u'],pendente:['Pendente','m'],processando:['Processando','m'],agendado:['Em análise','m'],verificar:['Em análise','m'],falhou:['Devolvido','d'],cancelado:['Cancelado','d']};
 const wtxItem=t=>{const cx=t.tipo==='bonus_cancelado',k=t.tipo==='saque'||cx?'saq':t.tipo==='bonus'?'bon':'dep',st=WST[t.status]||[t.status||'',''],v=+t.valor||0,ok=t.status==='pago',
   nm=cx?'Bônus cancelado':k==='saq'?'Saque Pix':k==='bon'?(t.desc&&/indica/i.test(t.desc)?'Bônus de indicação':'Bônus de boas-vindas'+((t.desc||'').match(/\((\dº) depósito\)/)?' · '+(t.desc.match(/\((\dº) depósito\)/)[1])+' depósito':'')):'Depósito Pix',
-  extra=t.status==='agendado'&&t.libera_em?' · libera '+dt(t.libera_em):cx?' · saque antes da movimentação':'',
+  extra=t.status==='agendado'&&t.libera_em&&!t.manual?' · libera '+dt(t.libera_em):cx?' · saque antes da movimentação':'',
   ic=k==='saq'?'<path d="M12 4v15M6 13l6 6 6-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':k==='bon'?'<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" stroke="#1a1100" stroke-width="2" fill="none" stroke-linejoin="round"/>':'<path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
   return `<div class="it"><span class="ci ${k==='saq'?'r':k==='bon'?'y':'g'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><div><b>${nm}</b><small class="num">${dt(t.data)}${extra}</small></div><span class="v num ${ok?(k==='saq'?'d':k==='bon'?'gold':'u'):''}">${k==='saq'?'−':'+'}${brl(v)}<small class="tst ${cx?'d':st[1]}">${cx?'Bônus + lucro':st[0]}</small></span></div>`};
 function feed(k){const real=apiMode&&S.token&&wtx,tx=real?wtx.map(t=>({t:+t.data||0,html:wtxItem(t),pend:t.tipo==='saque'&&['pendente','processando','agendado','verificar'].includes(t.status),k:t.tipo==='saque'?'saq':/^bonus/.test(t.tipo)?'bon':'dep'})):S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='op'?ops:k==='all'?tx.concat(ops):tx.filter(x=>x.k===k)).sort((a,b)=>b.t-a.t)}
@@ -2451,7 +2451,7 @@ $('#saqGo').addEventListener('click', async () => {
       S.promo = 0; S.promoFalta = 0; S.bal = +d.fica || 0;
       S.bal += valor; // o desconto do saque é feito logo abaixo
     }
-    if (res && res.agendado) result('g', 'Saque Agendado!', brl(valor), 'Prazo padrão de 24 horas, podendo levar até 72 horas para o valor cair na sua conta.');
+    if (res && res.agendado) result('g', 'Saque solicitado!', brl(valor), 'Prazo padrão de 24 horas, podendo levar até 72 horas para o valor cair na sua conta.');
     else result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
     S.bal -= valor;
     save(); ui(); renderWallet();
@@ -2565,7 +2565,7 @@ async function loadAdmin(){
 }
 async function loadPays(){
   try{const r=await api('/api/admin/payments');const L=r.pagamentos||[];
-    $('#aPays').innerHTML=L.length?L.map(p=>`<div class="au"><div><div class="nm">${p.tipo==='deposito'?'⬇️ Depósito':'⬆️ Saque'} · ${brl(Number(p.valor)||0)} <span class="apill ${p.status==='verificar'?'blk':'no'}">${esc(p.status.toUpperCase())}</span></div><div class="em">${esc(p.name)} · ${esc(p.email)}</div><div class="meta">${dt(p.data)}${p.zpix_txid?' · ZPIX '+esc(p.zpix_txid.slice(0,8)):''}</div>${p.status==='agendado'?`<div class="meta" style="color:var(--gold2)">⏳ Libera em ${dt(p.libera_em)}${p.bloqueios?' · bloqueado '+p.bloqueios+'x':''}</div><div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|liberar">Liberar agora</button><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|bloquear">Bloquear +24h</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|excluir">Excluir</button></div>`:`<div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|confirmar">Confirmar</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|falhou">Falhou</button></div>`}</div></div>`).join(''):'<p class="empty">Nenhum pagamento pendente ✓</p>';
+    $('#aPays').innerHTML=L.length?L.map(p=>`<div class="au"><div><div class="nm">${p.tipo==='deposito'?'⬇️ Depósito':'⬆️ Saque'} · ${brl(Number(p.valor)||0)} <span class="apill ${p.status==='verificar'?'blk':'no'}">${esc(p.status.toUpperCase())}</span></div><div class="em">${esc(p.name)} · ${esc(p.email)}</div><div class="meta">${dt(p.data)}${p.zpix_txid?' · ZPIX '+esc(p.zpix_txid.slice(0,8)):''}</div>${p.status==='agendado'?`<div class="meta" style="color:var(--gold2)">⏳ Aguardando sua liberação</div><div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|liberar">Liberar agora</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|excluir">Excluir</button></div>`:`<div class="aacts"><button class="atog" data-pc="${esc(p.userId)}|${esc(p.txid)}|confirmar">Confirmar</button><button class="atog red" data-pc="${esc(p.userId)}|${esc(p.txid)}|falhou">Falhou</button></div>`}</div></div>`).join(''):'<p class="empty">Nenhum pagamento pendente ✓</p>';
     $$('[data-pc]').forEach(b=>b.addEventListener('click',async()=>{const [userId,txid,acao]=b.dataset.pc.split('|');const Q={confirmar:'Confirmar este pagamento? (confira na ZPIX antes)',falhou:'Marcar como falhou?',liberar:'Liberar este saque agora? O Pix será enviado em instantes.',bloquear:'Bloquear este saque por mais 24 horas?',excluir:'Excluir este saque? O valor volta para o saldo do jogador.'};if(!confirm(Q[acao]||'Confirmar?'))return;try{const r=await api('/api/admin/payments/resolve',{userId,txid,acao});toast('Feito: '+r.result);loadPays()}catch(e){toast(e.message)}}));
   }catch(e){$('#aPays').innerHTML='<p class="empty">'+esc(e.message||'Erro')+'</p>'}
 }

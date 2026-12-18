@@ -25,7 +25,7 @@ const ZPIX_ON = !!(ZPIX_ID && ZPIX_SECRET);
 const DEP_MIN = 5, DEP_MAX = 5000;
 const SAQ_MIN = 50, SAQ_MAX = 5000; // saque mínimo de R$ 50 (regra de 18/12/2026)
 const SAQ_AUTO_MAX = 50;                 // até R$ 50: saque sai na hora
-const SAQ_HOLD_MS = 24 * 60 * 60 * 1000; // acima de R$ 50: espera 24 h (o dono pode liberar, bloquear +24 h ou excluir)
+const SAQ_HOLD_MS = 24 * 60 * 60 * 1000; // (antigo) prazo de espera; desde 18/12/2026 saques acima de R$ 50 só saem quando o dono libera
 const MAX_TX_LIST = 200;             // quantas transações guardar no histórico de cada carteira
 const SIG_TOLERANCE_S = 300;         // webhook com mais de 5 min de diferença é recusado
 const CLAIM_STALE_MS = 5 * 60 * 1000; // processamento travado há mais de 5 min pode ser refeito
@@ -384,7 +384,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         }
         w.saldo -= valor;
         const t = { id: txid, tipo: 'saque', valor, status: agendar ? 'agendado' : 'processando', data: now(), chave_pix: chave };
-        if (agendar) { t.libera_em = now() + SAQ_HOLD_MS; t.bloqueios = 0; t.envio = dados; }
+        if (agendar) { t.manual = true; t.envio = dados; } // acima de R$ 50: fica aguardando o dono liberar no painel
         w.transactions.unshift(t);
         return { result: 'ok' };
       });
@@ -421,7 +421,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     }
   });
 
-  // Agendador: a cada minuto, envia os saques agendados cujo prazo de 24 h já venceu.
+  // Agendador: a cada minuto, envia os saques agendados que o dono LIBEROU no painel (nada sai sozinho por prazo).
   let saqBusy = false;
   async function releaseDue() {
     if (saqBusy || !ZPIX_ON || store.kind !== 'firebase') return;
@@ -429,13 +429,13 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
     try {
       const wallets = await store.all('wallets');
       for (const userId of Object.keys(wallets || {})) {
-        const due = normWallet(wallets[userId]).transactions.filter((t) => t.tipo === 'saque' && t.status === 'agendado' && t.libera_em <= now());
+        const due = normWallet(wallets[userId]).transactions.filter((t) => t.tipo === 'saque' && t.status === 'agendado' && t.liberado_por && t.libera_em <= now());
         for (const t0 of due) {
           let dados = null;
           // Trava atômica: só envia se continua agendado e vencido (se o dono bloqueou ou excluiu agora, não envia).
           const c = await changeWallet(userId, (w) => {
             const t = w.transactions.find((x) => x.id === t0.id);
-            if (!t || t.status !== 'agendado' || !(t.libera_em <= now()) || !t.envio) return { abort: true, result: 'skip' };
+            if (!t || t.status !== 'agendado' || !t.liberado_por || !(t.libera_em <= now()) || !t.envio) return { abort: true, result: 'skip' };
             t.status = 'processando'; t.liberado_em = now(); dados = t.envio;
             return { result: 'claimed' };
           });
@@ -620,7 +620,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         else r = await changeWallet(userId, (ww) => {
           const x = ww.transactions.find((y) => y.id === txid);
           if (!x || x.status !== 'agendado') return { abort: true, result: 'not_scheduled' };
-          if (acao === 'bloquear') { x.libera_em = Math.max(x.libera_em || 0, now()) + SAQ_HOLD_MS; x.bloqueios = (x.bloqueios || 0) + 1; x.bloqueado_por = quem; return { result: 'blocked' }; }
+          if (acao === 'bloquear') return { abort: true, result: 'manual' }; // saque acima de R$ 50 já fica parado até o dono liberar
           if (acao === 'liberar') { x.libera_em = now(); x.liberado_por = quem; return { result: 'released' }; }
           return { abort: true, result: 'invalid_action' }; // "confirmar" não vale aqui: o Pix ainda não foi enviado
         });
