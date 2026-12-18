@@ -211,6 +211,8 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
         t.valor = paid; // credita o que realmente entrou
       }
       w.saldo += paid;
+      // Depósito feito com bônus em andamento: é dinheiro do cliente, então entra na parte que é dele.
+      if ((w.promoNeed || 0) > 0 && w.promoBase != null) w.promoBase = money(w.promoBase + paid);
       t.status = 'pago';
       t.pago_em = now();
       t.origem = source;
@@ -346,6 +348,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const valor = money(String(req.body.valor || '').replace(',', '.'));
       const cpf = onlyDigits(req.body.cpf);
       const chave = onlyDigits(req.body.chave);
+      const confirmar = req.body.confirmarPerda === true; // o cliente já viu o aviso e aceitou perder bônus + lucro
 
       if (!Number.isFinite(valor) || valor < SAQ_MIN) return res.status(400).json({ erro: 'O valor mínimo para saque é R$ 5,00' });
       if (valor > SAQ_MAX) return res.status(400).json({ erro: 'O valor máximo por saque é R$ 5.000,00' });
@@ -361,22 +364,33 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf, isValidCPF, on
       const dados = { nome: req.user.name, cpf, chave, valor, urlnoty: baseOf(req) + '/api/webhook/pix' };
 
       // 1) Reserva o valor de forma atômica (ninguém consegue sacar o mesmo saldo duas vezes).
-      let livre = 0, promo = 0, falta = 0;
+      //    Bônus com movimentação pendente: sacar agora cancela o bônus e o lucro feito desde que pegou o bônus;
+      //    o dinheiro que ele depositou continua dele. Antes, o app mostra o valor exato e o cliente confirma.
+      let fica = 0, perda = 0, falta = 0;
       const r = await changeWallet(req.user.id, (w) => {
         if (w.transactions.some((t) => t.tipo === 'saque' && ['processando', 'verificar', 'agendado'].includes(t.status)))
           return { abort: true, result: 'busy' };
         if (valor > w.saldo) return { abort: true, result: 'insufficient' };
-        // Carteira promocional: o bônus só pode ser sacado depois de movimentar 100% dele.
-        promo = (w.promoNeed || 0) > 0 ? Math.min(money(w.promo || 0), w.saldo) : 0; livre = money(w.saldo - promo); falta = money(w.promoNeed || 0);
-        if (valor > livre) return { abort: true, result: 'promo' };
+        const ativo = (w.promoNeed || 0) > 0;
+        falta = money(w.promoNeed || 0);
+        fica = !ativo ? w.saldo : w.promoBase != null ? Math.min(w.saldo, money(w.promoBase)) : Math.max(0, w.saldo - Math.min(money(w.promo || 0), w.saldo));
+        fica = money(Math.max(0, fica)); perda = money(w.saldo - fica);
+        if (ativo && valor > fica) return { abort: true, result: 'keep' };
+        if (ativo && !confirmar) return { abort: true, result: 'confirm' };
+        if (ativo) {
+          w.saldo = fica; w.promo = 0; w.promoNeed = 0; delete w.promoBase;
+          w.transactions.unshift({ id: 'canc_' + txid.slice(0, 12), tipo: 'bonus_cancelado', valor: perda, status: 'pago', data: now(), desc: 'Bônus e lucro cancelados: saque pedido antes de completar a movimentação' });
+        }
         w.saldo -= valor;
         const t = { id: txid, tipo: 'saque', valor, status: agendar ? 'agendado' : 'processando', data: now(), chave_pix: chave };
         if (agendar) { t.libera_em = now() + SAQ_HOLD_MS; t.bloqueios = 0; t.envio = dados; }
         w.transactions.unshift(t);
         return { result: 'ok' };
       });
+      const brs = (v) => 'R$ ' + money(v).toFixed(2).replace('.', ',');
       if (r.result === 'busy') return res.status(409).json({ erro: 'Você já tem um saque em andamento. Aguarde ele terminar.' });
-      if (r.result === 'promo') return res.status(400).json({ erro: 'R$ ' + promo.toFixed(2).replace('.', ',') + ' do seu saldo está na carteira promocional. Movimente mais R$ ' + falta.toFixed(2).replace('.', ',') + ' em operações para liberar. Você pode sacar até R$ ' + Math.max(0, livre).toFixed(2).replace('.', ',') + ' agora.' });
+      if (r.result === 'keep') return res.status(400).json({ erro: 'Com o bônus em andamento, você pode sacar até ' + brs(fica) + ' (o dinheiro que você depositou). Ou movimente mais ' + brs(falta) + ' para liberar o saque de todo o saldo.' });
+      if (r.result === 'confirm') return res.status(409).json({ gate: 'bonus', perda, fica, falta, erro: 'Você ainda não completou a movimentação do bônus. Se sacar agora, perde ' + brs(perda) + ' (bônus + lucro).' });
       if (r.result !== 'ok') return res.status(400).json({ erro: 'Saldo insuficiente' });
       reserved = txid;
 

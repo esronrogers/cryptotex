@@ -422,12 +422,15 @@ img.ic.sv{background:#fff}
     <li>Seu amigo cria a conta pelo seu link.</li>
     <li>Ele faz um depósito de pelo menos <b>R$ 100</b> e opera <b>R$ 100</b> (ganhando ou perdendo).</li>
     <li>Você precisa estar com a conta verificada. Se você depositou, precisa ter operado o valor que depositou.</li>
-    <li>Os <b>R$ 50</b> caem na sua carteira promocional. Para sacar, opere R$ 50 (100% do bônus).</li>
+    <li>Os <b>R$ 50</b> caem na sua carteira promocional. Para sacar, você precisa <b>movimentar 5 vezes</b> o bônus: operar R$ 250 no total, ganhando ou perdendo (conta o valor de cada operação, não o lucro). Se pedir saque antes, perde o bônus e o lucro feito com ele.</li>
     <li>Uma recompensa por amigo. Contas duplicadas ou criadas no mesmo aparelho não valem.</li></ol></div>
 </section>
 
 <style>
 
+.pt p b,.pt .mrule p b{display:inline;font-size:inherit;line-height:inherit;margin:0;font-weight:800}.pt .mrule>b{display:block;font-size:16px;margin:0}
+.mrule{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(246,195,67,.45);background:rgba(246,195,67,.06)}.mrule b{color:var(--gold2)}.mrule p{margin:4px 0 0}
+.bsk{display:grid;gap:8px;margin:10px 0}.bsk div{display:flex;justify-content:space-between;padding:10px 12px;border-radius:10px;background:#14110b;border:1px solid #2a2418}.bsk .lose{border-color:#ff3b3b;background:rgba(255,59,59,.12)}.bsk .lose b{color:#ff6b6b}.bsk .keep b{color:#3df07a}
 .tabs{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
 .tabs button{flex:1 0 auto;padding:6px 12px;border-radius:9px;background:linear-gradient(180deg,#17140c,#0c0a06);border:1px solid #33291a;font-size:17px;min-height:40px}
 .tabs button[aria-pressed=true]{border:2px solid var(--gold);color:var(--gold2);font-weight:700}
@@ -554,7 +557,8 @@ img.ic.sv{background:#fff}
 .rk .v{font-weight:800;text-align:end}
 </style>
 <section class="view" id="v-promo" hidden>
-  <div class="card pcard"><div class="pt"><small>BÔNUS DE BOAS-VINDAS</small><b>100% no 1º depósito</b><p>Deposite de R$ 100 a R$ 500 e ganhe o mesmo valor de bônus.</p><p class="m" id="wStat">Para sacar o bônus, opere 8 vezes o valor dele.</p></div><button class="gbtn" data-go="dep">Depositar</button></div>
+  <div class="card pcard"><div class="pt"><small>BÔNUS DE BOAS-VINDAS</small><b>100% nos 3 primeiros depósitos</b><p>Deposite a partir de R$ 100 e ganhe o mesmo valor de bônus, até <b>R$ 1.000 por depósito</b> (até R$ 3.000 nos 3).</p><p class="m" id="wStat">Você pode receber 3 bônus.</p>
+    <div class="mrule"><b>Regra de movimentação</b><p>Para sacar o bônus, você precisa <b>movimentar 8 vezes</b> o valor dele. Movimentar é o valor que você coloca em cada operação, <b>ganhando ou perdendo</b> — não é o quanto você ganha.</p><p class="m">Exemplo: bônus de R$ 100 → operar R$ 800 no total (como 80 operações de R$ 10).</p><p class="m">Se pedir saque antes de completar, você perde o bônus e o lucro feito com ele. O dinheiro que você depositou continua seu.</p></div></div><button class="gbtn" data-go="dep">Depositar</button></div>
   <button class="card dref" data-go="ind"><img src="img/gift_coins.jpg" alt=""><span class="dt"><span>INDIQUE E GANHE</span><b>R$ 50</b></span><span class="gbtn dcv">Ver</span></button>
   <div class="card box" id="promoBox" hidden><h2>Carteira promocional</h2><div class="pb"><b class="num gold" id="pbVal">R$ 0,00</b><small id="pbTxt"></small><div class="bar"><i id="pbBar"></i></div></div></div>
 </section>
@@ -1492,7 +1496,7 @@ async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',headers:Object.assign({'Content-Type':'application/json'},S.token?{Authorization:'Bearer '+S.token}:{}),body:body?JSON.stringify(body):undefined,cache:'no-store'});
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&S.token&&path!=='/api/login'){logout();throw new Error('Sua sessão expirou. Entre de novo.')}
-  if(!r.ok)throw new Error(j.erro||'Sem conexão. Tente de novo.');
+  if(!r.ok){const er=new Error(j.erro||'Sem conexão. Tente de novo.');er.data=j;er.status=r.status;throw er}
   return j;
 }
 let syncT=null,meId='',rows=[],cdb=null,cuid=null;
@@ -1686,7 +1690,7 @@ async function balSheet(){
       <button class="obtn sfull" id="dmReload2">Recarregar ${brl(DEMO_START)} de treino</button>`
     :`<div class="bsg"><div><small>Saldo total</small><b>${h(+S.bal||0)}</b></div><div><small>Disponível para saque</small><b class="u">${h(saq)}</b></div>
       <div><small>Créditos promocionais</small><b class="g">${h(pr)}</b></div><div><small>Em operação</small><b>${h(op(false))}</b></div></div>
-      ${f>0?`<div class="bsf"><b>Falta movimentar ${brl(f)}</b><span>para liberar o saque dos ${brl(pr)} de créditos promocionais. Ganhando ou perdendo, cada operação conta.</span></div>`:'<p class="m">Nenhum crédito promocional esperando movimentação. Todo o seu saldo está livre para saque.</p>'}
+      ${f>0?`<div class="bsf"><b>Falta movimentar ${brl(f)}</b><span>para liberar o saque dos ${brl(pr)} de créditos promocionais. Conta o valor de cada operação, ganhando ou perdendo — não é o lucro.</span></div>`:'<p class="m">Nenhum crédito promocional esperando movimentação. Todo o seu saldo está livre para saque.</p>'}
       <div class="bsb"><button class="gbtn" data-go="dep">Depositar</button><button class="obtn" data-go="saq">Sacar</button></div>`}`);
     s.querySelector('.acsw').addEventListener('click',e=>{const b=e.target.closest('[data-ac]');if(b&&b.dataset.ac!==S.acct)setAcct(b.dataset.ac)});
     const r2=$('#dmReload2');if(r2)r2.addEventListener('click',async()=>{if(await demoReload())paint()});
@@ -1991,9 +1995,9 @@ $('#refWa').addEventListener('click',()=>{if(!REF)return;const t='Vem operar com
 async function loadBonus(){
   if(!apiMode||!S.token)return;
   try{const b=await api('/api/bonus');
-    $('#wStat').textContent=b.boasVindas.recebido?'Você já recebeu o seu bônus de boas-vindas ('+brl(b.boasVindas.valor)+').':'Para sacar o bônus, opere 8 vezes o valor dele.';
+    {const bv=b.boasVindas,n=+bv.recebidos||0;$('#wStat').textContent=n>=3?'Você já recebeu os 3 bônus de boas-vindas ('+brl(bv.valor)+').':n>0?'Você já recebeu '+n+' de 3 bônus ('+brl(bv.valor)+'). Ainda pode ganhar '+(3-n)+'.':'Você pode receber 3 bônus, um em cada um dos 3 primeiros depósitos.'}
     const box=$('#promoBox');box.hidden=!(b.promo.saldo>0);$('#pbVal').textContent=brl(b.promo.saldo);
-    $('#pbTxt').textContent=b.promo.falta>0?'Opere mais '+brl(b.promo.falta)+' para liberar o saque do bônus.':'Bônus liberado para saque.';
+    $('#pbTxt').textContent=b.promo.falta>0?'Falta movimentar '+brl(b.promo.falta)+' para liberar o saque do bônus (conta o valor de cada operação, ganhando ou perdendo).':'Bônus liberado para saque.';
     S.promo=b.promo.saldo;S.promoFalta=b.promo.falta;renderHero();
   }catch(e){}
 }
@@ -2017,12 +2021,12 @@ let wtx=null;
 function setWtx(w){if(w&&w.wallet&&Array.isArray(w.wallet.transactions)){wtx=w.wallet.transactions;if(view==='hist')renderHist();if(view==='wallet')renderWallet()}}
 async function loadWtx(){if(!apiMode||!S.token)return;try{setWtx(await api('/api/wallet'))}catch(e){}}
 const WST={pago:['Concluído','u'],pendente:['Pendente','m'],processando:['Processando','m'],agendado:['Agendado','m'],verificar:['Em análise','m'],falhou:['Devolvido','d'],cancelado:['Cancelado','d']};
-const wtxItem=t=>{const k=t.tipo==='saque'?'saq':t.tipo==='bonus'?'bon':'dep',st=WST[t.status]||[t.status||'',''],v=+t.valor||0,ok=t.status==='pago',
-  nm=k==='saq'?'Saque Pix':k==='bon'?(t.desc&&/indica/i.test(t.desc)?'Bônus de indicação':'Bônus de boas-vindas'):'Depósito Pix',
-  extra=t.status==='agendado'&&t.libera_em?' · libera '+dt(t.libera_em):'',
+const wtxItem=t=>{const cx=t.tipo==='bonus_cancelado',k=t.tipo==='saque'||cx?'saq':t.tipo==='bonus'?'bon':'dep',st=WST[t.status]||[t.status||'',''],v=+t.valor||0,ok=t.status==='pago',
+  nm=cx?'Bônus cancelado':k==='saq'?'Saque Pix':k==='bon'?(t.desc&&/indica/i.test(t.desc)?'Bônus de indicação':'Bônus de boas-vindas'+((t.desc||'').match(/\((\dº) depósito\)/)?' · '+(t.desc.match(/\((\dº) depósito\)/)[1])+' depósito':'')):'Depósito Pix',
+  extra=t.status==='agendado'&&t.libera_em?' · libera '+dt(t.libera_em):cx?' · saque antes da movimentação':'',
   ic=k==='saq'?'<path d="M12 4v15M6 13l6 6 6-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>':k==='bon'?'<path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0" stroke="#1a1100" stroke-width="2" fill="none" stroke-linejoin="round"/>':'<path d="M12 20V5M6 11l6-6 6 6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
-  return `<div class="it"><span class="ci ${k==='saq'?'r':k==='bon'?'y':'g'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><div><b>${nm}</b><small class="num">${dt(t.data)}${extra}</small></div><span class="v num ${ok?(k==='saq'?'d':k==='bon'?'gold':'u'):''}">${k==='saq'?'−':'+'}${brl(v)}<small class="tst ${st[1]}">${st[0]}</small></span></div>`};
-function feed(k){const real=apiMode&&S.token&&wtx,tx=real?wtx.map(t=>({t:+t.data||0,html:wtxItem(t),pend:['pendente','processando','agendado','verificar'].includes(t.status),k:t.tipo==='saque'?'saq':t.tipo==='bonus'?'bon':'dep'})):S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='op'?ops:k==='all'?tx.concat(ops):tx.filter(x=>x.k===k)).sort((a,b)=>b.t-a.t)}
+  return `<div class="it"><span class="ci ${k==='saq'?'r':k==='bon'?'y':'g'}"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">${ic}</svg></span><div><b>${nm}</b><small class="num">${dt(t.data)}${extra}</small></div><span class="v num ${ok?(k==='saq'?'d':k==='bon'?'gold':'u'):''}">${k==='saq'?'−':'+'}${brl(v)}<small class="tst ${cx?'d':st[1]}">${cx?'Bônus + lucro':st[0]}</small></span></div>`};
+function feed(k){const real=apiMode&&S.token&&wtx,tx=real?wtx.map(t=>({t:+t.data||0,html:wtxItem(t),pend:t.tipo==='saque'&&['pendente','processando','agendado','verificar'].includes(t.status),k:t.tipo==='saque'?'saq':/^bonus/.test(t.tipo)?'bon':'dep'})):S.tx.map(t=>({t:t.t,html:txItem(t),k:'dep'})),ops=(isDemo()?(S.dhist||[]):S.hist).map(h=>({t:h.t,html:opItem(h),k:'op'}));return (k==='op'?ops:k==='all'?tx.concat(ops):tx.filter(x=>x.k===k)).sort((a,b)=>b.t-a.t)}
 function renderWallet(){const f=feed('all').slice(0,4);$('#wList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">Suas movimentações aparecem aqui.</p>'}
 function renderHist(){if(hk==='saq'&&wtx){const L=feed('saq'),P=L.filter(x=>x.pend),F=L.filter(x=>!x.pend);$('#hList').innerHTML=L.length?(P.length?'<h3 class="hsec">Saques pendentes</h3>'+P.map(x=>x.html).join(''):'')+(F.length?'<h3 class="hsec">Saques feitos</h3>'+F.map(x=>x.html).join(''):''):'<p class="empty">Nenhum saque ainda.</p>';return}
   const f=feed(hk);$('#hList').innerHTML=f.length?f.map(x=>x.html).join(''):'<p class="empty">'+(hk==='saq'?'Nenhum saque ainda.':'Nada por aqui ainda.')+'</p>'}
@@ -2219,7 +2223,26 @@ $('#saqGo').addEventListener('click', async () => {
   btn.disabled = true;
   btn.innerHTML = '<span class="spin"></span> Solicitando...';
   try {
-    const res = await api('/api/withdraw', { valor: valor, cpf: cpf, chave: chave });
+    let res;
+    try { res = await api('/api/withdraw', { valor: valor, cpf: cpf, chave: chave }); }
+    catch (e) {
+      if (!(e.data && e.data.gate === 'bonus')) throw e;
+      const d = e.data;
+      const ok = await new Promise((done) => {
+        const s = sheet('Atenção: bônus em andamento', `<p>Você ainda não completou a <b>movimentação do bônus</b>. Falta movimentar <b>${brl(d.falta)}</b> em operações.</p>
+          <div class="bsk"><div class="lose"><span>Você perde (bônus + lucro)</span><b>${brl(d.perda)}</b></div><div class="keep"><span>Fica com você (seu dinheiro)</span><b>${brl(d.fica)}</b></div></div>
+          <p class="m">Se continuar, o bônus é cancelado e o saque de ${brl(valor)} sai do valor que fica com você. Se preferir, volte e complete a movimentação para sacar tudo.</p>
+          <button class="gbtn sfull" id="bkBack">Voltar e continuar operando</button><button class="obtn sfull" id="bkGo" style="margin-top:8px;color:#ff6b6b;border-color:#ff3b3b">Sacar mesmo assim e perder ${brl(d.perda)}</button>`);
+        $('#bkBack').addEventListener('click', () => { closeAll(); done(false) });
+        $('#bkGo').addEventListener('click', () => { closeAll(); done(true) });
+        $('#sClose').addEventListener('click', () => done(false));
+        $('#scrim').addEventListener('click', () => done(false), { once: true });
+      });
+      if (!ok) return;
+      res = await api('/api/withdraw', { valor: valor, cpf: cpf, chave: chave, confirmarPerda: true });
+      S.promo = 0; S.promoFalta = 0; S.bal = +d.fica || 0;
+      S.bal += valor; // o desconto do saque é feito logo abaixo
+    }
     if (res && res.agendado) result('g', 'Saque Agendado!', brl(valor), 'Saques acima de R$ 50,00 são liberados em até 24 horas, após a análise de segurança.');
     else result('g', 'Saque Solicitado!', brl(valor), 'O valor será enviado para sua conta em breve.');
     S.bal -= valor;

@@ -238,10 +238,10 @@ function register(app, { store, auth, referral }) {
       if (col === 'wallets') {
         // Movimentação (para o Indique e Ganhe): toda operação encerrada conta, ganhando ou perdendo.
         w.mov = money((w.mov || 0) + current.amount);
-        // Carteira promocional (bônus de indicação): libera para saque depois de movimentar 100% do bônus.
+        // Carteira promocional (bônus): libera para saque depois de movimentar o valor exigido (8x boas-vindas, 5x indicação).
         if (w.promoNeed > 0) {
           w.promoNeed = money(Math.max(0, w.promoNeed - current.amount));
-          if (w.promoNeed === 0) w.promo = 0;
+          if (w.promoNeed === 0) { w.promo = 0; delete w.promoBase; } // movimentação completa: bônus e lucro viram saldo livre
         }
         if (w.promo > 0 && w.saldo < w.promo) w.promo = money(Math.max(0, w.saldo)); // bônus perdido em operações não trava o resto
       }
