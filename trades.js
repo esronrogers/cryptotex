@@ -295,7 +295,7 @@ function register(app, { store, auth, referral }) {
   processDue();
 }
 
-const PREF_KEYS = ['acct', 'amt', 'tf', 'tabs', 'curK', 'lay', 'mc', 'cfg', 'civ', 'cm', 'ind', 'ma', 'pt'];
+const PREF_KEYS = ['acct', 'amt', 'tf', 'tabs', 'curK', 'lay', 'mc', 'cfg', 'civ', 'cm', 'ind', 'indP', 'ma', 'pt'];
 // Guarda como texto (JSON) para o Firebase não reclamar de chaves; limite de tamanho para não pesar.
 function cleanPrefs(p) {
   if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
