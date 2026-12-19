@@ -5,6 +5,7 @@ const fs = require('fs');
 const https = require('https');
 const crypto = require('crypto');
 const nodemailer = require('nodemailer');
+const { readPrefs } = require('./trades');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -260,7 +261,7 @@ app.post('/api/login', limit(10), async (req, res) => {
     if (!user || hashPass(pass, user.salt) !== user.h) return res.status(401).json({ erro: 'E-mail ou senha incorretos' });
     if (user.blocked && !isAdmin(user)) return res.status(403).json({ erro: 'Esta conta está bloqueada. Fale com o suporte.' });
     if (referral.trace(user, req)) await store.set('users', user.id, user);
-    res.json({ token: sign(user.id), user: userOut(user), state: user.state || null });
+    res.json({ token: sign(user.id), user: userOut(user), state: user.state || null, prefs: readPrefs(user) });
   } catch (e) { console.error(e); res.status(500).json({ erro: 'Não deu pra entrar agora' }); }
 });
 

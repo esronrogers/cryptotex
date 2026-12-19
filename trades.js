@@ -140,7 +140,8 @@ function register(app, { store, auth, referral }) {
       res.set('Cache-Control', 'no-store').json({
         saldo: money(w.saldo || 0), open: rv.open, recent: rv.recent,
         demo: { saldo: d && Number.isFinite(Number(d.saldo)) ? money(d.saldo) : DEMO_START, open: dv.open, recent: dv.recent },
-        tabs: Array.isArray(req.user.tabs) ? req.user.tabs : null
+        tabs: Array.isArray(req.user.tabs) ? req.user.tabs : null,
+        prefs: readPrefs(req.user)
       });
     } catch (e) { console.error('[trades:list]', e); res.status(500).json({ erro: 'Não foi possível consultar as operações.' }); }
   });
@@ -156,6 +157,16 @@ function register(app, { store, auth, referral }) {
       if (r.result !== 'ok') return res.status(400).json({ erro: 'Espere as operações demo abertas terminarem.' });
       res.set('Cache-Control', 'no-store').json({ saldo: money(r.wallet.saldo) });
     } catch (e) { console.error('[trades:demo]', e); res.status(500).json({ erro: 'Não foi possível recarregar agora.' }); }
+  });
+  // Preferências de tela do cliente (valor da operação, conta real/demo, tempo, abas e a
+  // configuração de cada gráfico). Só aparência/atalhos: nunca saldo nem operações.
+  app.post('/api/prefs', auth, async (req, res) => {
+    try {
+      const clean = cleanPrefs(req.body && req.body.prefs);
+      if (!clean) return res.status(400).json({ erro: 'Preferências inválidas.' });
+      await store.update('users', req.user.id, (u) => { if (!u) return undefined; u.prefs = clean; return u; });
+      res.json({ ok: true });
+    } catch (e) { res.status(500).json({ erro: 'Não foi possível salvar.' }); }
   });
   // Abas de moedas do gráfico (as mesmas no celular e no computador)
   app.post('/api/tabs', auth, async (req, res) => {
@@ -284,4 +295,17 @@ function register(app, { store, auth, referral }) {
   processDue();
 }
 
-module.exports = { register, expiryFor };
+const PREF_KEYS = ['acct', 'amt', 'tf', 'tabs', 'curK', 'lay', 'mc', 'cfg', 'civ', 'cm', 'ind', 'ma', 'pt'];
+// Guarda como texto (JSON) para o Firebase não reclamar de chaves; limite de tamanho para não pesar.
+function cleanPrefs(p) {
+  if (!p || typeof p !== 'object' || Array.isArray(p)) return null;
+  const o = {};
+  for (const k of PREF_KEYS) if (p[k] !== undefined && p[k] !== null) o[k] = p[k];
+  if (o.acct !== undefined && o.acct !== 'demo' && o.acct !== 'real') delete o.acct;
+  const txt = JSON.stringify(o);
+  return txt.length > 20000 ? null : txt;
+}
+function readPrefs(u) {
+  try { const p = u && u.prefs ? JSON.parse(u.prefs) : null; return p && typeof p === 'object' ? p : null; } catch (e) { return null; }
+}
+module.exports = { register, expiryFor, readPrefs };
