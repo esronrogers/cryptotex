@@ -1961,7 +1961,7 @@ function sheet(title,html){const s=$('#sheet');s.className='';s.innerHTML=`<h3>$
 const TFS=[[1,'1m'],[5,'5m'],[15,'15m']];
 $('#tfs').innerHTML='<span class="tfi" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 9v4l2.5 2M9.5 2.5h5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg></span>'+TFS.map(([v,l])=>`<button data-tf="${v}" aria-pressed="${v===tf}" aria-label="Operação de ${v} minuto${v>1?'s':''}">${l}</button>`).join('');$('#tfs').setAttribute('title','Tempo da operação (não muda o gráfico)');
 $('#tfs2').innerHTML=TFS.map(([v,l])=>`<button data-tf="${v}" aria-pressed="${v===tf}">${v} min</button>`).join('');
-function setTime(m){if(![1,5,15].includes(+m))m=1;m=+m;tf=m;dur=m*60;if(S.tf!==m){S.tf=m;save()}$$('.tfsel button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tf===m));$('#tval').textContent=hms(dur);$('#tval2').textContent=String(m).padStart(2,'0')+':00';const t3=$('#tval3');if(t3)t3.textContent=hms(dur);drawExpiry()}
+function setTime(m){if(![1,5,15].includes(+m))m=1;m=+m;tf=m;dur=m*60;if(S.tf!==m){S.tf=m;save()}$$('.tfsel button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.tf===m));$('#tval').textContent=hms(dur);$('#tval2').textContent=String(m).padStart(2,'0')+':00';const t3=$('#tval3');if(t3)t3.textContent=hms(dur);try{drawExpiry()}catch(e){}}
 $$('.tfsel').forEach(t=>t.addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTime(+b.dataset.tf)}));
 $('#mTime').addEventListener('click',()=>{const s=sheet('Tempo da operação',`<div class="tpk">${TFS.map(([v])=>`<button data-tf="${v}" aria-pressed="${v===tf}"><b>${v} minuto${v>1?'s':''}</b><small>encerra às ${hmsBR(expiryFor(Date.now(),v*60))}</small></button>`).join('')}</div>`);s.querySelector('.tpk').addEventListener('click',e=>{const b=e.target.closest('[data-tf]');if(b){setTime(+b.dataset.tf);closeAll();vib(8)}})});
 $('.tstep').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const L=[1,5,15],i=Math.max(0,Math.min(2,L.indexOf(tf)+(+b.dataset.ts)));setTime(L[i])});
@@ -1969,7 +1969,7 @@ $('#timer').addEventListener('click',()=>{const L=[1,5,15];setTime(L[(L.indexOf(
 const amtEl=$('#amtIn'),getAmt=()=>Math.max(0,Math.floor(+amtEl.value||0)),keepAmt=()=>{const v=getAmt();if(v>=1&&S.amt!==v){S.amt=v;save()}},setAmt=v=>{amtEl.value=Math.max(1,Math.floor(v));keepAmt();ui()};
 // o valor que o cliente estava operando volta igual depois de atualizar a página ou sair e entrar
 if(+S.amt>=1)amtEl.value=Math.floor(+S.amt);
-if([1,5,15].includes(+S.tf))setTime(+S.tf);
+if([1,5,15].includes(+S.tf))setTimeout(()=>{try{setTime(+S.tf)}catch(e){}},0); // depois de tudo carregado (o gráfico ainda não existe aqui)
 const stepOf=v=>v<50?5:v<500?10:v<2000?50:100;
 $('#minus').addEventListener('click',()=>{const v=getAmt();setAmt(v-stepOf(v-1))});
 $('#plus').addEventListener('click',()=>{const v=getAmt();setAmt(v+stepOf(v))});
