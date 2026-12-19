@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cryptotex — Negocie com confiança</title>
+<meta name="description" content="Opere criptomoedas com depósito e saque via Pix. Conta demo grátis com R$ 10.000.">
+<meta name="theme-color" content="#0A0A0B">
+<link rel="icon" href="img/icon-192.png">
+<link rel="manifest" href="manifest.json">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0A0A0B}
+a{color:#F5B82E;text-decoration:none}a:hover{color:#FFD36B}
+.btn-gold:hover{background:#FFC94D}
+.btn-ghost:hover{border-color:#F5B82E}
+a:focus-visible,button:focus-visible{outline:2px solid #F5B82E;outline-offset:3px}
+.cta-main{animation:glow 2.8s ease-in-out infinite}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(245,184,46,0)}50%{box-shadow:0 0 32px 2px rgba(245,184,46,.35)}}
+.live-dot{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.cta-main,.live-dot{animation:none}}
+.gold{background:linear-gradient(180deg,#FFE9A8 0%,#F7C948 45%,#D99A1E 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn-gold2{background:linear-gradient(180deg,#FFD45C,#F2AE1C);box-shadow:0 8px 30px -6px rgba(245,184,46,.6)}
+.btn-gold2:hover{filter:brightness(1.08)}
+.cta-pulse{animation:pulse2 2.6s ease-in-out infinite}
+@keyframes pulse2{0%,100%{box-shadow:0 8px 30px -6px rgba(245,184,46,.6)}50%{box-shadow:0 8px 44px 0 rgba(245,184,46,.85)}}
+@media (prefers-reduced-motion: reduce){.cta-pulse{animation:none}}
+.coin-wrap{position:absolute;display:block;animation:coinfall 3s linear infinite}
+.coin-fall{display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFF0B0,#F4B82C 55%,#B47608);color:#7A4E04;font-weight:900;box-shadow:0 0 10px rgba(245,184,46,.65);animation:coinspin 1s linear infinite}
+@keyframes coinfall{from{transform:translateY(-260px)}to{transform:translateY(260px)}}
+@keyframes coinspin{0%{transform:rotateY(0)}50%{transform:rotateY(85deg)}100%{transform:rotateY(0)}}
+.win-pop{animation:winpop .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes winpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.draw{stroke-dasharray:1;stroke-dashoffset:0;animation:draw 7s ease-in-out infinite}
+@keyframes draw{0%{stroke-dashoffset:1}45%{stroke-dashoffset:0}100%{stroke-dashoffset:0}}
+@media (prefers-reduced-motion: reduce){.draw{animation:none}}
+@media (prefers-reduced-motion: reduce){.coin-wrap,.coin-fall,.win-pop{animation:none}}
+.menu-btn{display:none}
+@media (max-width: 900px){.nav-links{display:none!important}.menu-btn{display:flex!important}.hdr-actions{margin-left:auto}.hdr-actions a{padding:10px 16px!important;font-size:14px!important}}
+@media (max-width: 640px){.rk-av{width:26px!important;height:26px!important;font-size:10px!important;border-width:1.5px!important;box-shadow:none!important}.rk-rank{font-size:8px!important;padding:0 3px!important;right:-5px!important;bottom:-3px!important}.rk-pin{gap:4px!important}.rk-name{display:none!important}.rk-chip{font-size:11px!important;padding:3px 8px!important;box-shadow:0 0 10px rgba(22,163,74,.45)!important}.rk-3{left:70%!important;top:44%!important}}
+@media (max-width: 520px){.hdr{gap:8px!important;flex-wrap:nowrap!important}.hdr-wrap{padding:0 14px!important}section{padding-left:14px!important;padding-right:14px!important}.hdr-actions{flex:none}.logo-mark{width:30px;height:33px}.logo-word{font-size:15px!important}.logo-tag{display:none!important}.hdr-actions{gap:6px!important}.hdr-actions a{padding:9px 11px!important;font-size:13px!important;border-radius:10px!important}.menu-btn{width:38px!important;height:38px!important;border-radius:10px!important}}
+@media (max-width: 640px){.win-title{font-size:15px!important}.win-value{font-size:30px!important}.win-box{margin-top:-24px!important}.coin-fall{transform:scale(.7)}}
+@media (max-width: 640px){
+.hdr-login{border:0!important;padding:8px 4px!important;color:#F5D78A!important;font-weight:700!important}
+.hero-sec{padding:4px 0 0!important;gap:0!important}
+.hero-text{align-items:center;text-align:center;gap:18px!important;padding:20px 0 8px!important}
+.hero-pill{align-self:center!important}
+.hero-text h1{font-size:34px!important}
+.hero-text p{font-size:16px!important}
+.hero-ctas{width:100%;flex-direction:column;gap:10px!important}
+.hero-ctas a{justify-content:center;width:100%;box-sizing:border-box}
+.hero-trust{justify-content:center}.hero-trust>span:nth-last-child(2){display:none}.tick-row{flex-wrap:nowrap!important;overflow-x:auto;gap:22px!important;padding:14px!important;white-space:nowrap;scrollbar-width:none}.tick-row>span{flex:none}
+.hero-art{margin:0 -14px;width:calc(100% + 28px);-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+.hero-art img{width:112%!important;max-width:none!important;margin:-10px -6% 0!important}
+}
+.lp-menu{position:absolute;left:14px;right:14px;top:74px;z-index:20;display:flex;flex-direction:column;padding:8px;border:1px solid #26262C;border-radius:14px;background:#0E0E11;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.lp-menu[hidden]{display:none}
+.lp-menu a{padding:14px 12px;color:#F4F4F5;font-size:17px;font-weight:600;border-radius:10px}
+.lp-menu a:hover{background:#1A1A1F;color:#F4F4F5}
+.lp-menu .lp-menu-in{margin-top:6px;text-align:center;border:1px solid #3F3F46}
+@media (min-width:901px){.lp-menu{display:none!important}}
+.lp-rules summary{cursor:pointer;color:#F5B82E;font-weight:600;font-size:15px;margin-top:6px;list-style:none}
+.lp-rules summary::-webkit-details-marker{display:none}
+.lp-rules p{margin:10px 0 0;color:#A1A1AA;font-size:15px;line-height:1.6}
+.tick-row .tc{font-weight:600}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+</style>
+
+</head>
+<body>
+
+<div style="background: #0A0A0B; color: #F4F4F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; overflow-x: clip">
+
+<div style="position: relative; background: radial-gradient(1200px 600px at 75% 0%, rgba(245,170,30,0.16), rgba(0,0,0,0) 60%), #050505">
+<div class="hdr-wrap" style="position: relative; max-width: 1240px; margin: 0 auto; padding: 0 24px">
+<!-- HEADER -->
+<header class="hdr" style="display: flex; align-items: center; gap: 40px; padding: 20px 0; flex-wrap: wrap; border-bottom: 1px solid rgba(245,184,46,0.18)">
+<a href="/" aria-label="Cryptotex, página inicial" style="display: flex; align-items: center; gap: 12px">
+<svg class="logo-mark" width="44" height="48" viewBox="0 0 34 38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"></stop><stop offset="1" stop-color="#E09A12"></stop></linearGradient></defs><path d="M17 1.5 32 10v18L17 36.5 2 28V10z" fill="none" stroke="url(#lg)" stroke-width="3"></path><rect x="10" y="19" width="3.5" height="9" fill="url(#lg)"></rect><rect x="15.25" y="14" width="3.5" height="14" fill="url(#lg)"></rect><rect x="20.5" y="10" width="3.5" height="18" fill="url(#lg)"></rect></svg>
+<span style="display: flex; flex-direction: column; line-height: 1"><span class="gold logo-word" style="font-weight: 900; font-style: italic; font-size: 24px; letter-spacing: 0.02em">CRYPTOTEX</span><span class="logo-tag" style="font-size: 9px; letter-spacing: 0.3em; color: #E0B04A; margin-top: 4px">TRADE • INVEST • WIN</span></span>
+</a>
+<nav aria-label="Seções" class="nav-links" style="display: flex; gap: 32px; flex: 1 1 auto; justify-content: center; flex-wrap: wrap">
+<a href="#plataforma" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Plataforma</a>
+<a href="#passos" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Como começar</a>
+<a href="#beneficios" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Benefícios</a>
+<a href="#contas" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Tipos de Conta</a>
+<a href="/app" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Suporte</a>
+</nav>
+<div class="hdr-actions" style="display: flex; gap: 12px; align-items: center">
+<a href="/app" id="lpLogin" class="hdr-login" style="padding: 12px 26px; border: 1px solid rgba(255,255,255,0.35); border-radius: 12px; color: #fff; font-weight: 600; font-size: 15px">Entrar</a>
+<a href="/app?cadastro=1" class="btn-gold2" style="padding: 12px 26px; border-radius: 12px; color: #1A1203; font-weight: 700; font-size: 15px">Cadastrar</a>
+<button type="button" class="menu-btn" id="lpMenuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="lpMenu" style="display: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.25); background: transparent; align-items: center; justify-content: center; cursor: pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F4F4F5" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+</header>
+<nav id="lpMenu" class="lp-menu" aria-label="Menu" hidden>
+<a href="#plataforma">Plataforma</a><a href="#passos">Como começar</a><a href="#beneficios">Benefícios</a><a href="#contas">Tipos de conta</a><a href="/app">Suporte</a><a href="/app" class="lp-menu-in">Entrar</a>
+</nav>
+
+<!-- HERO -->
+<section class="hero-sec" style="position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 40px 0 24px">
+<div class="hero-text" style="position: relative; z-index: 1; flex: 1 1 600px; min-width: 0; display: flex; flex-direction: column; gap: 22px; padding: 24px 0">
+<span class="hero-pill" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border: 1px solid rgba(245,184,46,0.45); border-radius: 999px; font-size: 14px; color: #F5D78A; background: rgba(245,184,46,0.06)"><svg width="14" height="14" viewBox="0 0 24 24" fill="#F5B82E" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"></path></svg>Negocie de qualquer lugar</span>
+<h1 style="margin: 0; font-size: clamp(36px, 3.9vw, 56px); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em">Negocie com confiança.<br><span class="gold">Invista no seu futuro.</span></h1>
+<p style="margin: 0; font-size: 19px; line-height: 1.55; color: #D4D4D8; max-width: 520px">Opere os maiores ativos do mercado em uma plataforma moderna, segura e intuitiva.</p>
+<div class="hero-ctas" style="display: flex; gap: 16px; flex-wrap: wrap">
+<a href="/app?cadastro=1" class="btn-gold2 cta-pulse" style="display: inline-flex; align-items: center; gap: 10px; padding: 18px 30px; border-radius: 14px; color: #1A1203; font-weight: 800; font-size: 17px"><svg width="18" height="18" viewBox="0 0 24 24" fill="#1A1203" aria-hidden="true"><rect x="3" y="13" width="4" height="8" rx="1"></rect><rect x="10" y="8" width="4" height="13" rx="1"></rect><rect x="17" y="3" width="4" height="18" rx="1"></rect></svg>Comece Agora<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1A1203" stroke-width="3" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg></a>
+<a href="#plataforma" style="display: inline-flex; align-items: center; gap: 10px; padding: 18px 28px; border: 1px solid rgba(245,184,46,0.6); border-radius: 14px; color: #fff; font-weight: 700; font-size: 17px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#fff"></circle><path d="M10 8v8l6-4z" fill="#050505"></path></svg>Conheça a Plataforma</a>
+</div>
+<div class="hero-trust" style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 6px">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: #fff; font-size: 18px"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 22 12 12 22 2 12z" fill="#32BCAD"></path><path d="M12 7 17 12 12 17 7 12z" fill="#050505"></path></svg>pix</span>
+<span style="width: 1px; height: 22px; background: #3F3F46"></span>
+<span title="Bitcoin" style="width: 28px; height: 28px; border-radius: 50%; background: #F7931A; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-size: 15px">₿</span>
+<span title="Ethereum" style="width: 28px; height: 28px; border-radius: 50%; background: #1E2230; display: inline-flex; align-items: center; justify-content: center"><svg width="12" height="18" viewBox="0 0 12 18" aria-hidden="true"><path d="M6 0 0 9l6 3.5L12 9z" fill="#C9D1F5"></path><path d="M6 13.6 0 10.2 6 18l6-7.8z" fill="#8A97D6"></path></svg></span>
+<span style="width: 1px; height: 22px; background: #3F3F46"></span>
+<span style="font-size: 14px; color: #D4D4D8">Depósito e saque via Pix</span>
+</div>
+</div>
+<div class="hero-art" style="flex: 1 1 520px; min-width: 0; position: relative; display: flex; justify-content: center">
+<div aria-hidden="true" style="position: absolute; inset: 5% 0 0 5%; background: radial-gradient(closest-side, rgba(245,170,30,0.35), rgba(245,170,30,0) 100%)"></div>
+<img src="img/landing-hero.webp" width="1652" height="1400" fetchpriority="high" alt="Touro dourado com a plataforma Cryptotex no notebook e no celular" style="position: relative; width: 112%; max-width: 760px; height: auto; display: block; margin-right: -8%">
+</div>
+</section>
+
+</div>
+</div>
+
+<!-- TICKER -->
+<div style="border-top: 1px solid #1F1F24; border-bottom: 1px solid #1F1F24; background: #0E0E11">
+<div class="tick-row" style="max-width: 1240px; margin: 0 auto; padding: 16px 24px; display: flex; gap: 40px; flex-wrap: wrap; font-size: 14px; align-items: center">
+<span style="display: flex; align-items: center; gap: 8px; color: #A1A1AA; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em"><span class="live-dot" style="width: 8px; height: 8px; border-radius: 50%; background: #22C55E; display: inline-block"></span>Mercado ao vivo</span>
+<span data-tk="BTC"><strong>BTC</strong> <span class="tp" style="color: #A1A1AA">—</span> <span class="tc"></span></span>
+<span data-tk="ETH"><strong>ETH</strong> <span class="tp" style="color: #A1A1AA">—</span> <span class="tc"></span></span>
+<span data-tk="SOL"><strong>SOL</strong> <span class="tp" style="color: #A1A1AA">—</span> <span class="tc"></span></span>
+<span data-tk="BNB"><strong>BNB</strong> <span class="tp" style="color: #A1A1AA">—</span> <span class="tc"></span></span>
+<span data-tk="XRP"><strong>XRP</strong> <span class="tp" style="color: #A1A1AA">—</span> <span class="tc"></span></span>
+</div>
+</div>
+
+<!-- PLATFORM -->
+<section id="plataforma" style="scroll-margin-top: 16px; max-width: 1240px; margin: 0 auto; padding: 96px 24px 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 700; color: #F5B82E; text-transform: uppercase; letter-spacing: 0.1em">A plataforma</span>
+<h2 style="margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">Tudo o que você precisa em uma tela</h2>
+<p style="margin: 0 0 24px; color: #A1A1AA; font-size: 17px; max-width: 640px">Gráfico de velas com indicadores e ferramentas de desenho, expiração de 1, 5 ou 15 minutos e o retorno da operação calculado antes de você confirmar.</p>
+<div style="border: 1px solid #26262C; border-radius: 18px; overflow: hidden; background: #111114; box-shadow: 0 40px 120px -40px rgba(245,184,46,0.25)">
+<div style="display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #1F1F24">
+<span aria-hidden="true" style="display: flex; gap: 8px"><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span></span>
+<span style="display: flex; align-items: center; gap: 10px">
+<svg width="26" height="29" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1.5 32 10v18L17 36.5 2 28V10z" fill="none" stroke="#F5B82E" stroke-width="3"></path><rect x="10" y="19" width="3.5" height="9" fill="#F5B82E"></rect><rect x="15.25" y="14" width="3.5" height="14" fill="#F5B82E"></rect><rect x="20.5" y="10" width="3.5" height="18" fill="#F5B82E"></rect></svg>
+<span style="display: flex; flex-direction: column; line-height: 1"><span class="gold" style="font-weight: 900; font-style: italic; font-size: 17px; letter-spacing: 0.02em">CRYPTOTEX</span><span style="font-size: 7.5px; letter-spacing: 0.3em; color: #E0B04A; margin-top: 3px">TRADE • INVEST • WIN</span></span>
+</span>
+</div>
+<div style="display: flex; flex-wrap: wrap">
+<div style="flex: 1 1 640px; min-width: 0; padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #F5B82E; border-radius: 10px; padding: 6px 12px"><span style="width: 22px; height: 22px; border-radius: 50%; background: #F7931A; color: #fff; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-size: 13px">₿</span><strong style="font-size: 14px">BTC/BRL</strong><span style="color: #22C55E; font-weight: 700; font-size: 13px">85%</span></span>
+<span style="font-size: 14px; color: #D4D4D8">{{priceText}} <span data-b-style="color: {{chgColor}}">{{chgText}}</span></span>
+<span style="font-size: 12px; color: #22C55E">● Online</span>
+<span style="flex: 1"></span>
+<span style="font-size: 12px; font-weight: 700; color: #F5B82E; background: #1A1609; border: 1px solid #5C4613; border-radius: 6px; padding: 4px 10px">CONTA DEMO · R$ 10.000,00</span>
+</div>
+<div style="position: relative; background: #0B0B0D; border: 1px solid #1F1F24; border-radius: 12px; overflow: hidden">
+<svg viewBox="0 0 900 400" role="img" aria-label="Gráfico de velas BTC/BRL em movimento com uma operação ACIMA" style="width: 100%; height: auto; display: block">
+<path data-b-d="{{gridPath}}" stroke="#FFFFFF" stroke-opacity="0.05" fill="none"></path>
+<path data-b-d="{{wickGreen}}" stroke="#22C55E" stroke-width="1.4" fill="none"></path>
+<path data-b-d="{{wickRed}}" stroke="#EF4444" stroke-width="1.4" fill="none"></path>
+<path data-b-d="{{bodyGreen}}" fill="#22C55E"></path>
+<path data-b-d="{{bodyRed}}" fill="#EF4444"></path>
+<g data-if="showEntry">
+<rect data-b-x="{{bandX}}" y="20" data-b-width="{{bandW}}" height="360" fill="#F5B82E" fill-opacity="0.08"></rect>
+<line data-b-x1="{{expX}}" data-b-x2="{{expX}}" y1="20" y2="380" stroke="#F5B82E" stroke-width="1.5" stroke-dasharray="4 4"></line>
+<text data-b-x="{{expLabelX}}" y="34" font-size="12" font-weight="700" fill="#F5B82E" font-family="Inter, sans-serif">{{expText}}</text>
+<line data-b-x1="{{bandX}}" x2="830" data-b-y1="{{entryY}}" data-b-y2="{{entryY}}" stroke="#F5B82E" stroke-width="1.5" stroke-dasharray="6 5"></line>
+<circle data-b-cx="{{entryX}}" data-b-cy="{{entryY}}" r="6" fill="#F5B82E" stroke="#0B0B0D" stroke-width="2"></circle>
+<rect data-b-x="{{entryLabelX}}" data-b-y="{{entryLabelY}}" width="118" height="24" rx="6" fill="#F5B82E"></rect>
+<text data-b-x="{{entryTextX}}" data-b-y="{{entryTextY}}" font-size="12" font-weight="700" fill="#141006" font-family="Inter, sans-serif">▲ ACIMA · R$ 100</text>
+</g>
+<line x1="0" x2="830" data-b-y1="{{lastY}}" data-b-y2="{{lastY}}" data-b-stroke="{{lastColor}}" stroke-opacity="0.6" stroke-dasharray="2 4"></line>
+<rect x="834" data-b-y="{{lastTagY}}" width="64" height="20" rx="4" data-b-fill="{{lastColor}}"></rect>
+<text x="866" data-b-y="{{lastTextY}}" font-size="10.5" font-weight="700" fill="#fff" text-anchor="middle" font-family="Inter, sans-serif">{{lastShort}}</text>
+<text x="866" data-b-y="{{axis1Y}}" font-size="10" fill="#71717A" text-anchor="middle" font-family="Inter, sans-serif">{{axis1}}</text>
+<text x="866" data-b-y="{{axis2Y}}" font-size="10" fill="#71717A" text-anchor="middle" font-family="Inter, sans-serif">{{axis2}}</text>
+<text x="866" data-b-y="{{axis3Y}}" font-size="10" fill="#71717A" text-anchor="middle" font-family="Inter, sans-serif">{{axis3}}</text>
+<text x="866" data-b-y="{{axis4Y}}" font-size="10" fill="#71717A" text-anchor="middle" font-family="Inter, sans-serif">{{axis4}}</text>
+</svg>
+<div data-if="showWin" style="display: contents">
+<div style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; background: radial-gradient(ellipse at 50% 55%, rgba(90,62,0,0.55), rgba(40,28,0,0.35) 60%, rgba(0,0,0,0.1))">
+<span class="coin-wrap" style="left: 82%; top: 22%; animation-duration: 3.24s; animation-delay: -1.59s"><span class="coin-fall" style="width: 24px; height: 24px; font-size: 14px; animation-duration: 0.62s">$</span></span>
+<span class="coin-wrap" style="left: 62%; top: 21%; animation-duration: 3.11s; animation-delay: -1.8s"><span class="coin-fall" style="width: 16px; height: 16px; font-size: 9px; animation-duration: 0.82s">$</span></span>
+<span class="coin-wrap" style="left: 34%; top: 38%; animation-duration: 2.96s; animation-delay: -1.15s"><span class="coin-fall" style="width: 16px; height: 16px; font-size: 9px; animation-duration: 1.04s">$</span></span>
+<span class="coin-wrap" style="left: 55%; top: 25%; animation-duration: 2.45s; animation-delay: -1.73s"><span class="coin-fall" style="width: 22px; height: 22px; font-size: 13px; animation-duration: 0.7s">$</span></span>
+<span class="coin-wrap" style="left: 12%; top: 7%; animation-duration: 3.07s; animation-delay: -0.89s"><span class="coin-fall" style="width: 18px; height: 18px; font-size: 10px; animation-duration: 0.6s">$</span></span>
+<span class="coin-wrap" style="left: 3%; top: 16%; animation-duration: 3.28s; animation-delay: -1.92s"><span class="coin-fall" style="width: 18px; height: 18px; font-size: 10px; animation-duration: 1.12s">$</span></span>
+<span class="coin-wrap" style="left: 40%; top: 30%; animation-duration: 3.55s; animation-delay: -1.08s"><span class="coin-fall" style="width: 18px; height: 18px; font-size: 10px; animation-duration: 0.71s">$</span></span>
+<span class="coin-wrap" style="left: 91%; top: 15%; animation-duration: 3.55s; animation-delay: -1.79s"><span class="coin-fall" style="width: 20px; height: 20px; font-size: 12px; animation-duration: 0.61s">$</span></span>
+<span class="coin-wrap" style="left: 56%; top: 11%; animation-duration: 3.51s; animation-delay: -0.53s"><span class="coin-fall" style="width: 20px; height: 20px; font-size: 12px; animation-duration: 0.78s">$</span></span>
+<span class="coin-wrap" style="left: 80%; top: 65%; animation-duration: 2.2s; animation-delay: -1.36s"><span class="coin-fall" style="width: 20px; height: 20px; font-size: 12px; animation-duration: 0.64s">$</span></span>
+<span class="coin-wrap" style="left: 48%; top: 29%; animation-duration: 2.87s; animation-delay: -0.63s"><span class="coin-fall" style="width: 22px; height: 22px; font-size: 13px; animation-duration: 0.88s">$</span></span>
+<span class="coin-wrap" style="left: 25%; top: -3%; animation-duration: 2.56s; animation-delay: -1.88s"><span class="coin-fall" style="width: 20px; height: 20px; font-size: 12px; animation-duration: 1.11s">$</span></span>
+<span class="coin-wrap" style="left: 5%; top: 60%; animation-duration: 3.3s; animation-delay: -0.73s"><span class="coin-fall" style="width: 24px; height: 24px; font-size: 14px; animation-duration: 1.1s">$</span></span>
+<span class="coin-wrap" style="left: 60%; top: -5%; animation-duration: 3.19s; animation-delay: -1.25s"><span class="coin-fall" style="width: 18px; height: 18px; font-size: 10px; animation-duration: 0.67s">$</span></span>
+<span class="coin-wrap" style="left: 34%; top: 49%; animation-duration: 2.68s; animation-delay: -0.71s"><span class="coin-fall" style="width: 24px; height: 24px; font-size: 14px; animation-duration: 0.75s">$</span></span>
+<span class="coin-wrap" style="left: 62%; top: 3%; animation-duration: 3.03s; animation-delay: -1.56s"><span class="coin-fall" style="width: 20px; height: 20px; font-size: 12px; animation-duration: 1.12s">$</span></span>
+<div class="win-pop win-box" style="position: absolute; left: 0; right: 0; top: 50%; margin-top: -50px; display: flex; flex-direction: column; align-items: center; text-align: center">
+<span class="gold win-title" style="font-size: 28px; font-weight: 900; font-style: italic; letter-spacing: 0.02em; filter: drop-shadow(0 2px 0 #5A3A00) drop-shadow(0 0 12px rgba(245,184,46,0.55))">GANHOU!</span>
+<span class="win-value" style="font-size: 60px; font-weight: 800; line-height: 1; color: #4ADE80; letter-spacing: -0.01em; text-shadow: 0 0 6px rgba(74,222,128,0.9), 0 0 28px rgba(34,197,94,0.85), 0 0 60px rgba(34,197,94,0.45)">+R$ 85,00</span>
+</div>
+</div>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; font-size: 13px; color: #A1A1AA; border-top: 1px solid #1F1F24; padding-top: 10px; flex-wrap: wrap">
+<strong style="color: #F5B82E">Operações abertas</strong>
+<span style="color: #D4D4D8">{{tradeRow}}</span>
+</div>
+</div>
+<div style="flex: 0 0 280px; border-left: 1px solid #1F1F24; padding: 18px; display: flex; flex-direction: column; gap: 12px; background: #0E0E11">
+<strong style="font-size: 17px">Operação rápida</strong>
+<span style="font-size: 12px; color: #A1A1AA">Tempo de expiração</span>
+<div style="display: flex; gap: 6px"><span style="flex: 1; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 0; border-radius: 8px; border: 1px solid #F5B82E; color: #F5B82E; background: #1a1609">1 min</span><span style="flex: 1; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 0; border-radius: 8px; border: 1px solid #2a2a30; color: #D4D4D8">5 min</span><span style="flex: 1; text-align: center; font-size: 13px; font-weight: 600; padding: 8px 0; border-radius: 8px; border: 1px solid #2a2a30; color: #D4D4D8">15 min</span></div>
+<span style="font-size: 12px; color: #A1A1AA">Valor da operação</span>
+<div style="display: flex; gap: 6px"><span style="width: 40px; text-align: center; padding: 8px 0; border-radius: 8px; background: #1A1A1F; font-weight: 700">−</span><span style="flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; background: #1A1A1F; font-weight: 800; font-size: 17px">100</span><span style="width: 40px; text-align: center; padding: 8px 0; border-radius: 8px; background: #1A1A1F; font-weight: 700">+</span></div>
+<div style="border: 1px solid #3a2e0e; border-radius: 10px; text-align: center; padding: 10px 0; background: #121008"><span style="display: block; font-size: 11px; color: #A1A1AA">Retorno</span><strong style="font-size: 26px; color: #22C55E">85%</strong><span style="display: block; font-size: 13px; color: #22C55E; font-weight: 700">+R$ 85,00</span></div>
+<span data-b-style="border-radius: 10px; text-align: center; color: #fff; font-weight: 800; font-size: 16px; padding: 12px 0; background: #19C37D; {{upGlow}}">▲ ACIMA</span>
+<span style="border-radius: 10px; text-align: center; color: #fff; font-weight: 800; font-size: 16px; padding: 12px 0; background: #EF4B5C">▼ ABAIXO</span>
+<span data-b-style="font-size: 12px; text-align: center; color: {{statusColor}}; font-weight: 600">{{statusText}}</span>
+</div>
+</div>
+
+</div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="passos" style="scroll-margin-top: 16px; max-width: 1240px; margin: 0 auto; padding: 72px 24px 48px">
+<h2 style="margin: 0 0 12px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">Comece em três passos</h2>
+<p style="margin: 0 0 40px; color: #A1A1AA; font-size: 17px">Do cadastro à primeira operação em poucos minutos.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px">
+<div style="background: #111114; border: 1px solid #1F1F24; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 14px; font-weight: 700; color: #F5B82E">01</span>
+<h3 style="margin: 0; font-size: 21px; font-weight: 700">Crie sua conta</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Cadastro gratuito com e-mail. A conta demo já vem com R$ 10.000 para treinar.</p>
+</div>
+<div style="background: #111114; border: 1px solid #1F1F24; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 14px; font-weight: 700; color: #F5B82E">02</span>
+<h3 style="margin: 0; font-size: 21px; font-weight: 700">Deposite via Pix</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Quando quiser operar com dinheiro real, deposite a partir de R$ 5. O saque também é via Pix, a partir de R$ 50.</p>
+</div>
+<div style="background: #111114; border: 1px solid #1F1F24; border-radius: 16px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 14px; font-weight: 700; color: #F5B82E">03</span>
+<h3 style="margin: 0; font-size: 21px; font-weight: 700">Escolha e opere</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Selecione o ativo, o valor e o tempo, e acompanhe o resultado no gráfico.</p>
+</div>
+</div>
+</section>
+
+<!-- PROMOS -->
+<section id="beneficios" style="scroll-margin-top: 16px; max-width: 1240px; margin: 0 auto; padding: 48px 24px">
+<h2 style="margin: 0 0 40px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">Benefícios exclusivos</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px">
+<div style="border: 1px solid #26262C; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 10px; background: #0E0E11">
+<span style="font-size: 12px; font-weight: 700; color: #F5B82E; text-transform: uppercase; letter-spacing: 0.1em">Bônus de boas-vindas</span>
+<h3 style="margin: 0; font-size: 26px; font-weight: 800">100% nos 3 primeiros depósitos</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">De R$ 100 a R$ 1.000 por depósito, até R$ 3.000 no total. O bônus é opcional: você escolhe na hora do depósito.</p>
+<details class="lp-rules"><summary>Ver regras do bônus →</summary><p>Para sacar o bônus e o lucro feito com ele, é preciso movimentar 12 vezes o valor do bônus (movimentar é o total colocado em operações, ganhando ou perdendo, não é ganho). Se sacar antes, o bônus e os ganhos ficam retidos e você saca o seu saldo depositado. Depois de aceito, o bônus não pode ser cancelado.</p></details>
+</div>
+<div style="border: 1px solid #26262C; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 10px; background: #0E0E11">
+<span style="font-size: 12px; font-weight: 700; color: #F5B82E; text-transform: uppercase; letter-spacing: 0.1em">Indique e ganhe</span>
+<h3 style="margin: 0; font-size: 26px; font-weight: 800">R$ 50 por amigo indicado</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Compartilhe seu link e receba a cada indicação válida. Termos e condições se aplicam.</p>
+<a href="/app?cadastro=1" style="font-weight: 600; font-size: 15px; margin-top: 6px">Pegar meu link →</a>
+</div>
+</div>
+</section>
+
+<!-- ACCOUNTS -->
+<section id="contas" style="scroll-margin-top: 16px; max-width: 1240px; margin: 0 auto; padding: 48px 24px">
+<h2 style="margin: 0 0 40px; font-size: 40px; font-weight: 800; letter-spacing: -0.02em">Escolha sua conta</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px">
+<div style="background: #111114; border: 1px solid #1F1F24; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-size: 22px; font-weight: 700">Demo</h3>
+<div style="font-size: 34px; font-weight: 800">R$ 10.000 <span style="font-size: 15px; font-weight: 500; color: #A1A1AA">de treino</span></div>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Aprenda e teste estratégias sem arriscar dinheiro.</p>
+<a href="/app?cadastro=1" class="btn-ghost" style="margin-top: auto; text-align: center; padding: 14px; border: 1px solid #3F3F46; border-radius: 10px; color: #F4F4F5; font-weight: 600">Abrir conta demo</a>
+</div>
+<div style="background: #111114; border: 1px solid #1F1F24; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<h3 style="margin: 0; font-size: 22px; font-weight: 700">Real</h3>
+<div style="font-size: 34px; font-weight: 800">R$ 5 <span style="font-size: 15px; font-weight: 500; color: #A1A1AA">depósito mínimo</span></div>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Opere com dinheiro real. Depósito e saque via Pix.</p>
+<a href="/app?cadastro=1" class="btn-ghost" style="margin-top: auto; text-align: center; padding: 14px; border: 1px solid #3F3F46; border-radius: 10px; color: #F4F4F5; font-weight: 600">Abrir conta real</a>
+</div>
+<div style="background: linear-gradient(180deg, #1B1609 0%, #111114 60%); border: 1px solid #5C4613; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; align-items: center; justify-content: space-between"><h3 style="margin: 0; font-size: 22px; font-weight: 700">VIP</h3><span style="font-size: 12px; font-weight: 700; color: #141006; background: #F5B82E; padding: 4px 10px; border-radius: 999px">Mais vantagens</span></div>
+<div style="font-size: 34px; font-weight: 800">R$ 5.000 <span style="font-size: 15px; font-weight: 500; color: #A1A1AA">em depósito</span></div>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Retorno de até 95% por operação e status VIP permanente.</p>
+<a href="/app?cadastro=1" class="btn-gold" style="margin-top: auto; text-align: center; padding: 14px; background: #F5B82E; border-radius: 10px; color: #141006; font-weight: 700">Quero ser VIP</a>
+</div>
+</div>
+</section>
+
+<!-- FEATURES -->
+<section id="recursos" style="scroll-margin-top: 16px; max-width: 1240px; margin: 0 auto; padding: 48px 24px 96px">
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5B82E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20"></path><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Pix nos dois sentidos</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Depósito a partir de R$ 5 e saque a partir de R$ 50, os dois via Pix.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5B82E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"></path><path d="m7 14 4-4 3 3 5-6"></path></svg>
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Conta demo de R$ 10.000</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Treine com saldo virtual, sem arriscar dinheiro.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5B82E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Expiração de 1, 5 ou 15 min</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">Escolha o tempo e veja o retorno antes de confirmar.</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#F5B82E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"></rect><path d="M11 18h2"></path></svg>
+<h3 style="margin: 0; font-size: 18px; font-weight: 700">Web e celular</h3>
+<p style="margin: 0; color: #A1A1AA; font-size: 16px; line-height: 1.6">A mesma conta no navegador e no celular.</p>
+</div>
+</div>
+</section>
+
+<!-- CTA -->
+<section style="max-width: 1240px; margin: 0 auto; padding: 0 24px 96px">
+<div style="border-radius: 20px; padding: 56px 40px; background: #F5B82E; color: #141006; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 8px; flex: 1 1 360px">
+<h2 style="margin: 0; font-size: 36px; font-weight: 800; letter-spacing: -0.02em">Treine grátis antes de arriscar.</h2>
+<p style="margin: 0; font-size: 17px; color: #3B2E08">Abra a conta demo em menos de um minuto.</p>
+</div>
+<a href="/app?cadastro=1" style="padding: 18px 32px; background: #0A0A0B; border-radius: 12px; color: #F4F4F5; font-weight: 700; font-size: 17px">Criar conta grátis</a>
+</div>
+</section>
+
+<!-- FOOTER -->
+<footer style="border-top: 1px solid #1F1F24; background: #08080A">
+<div style="max-width: 1240px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; gap: 48px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-weight: 800; font-size: 18px; letter-spacing: 0.04em">CRYPTO<span style="color: #F5B82E">TEX</span></span>
+<span style="color: #A1A1AA; font-size: 14px; line-height: 1.6">Plataforma de negociação de criptomoedas.<br>© 2026 Cryptotex</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><strong>Plataforma</strong><a href="#plataforma" style="color: #A1A1AA">Negociação</a><a href="#contas" style="color: #A1A1AA">Tipos de conta</a><a href="/app?cadastro=1" style="color: #A1A1AA">Conta demo</a></div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><strong>Empresa</strong><a href="/app" style="color: #A1A1AA">Entrar</a><a href="/app" style="color: #A1A1AA">Suporte</a><a href="#beneficios" style="color: #A1A1AA">Indique e ganhe</a></div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><strong>Legal</strong><a href="/app" style="color: #A1A1AA">Termos e condições</a><a href="/app" style="color: #A1A1AA">Privacidade</a><a href="#risco" style="color: #A1A1AA">Aviso de risco</a></div>
+</div>
+<div id="risco" style="border: 1px solid #3A2E0E; background: #141007; border-radius: 12px; padding: 20px 24px; font-size: 14px; line-height: 1.6; color: #E4D3A6">
+<strong style="color: #F5B82E">Aviso de risco:</strong> operar opções digitais envolve alto risco e você pode perder todo o valor investido. Resultados passados não garantem resultados futuros. Somente para maiores de 18 anos.
+</div>
+</div>
+</footer>
+
+</div>
+
+
+<script>
+class DCLogic { constructor(){ this.props={}; this.state={t:0}; } setState(s){ Object.assign(this.state,s); render(); } }
+class Component extends DCLogic {
+  data() {
+    if (this._d) return this._d;
+    let seed = 23;
+    const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    const T = 16, HIST = 44, LOOP = 3, ENTRY = 1;
+    const hist = []; let p = 259330;
+    for (let i = 0; i < HIST; i++) {
+      const o = p, c = o + (rnd() - 0.5) * 80;
+      hist.push([o, c, Math.max(o, c) + rnd() * 30, Math.min(o, c) - rnd() * 30]); p = c;
+    }
+    const loop = [];
+    for (let k = 0; k < LOOP; k++) {
+      const open = p, ticks = []; let q = open;
+      for (let j = 0; j < T; j++) {
+        const drift = k === ENTRY ? 14 : 0;
+        q += (rnd() - 0.5) * 34 + drift; ticks.push(q);
+      }
+      if (k === ENTRY && ticks[T - 1] < open + 120) { const add = open + 120 - ticks[T - 1]; for (let j = 0; j < T; j++) ticks[j] += add * (j + 1) / T; }
+      loop.push({ open, ticks }); p = ticks[T - 1];
+    }
+    this._d = { hist, loop, T, ENTRY, LOOP };
+    return this._d;
+  }
+  componentDidMount() {
+    const { T, LOOP } = this.data();
+    const N = T * LOOP;
+    const mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    const start = () => { if (!this.iv) this.iv = setInterval(() => this.setState({ t: (((this.state && this.state.t) || 0) + 1) % N }), 420); };
+    const stop = () => { if (this.iv) { clearInterval(this.iv); this.iv = null; } this.setState({ t: T * 2 + Math.floor(T / 2) }); };
+    if (mq && mq.matches) stop(); else start();
+    if (mq) { this.mq = mq; this.onMq = (e) => (e.matches ? stop() : start()); mq.addEventListener ? mq.addEventListener('change', this.onMq) : mq.addListener(this.onMq); }
+  }
+  componentWillUnmount() {
+    if (this.iv) clearInterval(this.iv);
+    if (this.mq && this.onMq) { this.mq.removeEventListener ? this.mq.removeEventListener('change', this.onMq) : this.mq.removeListener(this.onMq); }
+  }
+  renderVals() {
+    const { hist, loop, T, ENTRY } = this.data();
+    const t = (this.state && this.state.t) || 0;
+    const ci = Math.floor(t / T), j = t % T;
+    const all = hist.slice();
+    for (let k = 0; k < ci; k++) { const L = loop[k]; all.push([L.open, L.ticks[T - 1], Math.max(L.open, ...L.ticks), Math.min(L.open, ...L.ticks)]); }
+    const cur = loop[ci], seen = cur.ticks.slice(0, j + 1);
+    all.push([cur.open, seen[seen.length - 1], Math.max(cur.open, ...seen), Math.min(cur.open, ...seen)]);
+    const SLOTS = 44, CUR = 38, W = 830, Ht = 400, pad = 26, cw = W / SLOTS;
+    const vis = all.slice(-(CUR + 1));
+    const off = CUR + 1 - vis.length;
+    const entryP = loop[ENTRY].open, entered = ci >= ENTRY;
+    let mn = Infinity, mx = -Infinity;
+    vis.forEach(k => { mn = Math.min(mn, k[3]); mx = Math.max(mx, k[2]); });
+    if (entered) { mn = Math.min(mn, entryP); mx = Math.max(mx, entryP); }
+    const sp = (mx - mn) || 1; mn -= sp * 0.1; mx += sp * 0.1;
+    const y = v => pad + (mx - v) / (mx - mn) * (Ht - 2 * pad);
+    let bg = '', br = '', wg = '', wr = '';
+    vis.forEach((k, i) => {
+      const x = (i + off) * cw + cw / 2, up = k[1] >= k[0], bw = cw * 0.62;
+      const y0 = y(Math.max(k[0], k[1])), h = Math.max(1.5, Math.abs(y(k[0]) - y(k[1])));
+      const body = `M${(x - bw / 2).toFixed(1)} ${y0.toFixed(1)}h${bw.toFixed(1)}v${h.toFixed(1)}h${(-bw).toFixed(1)}Z`;
+      const wick = `M${x.toFixed(1)} ${y(k[2]).toFixed(1)}V${y(k[3]).toFixed(1)}`;
+      if (up) { bg += body; wg += wick; } else { br += body; wr += wick; }
+    });
+    let grid = ''; for (let g = 1; g < 5; g++) grid += `M0 ${(Ht / 5 * g).toFixed(0)}H830`;
+    const last = vis[vis.length - 1][1], first = hist[0][0];
+    const fmt = v => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const short = v => (v / 1000).toLocaleString('pt-BR', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+    const chg = (last - first) / first * 100;
+    const entrySlot = CUR - (ci - ENTRY);
+    const candleL = entrySlot * cw, candleR = (entrySlot + 1) * cw;
+    const ey = y(entryP), lastY = y(last);
+    const open = ci === ENTRY, win = ci > ENTRY;
+    const secs = Math.max(0, 60 - Math.round(j / (T - 1) * 60));
+    const clock = secs >= 60 ? '01:00' : '00:' + String(secs).padStart(2, '0');
+    const ax = [0.15, 0.38, 0.62, 0.85].map(f => ({ y: pad + f * (Ht - 2 * pad), v: mx - f * (mx - mn) }));
+    const up = last >= entryP;
+    const lblX = Math.min(Math.max(candleL - 126, 4), 700);
+    return {
+      priceText: 'R$ ' + fmt(last), chgText: (chg >= 0 ? '(+' : '(') + chg.toFixed(2).replace('.', ',') + '%)', chgColor: chg >= 0 ? '#22C55E' : '#EF4444',
+      gridPath: grid, bodyGreen: bg || 'M0 0', bodyRed: br || 'M0 0', wickGreen: wg || 'M0 0', wickRed: wr || 'M0 0',
+      showEntry: entered,
+      bandX: candleL.toFixed(1), bandW: cw.toFixed(1), expX: candleR.toFixed(1), expLabelX: (candleR + 6).toFixed(1),
+      entryX: (candleL + cw / 2).toFixed(1), entryY: ey.toFixed(1),
+      entryLabelX: lblX.toFixed(1), entryLabelY: (ey - 36).toFixed(1), entryTextX: (lblX + 10).toFixed(1), entryTextY: (ey - 19.5).toFixed(1),
+      lastY: lastY.toFixed(1), lastTagY: (lastY - 10).toFixed(1), lastTextY: (lastY + 4).toFixed(1), lastShort: short(last), lastColor: open ? (up ? '#16A34A' : '#DC2626') : '#3F3F46',
+      axis1: short(ax[0].v), axis1Y: ax[0].y.toFixed(0), axis2: short(ax[1].v), axis2Y: ax[1].y.toFixed(0), axis3: short(ax[2].v), axis3Y: ax[2].y.toFixed(0), axis4: short(ax[3].v), axis4Y: ax[3].y.toFixed(0),
+      expText: open ? 'Expira ' + clock : 'Expirou',
+      showWin: win,
+      tradeRow: open ? `BTC/BRL ▲ ACIMA · R$ 100,00 · entrada R$ ${fmt(entryP)} · expira em ${clock}` : (win ? 'BTC/BRL ▲ ACIMA · vela fechou acima da entrada · +R$ 85,00' : 'Nenhuma operação aberta. A próxima vela começa em instantes.'),
+      upGlow: open ? 'box-shadow: 0 0 0 2px #F5B82E, 0 0 24px rgba(25,195,125,0.6)' : '',
+      statusText: open ? ('Operação aberta · ' + clock) : (win ? 'Resultado: +R$ 85,00' : 'Aguardando a próxima vela'),
+      statusColor: open ? '#F5B82E' : (win ? '#22C55E' : '#71717A'),
+    };
+  }
+}
+
+const comp = new Component();
+const binds = [];
+(function collect(){
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);
+  let n;
+  while ((n = walker.nextNode())) {
+    if (n.nodeType === 3) { if (n.nodeValue.includes('{{')) binds.push({node:n, tpl:n.nodeValue}); continue; }
+    for (const a of Array.from(n.attributes)) if (a.name.startsWith('data-b-')) binds.push({el:n, attr:a.name.slice(7), tpl:a.value});
+  }
+})();
+const ifs = Array.from(document.querySelectorAll('[data-if]'));
+function fill(tpl, v){ return tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (v[k] === undefined ? '' : v[k])); }
+function render(){
+  const v = comp.renderVals();
+  for (const b of binds) { const s = fill(b.tpl, v); if (b.node) { if (b.node.nodeValue !== s) b.node.nodeValue = s; } else if (b.el.getAttribute(b.attr) !== s) b.el.setAttribute(b.attr, s); }
+  for (const el of ifs) { const on = !!v[el.dataset.if]; const want = on ? (el.tagName.toLowerCase()==='g' ? '' : 'contents') : 'none'; if (el.style.display !== want) el.style.display = want; }
+}
+render(); comp.componentDidMount();
+</script>
+<script>
+(function(){
+  // menu do celular
+  var b=document.getElementById('lpMenuBtn'),m=document.getElementById('lpMenu');
+  if(b&&m){b.addEventListener('click',function(){var o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',String(o))});
+    m.addEventListener('click',function(e){if(e.target.closest('a')){m.hidden=true;b.setAttribute('aria-expanded','false')}});}
+  // quem já está logado: o botão vira "Abrir plataforma"
+  try{var st=JSON.parse(localStorage.getItem('cryptotex.v2')||'null');if(st&&st.token){var l=document.getElementById('lpLogin');if(l)l.textContent='Abrir plataforma'}}catch(e){}
+  // faixa "Mercado ao vivo" com preço em R$ (mesma fonte de preços da plataforma)
+  var KS=['BTC','ETH','SOL','BNB','XRP'],H=['https://data-api.binance.vision','https://api.binance.com'];
+  function get(p){var i=0;return new Promise(function(ok,no){(function n(){if(i>=H.length)return no();fetch(H[i++]+p).then(function(r){if(!r.ok)throw 0;return r.json()}).then(ok).catch(n)})()})}
+  function brl(v){return 'R$ '+v.toLocaleString('pt-BR',{minimumFractionDigits:v<10?3:2,maximumFractionDigits:v<10?3:2})}
+  function tick(){
+    Promise.all([get('/api/v3/ticker/price?symbol=USDTBRL'),get('/api/v3/ticker/24hr?symbols='+encodeURIComponent(JSON.stringify(KS.map(function(k){return k+'USDT'}))))]).then(function(r){
+      var fx=+r[0].price||5.5;r[1].forEach(function(t){var k=t.symbol.replace('USDT',''),el=document.querySelector('[data-tk="'+k+'"]');if(!el)return;
+        var pc=+t.priceChangePercent;el.querySelector('.tp').textContent=brl(+t.lastPrice*fx);var c=el.querySelector('.tc');
+        c.textContent=(pc>=0?'+':'−')+Math.abs(pc).toFixed(2).replace('.',',')+'%';c.style.color=pc>=0?'#22C55E':'#EF4444'});
+    }).catch(function(){});
+  }
+  tick();setInterval(tick,15000);
+})();
+</script>
+</body>
+</html>

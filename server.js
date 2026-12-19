@@ -82,7 +82,18 @@ app.set('trust proxy', 1);
 app.use('/api/webhook/pix', express.raw({ type: () => true, limit: '256kb' }));
 app.use(express.json({ limit: '80kb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h' }));
+// Página inicial (site da corretora) em "/", e a plataforma em "/app".
+// Links antigos com ?ref= (indicação) continuam funcionando: vão direto para a plataforma.
+app.get('/', (req, res) => {
+  const q = new URLSearchParams(req.query).toString();
+  if (req.query.ref || req.query.cadastro) return res.redirect(302, '/app' + (q ? '?' + q : ''));
+  res.set('Cache-Control', 'public, max-age=300');
+  res.sendFile(path.join(__dirname, 'public', 'site.html'));
+});
+app.get('/app', (req, res) => { res.set('Cache-Control', 'no-cache'); res.sendFile(path.join(__dirname, 'public', 'index.html')); });
+app.get('/app/', (req, res) => res.redirect(301, '/app' + (req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '')));
+app.get(['/index.html', '/site.html'], (req, res) => res.redirect(301, req.path === '/index.html' ? '/app' : '/'));
+app.use(express.static(path.join(__dirname, 'public'), { maxAge: '1h', index: false }));
 
 let store;
 (function initStore() {
@@ -336,13 +347,13 @@ app.get('/verify', async (req, res) => {
     const tok = String(req.query.token || '');
     const id = tok && await store.get('verify', tok);
     const user = id && await store.get('users', id);
-    if (!user) return res.status(400).send(page('Link inválido ou expirado', '<p>Esse link de confirmação não vale mais. Entre no app e peça para reenviar.</p><a href="/">Abrir o Cryptotex</a>', false));
+    if (!user) return res.status(400).send(page('Link inválido ou expirado', '<p>Esse link de confirmação não vale mais. Entre no app e peça para reenviar.</p><a href="/app">Abrir o Cryptotex</a>', false));
     user.verified = true;
     await store.set('users', id, user);
     await store.set('verify', tok, null);
     referral.onActivity(id);
-    res.send(page('E-mail confirmado!', '<p>Sua conta está confirmada. Pode voltar ao jogo e aproveitar!</p><a href="/">Abrir o Cryptotex</a>', true));
-  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra confirmar agora. Tente de novo em instantes.</p><a href="/">Voltar</a>', false)); }
+    res.send(page('E-mail confirmado!', '<p>Sua conta está confirmada. Pode voltar à plataforma.</p><a href="/app">Abrir o Cryptotex</a>', true));
+  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra confirmar agora. Tente de novo em instantes.</p><a href="/app">Voltar</a>', false)); }
 });
 
 app.post('/api/resend', auth, limit(4), async (req, res) => {
@@ -381,7 +392,7 @@ app.post('/api/forgot', limit(5), async (req, res) => {
 app.get('/reset', async (req, res) => {
   const tok = clean(req.query.token || '', 48);
   const r = tok && await store.get('resets', tok);
-  if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link de redefinição não vale mais (passou de 1 hora). Peça um novo no app.</p><a href="/">Abrir o Cryptotex</a>', false));
+  if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link de redefinição não vale mais (passou de 1 hora). Peça um novo no app.</p><a href="/app">Abrir o Cryptotex</a>', false));
   res.send(page('Criar nova senha', `<p>Digite sua nova senha abaixo.</p>
     <form method="POST" action="/reset">
       <input type="hidden" name="token" value="${tok.replace(/[^a-f0-9]/g, '')}">
@@ -393,15 +404,15 @@ app.post('/reset', express.urlencoded({ extended: false }), async (req, res) => 
   try {
     const tok = clean(req.body.token || '', 48), pass = String(req.body.pass || '');
     const r = tok && await store.get('resets', tok);
-    if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link não vale mais. Peça um novo no app.</p><a href="/">Abrir o Cryptotex</a>', false));
+    if (!r || r.exp < Date.now()) return res.status(400).send(page('Link expirado', '<p>Esse link não vale mais. Peça um novo no app.</p><a href="/app">Abrir o Cryptotex</a>', false));
     if (pass.length < 8) return res.status(400).send(page('Senha curta', '<p>A senha precisa ter pelo menos 8 caracteres. Volte e tente de novo.</p><a href="javascript:history.back()">Voltar</a>', false));
     const user = await store.get('users', r.uid);
-    if (!user) return res.status(400).send(page('Conta não encontrada', '<p>Não achamos essa conta.</p><a href="/">Voltar</a>', false));
+    if (!user) return res.status(400).send(page('Conta não encontrada', '<p>Não achamos essa conta.</p><a href="/app">Voltar</a>', false));
     user.salt = rand(8); user.h = hashPass(pass, user.salt);
     await store.set('users', user.id, user);
     await store.set('resets', tok, null);
-    res.send(page('Senha alterada!', '<p>Sua nova senha está valendo. Volte ao app e entre com ela.</p><a href="/">Abrir o Cryptotex</a>', true));
-  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra trocar a senha agora.</p><a href="/">Voltar</a>', false)); }
+    res.send(page('Senha alterada!', '<p>Sua nova senha está valendo. Volte ao app e entre com ela.</p><a href="/app">Abrir o Cryptotex</a>', true));
+  } catch (e) { console.error(e); res.status(500).send(page('Ops', '<p>Não deu pra trocar a senha agora.</p><a href="/app">Voltar</a>', false)); }
 });
 
 app.post('/api/ping', auth, (req, res) => {

@@ -261,7 +261,7 @@ function register(app, { store, auth, adminAuth, isOwner, baseOf }) {
       const recusados = mine.filter((r) => r.status === 'recusado').length;
       const analise = mine.length - pagos - recusados;
       res.set('Cache-Control', 'no-store').json({
-        code, link: baseOf(req) + '/?ref=' + code,
+        code, link: baseOf(req) + '/app?ref=' + code,
         eu: referrerStatus(req.user, w),
         promo: { saldo: money(Math.min(w.promo || 0, w.saldo || 0)), falta: money(w.promoNeed || 0) },
         stats: { convidados: mine.length, aprovados: pagos, analise, recusados, ganho: money(pagos * REWARD), pendente: money(analise * REWARD) },

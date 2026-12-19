@@ -2,7 +2,7 @@
   "name": "Cryptotex",
   "short_name": "Cryptotex",
   "description": "Simulador de opções binárias de brincadeira, só dinheiro de mentira, com ranking da galera.",
-  "start_url": "/",
+  "start_url": "/app",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#050505",

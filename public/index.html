@@ -1797,7 +1797,7 @@ function renderRank(){
 }
 
 /* ======== telas de entrada ======== */
-function screen(id){['s-land','s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
+function screen(id){if(id==='s-land'){location.href='/';return}['s-land','s-login','s-reg'].forEach(x=>$('#'+x).hidden=x!==id);$('#main').hidden=!!id;window.scrollTo(0,0)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-screen]');if(b)screen(b.dataset.screen)});
 $$('#s-land [data-lgo]').forEach(b=>b.addEventListener('click',()=>{const t=$('#'+b.dataset.lgo);if(t)window.scrollTo({top:t.getBoundingClientRect().top+scrollY-74,behavior:'smooth'})}));
 $('#lnSobre').addEventListener('click',()=>$('#mSobre').click());$('#lnSup').addEventListener('click',()=>$('#mSup').click());$('#lnTerms').addEventListener('click',()=>termsSheet());
@@ -3405,7 +3405,7 @@ try{WIDE.addEventListener('change',()=>{mcBuild();setTimeout(resetView,80)})}cat
 if(location.hostname==='localhost')window.__cx={civ,CD,winShow,lossShow,view:()=>view,cur:()=>cur,tf:()=>tf,chart:()=>chart,S:()=>S,draw,applyCM,isDemo,setAcct,go,tabList,pick,trade,setTime,BYS:()=>BYS,open:()=>open};
 bootMarket();
 if(apiMode&&S.token){refreshMe()}
-if(S.user){enter()}else{screen('s-land')}
+if(S.user){enter()}else{let q=null;try{q=new URLSearchParams(location.search)}catch(e){}screen(q&&q.get('cadastro')?'s-reg':'s-login');if(q&&q.get('cadastro'))history.replaceState(null,'',location.pathname)}
 }
 </script>
 </body>
