@@ -10,6 +10,7 @@
 <link rel="manifest" href="manifest.json">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800;1,900&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,800;1,900&display=swap" rel="stylesheet">
 <style>
 body{margin:0;background:#0A0A0B}
@@ -41,7 +42,7 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5B82E;outline-offset:3p
 .menu-btn{display:none}
 @media (max-width: 900px){.nav-links{display:none!important}.menu-btn{display:flex!important}.hdr-actions{margin-left:auto}.hdr-actions a{padding:10px 16px!important;font-size:14px!important}}
 @media (max-width: 640px){.rk-av{width:26px!important;height:26px!important;font-size:10px!important;border-width:1.5px!important;box-shadow:none!important}.rk-rank{font-size:8px!important;padding:0 3px!important;right:-5px!important;bottom:-3px!important}.rk-pin{gap:4px!important}.rk-name{display:none!important}.rk-chip{font-size:11px!important;padding:3px 8px!important;box-shadow:0 0 10px rgba(22,163,74,.45)!important}.rk-3{left:70%!important;top:44%!important}}
-@media (max-width: 520px){.hdr{gap:8px!important;flex-wrap:nowrap!important}.hdr-wrap{padding:0 14px!important}section{padding-left:14px!important;padding-right:14px!important}.hdr-actions{flex:none}.logo-mark{width:30px;height:33px}.logo-word{font-size:15px!important}.logo-tag{display:none!important}.hdr-actions{gap:6px!important}.hdr-actions a{padding:9px 11px!important;font-size:13px!important;border-radius:10px!important}.menu-btn{width:38px!important;height:38px!important;border-radius:10px!important}}
+@media (max-width: 520px){.hdr{gap:8px!important;flex-wrap:nowrap!important}.hdr-wrap{padding:0 14px!important}section{padding-left:14px!important;padding-right:14px!important}.hdr-actions{flex:none}.logo-mark{width:36px!important;height:36px!important}.logo-word{font-size:17px!important}.logo-tag{display:block!important;font-size:6.5px!important;margin-top:4px!important;letter-spacing:.18em!important}.hdr-actions{gap:6px!important}.hdr-actions a{padding:9px 11px!important;font-size:13px!important;border-radius:10px!important}.menu-btn{width:38px!important;height:38px!important;border-radius:10px!important}}
 @media (max-width: 640px){.win-title{font-size:15px!important}.win-value{font-size:30px!important}.win-box{margin-top:-24px!important}.coin-fall{transform:scale(.7)}}
 @media (max-width: 640px){
 .hdr-login{border:0!important;padding:8px 4px!important;color:#F5D78A!important;font-weight:700!important}
@@ -56,6 +57,18 @@ a:focus-visible,button:focus-visible{outline:2px solid #F5B82E;outline-offset:3p
 .hero-art{margin:0 -14px;width:calc(100% + 28px);-webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
 .hero-art img{width:112%!important;max-width:none!important;margin:-10px -6% 0!important}
 }
+/* logo oficial da Cryptotex (o mesmo da plataforma) */
+.cx-mk{width:52px;height:52px;flex:none;filter:drop-shadow(0 0 10px rgba(246,195,67,.45)) drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.cx-txt{display:flex;flex-direction:column;line-height:1}
+.cx-wm{font-family:"Exo 2","Roboto Condensed",Inter,sans-serif;font-weight:900;font-style:italic;font-size:26px;letter-spacing:.01em;filter:drop-shadow(0 2px 0 rgba(0,0,0,.65))}
+.cx-wm span{-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.05em}
+.cx-wm .g{background-image:linear-gradient(180deg,#fff6c4 0%,#ffd75a 38%,#e9a51a 52%,#f9c84a 78%,#fff0a0 100%)}
+.cx-wm .s{background-image:linear-gradient(180deg,#ffffff 0%,#dfe3e8 40%,#8f97a3 53%,#d7dce2 80%,#ffffff 100%)}
+.cx-tg{font-family:"Exo 2","Roboto Condensed",Inter,sans-serif;font-weight:800;font-size:9.5px;letter-spacing:.24em;margin-top:6px;color:#14e04e}
+.nav-links a{white-space:nowrap}
+@media (max-width:1180px){.nav-links{gap:16px!important}.nav-links a{font-size:14px!important}}
+@media (max-width:1060px){.nav-links a[href="#sobre"],.nav-links a[href="#passos"]{display:none}}
+@media (max-width:380px){.cx-mk.logo-mark{width:30px!important;height:30px!important}.logo-word{font-size:14px!important}.logo-tag{font-size:5.5px!important}.hdr-actions a{padding:8px 9px!important;font-size:12.5px!important}.hdr-login{padding:8px 2px!important}.menu-btn{width:34px!important;height:34px!important}}
 .lp-menu{position:absolute;left:14px;right:14px;top:74px;z-index:20;display:flex;flex-direction:column;padding:8px;border:1px solid #26262C;border-radius:14px;background:#0E0E11;box-shadow:0 20px 60px rgba(0,0,0,.6)}
 .lp-menu[hidden]{display:none}
 .lp-menu a{padding:14px 12px;color:#F4F4F5;font-size:17px;font-weight:600;border-radius:10px}
@@ -73,18 +86,35 @@ html{scroll-behavior:smooth}
 
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<linearGradient id="fa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff4b8"/><stop offset=".55" stop-color="#ffd24d"/><stop offset="1" stop-color="#f0ae22"/></linearGradient>
+<linearGradient id="fb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#e39c12"/></linearGradient>
+<linearGradient id="fc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e8a51c"/><stop offset="1" stop-color="#b87708"/></linearGradient>
+<linearGradient id="fd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7bf35"/><stop offset="1" stop-color="#c0800b"/></linearGradient>
+<linearGradient id="fe" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#b57406"/><stop offset="1" stop-color="#e8a71e"/></linearGradient>
+<linearGradient id="cdl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff0a6"/><stop offset=".5" stop-color="#f9c63c"/><stop offset="1" stop-color="#c98a10"/></linearGradient>
+<symbol id="cmark" viewBox="0 0 120 120">
+<g stroke="#fff6cf" stroke-opacity=".55" stroke-width=".7" stroke-linejoin="round">
+<path d="M101,29.7 L60,6 L60,24.5 L89.6,41.6 Z" fill="url(#fb)"/><path d="M60,6 L13.2,33 L29.3,42.3 L60,24.5 Z" fill="url(#fa)"/>
+<path d="M13.2,33 L13.2,87 L29.3,77.7 L29.3,42.3 Z" fill="url(#fc)"/><path d="M13.2,87 L60,114 L60,95.5 L29.3,77.7 Z" fill="url(#fd)"/>
+<path d="M60,114 L101,90.3 L89.6,78.4 L60,95.5 Z" fill="url(#fe)"/></g>
+<path d="M89.6,41.6 L60,24.5 L29.3,42.3 L29.3,77.7 L60,95.5 L89.6,78.4" fill="none" stroke="#5a3a03" stroke-opacity=".7" stroke-width="1.1" stroke-linejoin="round"/>
+<g stroke="#f6c343" stroke-width="1.6" stroke-linecap="round"><path d="M41,61V83"/><path d="M51,52V79"/><path d="M61,43V75"/><path d="M71,33V68"/></g>
+<g fill="url(#cdl)" stroke="#fff3c4" stroke-opacity=".5" stroke-width=".5"><rect x="37.6" y="66" width="6.8" height="13" rx="1"/><rect x="47.6" y="57" width="6.8" height="18" rx="1"/><rect x="57.6" y="48" width="6.8" height="22" rx="1"/><rect x="67.6" y="38" width="6.8" height="25" rx="1"/></g>
+</symbol>
+</defs></svg>
 
 <div style="background: #0A0A0B; color: #F4F4F5; font-family: Inter, system-ui, sans-serif; min-height: 100vh; overflow-x: clip">
 
 <div style="position: relative; background: radial-gradient(1200px 600px at 75% 0%, rgba(245,170,30,0.16), rgba(0,0,0,0) 60%), #050505">
 <div class="hdr-wrap" style="position: relative; max-width: 1240px; margin: 0 auto; padding: 0 24px">
 <!-- HEADER -->
-<header class="hdr" style="display: flex; align-items: center; gap: 40px; padding: 20px 0; flex-wrap: wrap; border-bottom: 1px solid rgba(245,184,46,0.18)">
+<header class="hdr" style="display: flex; align-items: center; gap: 28px; padding: 20px 0; flex-wrap: wrap; border-bottom: 1px solid rgba(245,184,46,0.18)">
 <a href="/" aria-label="Cryptotex, página inicial" style="display: flex; align-items: center; gap: 12px">
-<svg class="logo-mark" width="44" height="48" viewBox="0 0 34 38" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"></stop><stop offset="1" stop-color="#E09A12"></stop></linearGradient></defs><path d="M17 1.5 32 10v18L17 36.5 2 28V10z" fill="none" stroke="url(#lg)" stroke-width="3"></path><rect x="10" y="19" width="3.5" height="9" fill="url(#lg)"></rect><rect x="15.25" y="14" width="3.5" height="14" fill="url(#lg)"></rect><rect x="20.5" y="10" width="3.5" height="18" fill="url(#lg)"></rect></svg>
-<span style="display: flex; flex-direction: column; line-height: 1"><span class="gold logo-word" style="font-weight: 900; font-style: italic; font-size: 24px; letter-spacing: 0.02em">CRYPTOTEX</span><span class="logo-tag" style="font-size: 9px; letter-spacing: 0.3em; color: #E0B04A; margin-top: 4px">TRADE • INVEST • WIN</span></span>
+<svg class="logo-mark cx-mk" viewBox="0 0 120 120" aria-hidden="true"><use href="#cmark"></use></svg>
+<span class="cx-txt"><span class="cx-wm logo-word"><span class="g">CRYPTO</span><span class="s">TEX</span></span><span class="cx-tg logo-tag">TRADE • INVEST • WIN</span></span>
 </a>
-<nav aria-label="Seções" class="nav-links" style="display: flex; gap: 32px; flex: 1 1 auto; justify-content: center; flex-wrap: wrap">
+<nav aria-label="Seções" class="nav-links" style="display: flex; gap: 22px; flex: 1 1 auto; justify-content: center; flex-wrap: wrap">
 <a href="#plataforma" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Plataforma</a>
 <a href="#passos" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Como começar</a>
 <a href="#beneficios" style="color: #E4E4E7; font-size: 15px; font-weight: 500">Benefícios</a>
@@ -153,8 +183,8 @@ html{scroll-behavior:smooth}
 <div style="display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid #1F1F24">
 <span aria-hidden="true" style="display: flex; gap: 8px"><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span><span style="width: 11px; height: 11px; border-radius: 50%; background: #3F3F46"></span></span>
 <span style="display: flex; align-items: center; gap: 10px">
-<svg width="26" height="29" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1.5 32 10v18L17 36.5 2 28V10z" fill="none" stroke="#F5B82E" stroke-width="3"></path><rect x="10" y="19" width="3.5" height="9" fill="#F5B82E"></rect><rect x="15.25" y="14" width="3.5" height="14" fill="#F5B82E"></rect><rect x="20.5" y="10" width="3.5" height="18" fill="#F5B82E"></rect></svg>
-<span style="display: flex; flex-direction: column; line-height: 1"><span class="gold" style="font-weight: 900; font-style: italic; font-size: 17px; letter-spacing: 0.02em">CRYPTOTEX</span><span style="font-size: 7.5px; letter-spacing: 0.3em; color: #E0B04A; margin-top: 3px">TRADE • INVEST • WIN</span></span>
+<svg class="cx-mk" width="30" height="30" viewBox="0 0 120 120" aria-hidden="true"><use href="#cmark"></use></svg>
+<span class="cx-txt"><span class="cx-wm" style="font-size: 16px"><span class="g">CRYPTO</span><span class="s">TEX</span></span><span class="cx-tg" style="font-size: 7px">TRADE • INVEST • WIN</span></span>
 </span>
 </div>
 <div style="display: flex; flex-wrap: wrap">
@@ -451,7 +481,7 @@ html{scroll-behavior:smooth}
 <div style="max-width: 1240px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 32px">
 <div style="display: flex; flex-wrap: wrap; gap: 48px">
 <div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px">
-<span style="font-weight: 800; font-size: 18px; letter-spacing: 0.04em">CRYPTO<span style="color: #F5B82E">TEX</span></span>
+<span style="display: flex; align-items: center; gap: 10px"><svg class="cx-mk" width="36" height="36" viewBox="0 0 120 120" aria-hidden="true"><use href="#cmark"></use></svg><span class="cx-txt"><span class="cx-wm" style="font-size: 19px"><span class="g">CRYPTO</span><span class="s">TEX</span></span><span class="cx-tg" style="font-size: 8px">TRADE • INVEST • WIN</span></span></span>
 <span style="color: #A1A1AA; font-size: 14px; line-height: 1.6">[Razão social] · CNPJ [00.000.000/0000-00]<br>[Endereço] · [Órgão regulador e nº de registro]</span>
 </div>
 <div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px"><strong>Plataforma</strong><a href="#plataforma" style="color: #A1A1AA">Negociação</a><a href="#contas" style="color: #A1A1AA">Tipos de conta</a><a href="/app?cadastro=1" style="color: #A1A1AA">Conta demo</a></div>
